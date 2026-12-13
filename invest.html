@@ -9,12 +9,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body class="has-signal-bg">
+
+<!-- FULL-VIEWPORT ANIMATED SIGNAL MAP BACKGROUND -->
+<div id="signal-map-bg" class="signal-bg-layer"></div>
+
 <header id="nav" class="floating-header"></header>
 
-<main class="inner-workspace">
+<main class="inner-workspace invest-foreground">
   <div class="page-header">
-    <h2>Investments</h2>
+    <div>
+      <h2>Investments</h2>
+      <div class="mute" style="font-size:12.5px">Hover any global city node for latency • Click a city to broadcast signals</div>
+    </div>
     <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
   </div>
 
@@ -27,25 +34,38 @@
   </form>
 
   <div class="grid">
-    <div class="card">
+    <div class="card glass-surface">
       <div class="mute">Current Value</div>
       <div class="big" id="inv-val">₹0</div>
     </div>
-    <div class="card">
+    <div class="card glass-surface">
       <div class="mute">Invested Cost</div>
       <div class="big" id="cost-val">₹0</div>
     </div>
-    <div class="card">
+    <div class="card glass-surface">
       <div class="mute">Net P&amp;L</div>
       <div class="big" id="pl-val">₹0</div>
     </div>
   </div>
 
-  <div class="card list" id="hold-list"></div>
+  <div class="card glass-surface list" id="hold-list"></div>
 </main>
 
 <script type="module">
 import { initHubSync, S, saveState, invested, cost, inr, uid, esc } from "./firebase-sync.js";
+import { mountSignalMap } from "./signal-map.js";
+
+const mapCtrl = mountSignalMap('signal-map-bg', {
+  density: 150,
+  dotSize: 0.5,
+  rate: 1.2,
+  travel: 1600,
+  arcHeight: 0.3,
+  trail: 0.32,
+  trace: true,
+  ripple: true,
+  accentColor: '#a78bfa'
+});
 
 function renderInvest() {
   const cur = invested();
@@ -80,6 +100,7 @@ document.getElementById('hold-form').addEventListener('submit', async (e) => {
   S.hold.push({ id: uid(), sym: d.sym, qty: +d.qty, buy: +d.buy, now: +d.now });
   e.target.reset();
   renderInvest();
+  if (mapCtrl) mapCtrl.burst('blr'); // Fire a signal burst from Bengaluru when a trade is added
   await saveState();
 });
 
