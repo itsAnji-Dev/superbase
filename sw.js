@@ -1,10 +1,11 @@
-const CACHE = 'myhub-v9';
+const CACHE = 'myhub-v10';
 const FILES = [
   './',
   './index.html',
   './style.css',
   './firebase-sync.js',
   './automaton-3d.js',
+  './signal-map.js',
   './tasks.html',
   './money.html',
   './invest.html',
