@@ -1,5 +1,18 @@
-const CACHE = 'myhub-v6';
-const FILES = ['./', './index.html', './style.css', './manifest.json', './icon.svg'];
+const CACHE = 'myhub-v8';
+const FILES = [
+  './',
+  './index.html',
+  './style.css',
+  './firebase-sync.js',
+  './automaton-3d.js',
+  './tasks.html',
+  './money.html',
+  './invest.html',
+  './collections.html',
+  './portfolio.html',
+  './manifest.json',
+  './icon.svg'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
