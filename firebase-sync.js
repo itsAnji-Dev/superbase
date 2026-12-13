@@ -31,6 +31,105 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
+/* ==========================================================================
+   CROSS-PLATFORM APP INSTALL HANDLER (Laptop + Android + iOS)
+   ========================================================================== */
+let deferredInstallPrompt = null;
+
+const isAppInstalled = () =>
+  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+function updateInstallButtons() {
+  const installed = isAppInstalled();
+  document.querySelectorAll('[data-install-btn]').forEach((btn) => {
+    btn.textContent = installed ? 'Installed ✓' : 'Install App ⬇';
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallButtons();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updateInstallButtons();
+});
+
+function openInstallModal() {
+  let modal = document.getElementById('hub-install-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'hub-install-modal';
+    modal.className = 'install-modal-backdrop';
+    modal.innerHTML = `
+      <div class="install-modal-card" role="dialog" aria-modal="true" aria-labelledby="inst-title">
+        <div class="install-modal-top">
+          <h3 id="inst-title">Install My Hub</h3>
+          <button type="button" class="x" id="inst-close" aria-label="Close">✕</button>
+        </div>
+        <p class="mute" id="inst-desc" style="margin:0 0 14px"></p>
+        <div class="install-steps" id="inst-steps"></div>
+        <div class="install-actions">
+          <a href="./my-hub.apk" download class="btn-link ghost" style="flex:1;font-size:13px">Download Android APK ⬇</a>
+          <button type="button" id="inst-ok" style="flex:1">Got it</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target.id === 'inst-close' || e.target.id === 'inst-ok') {
+        modal.hidden = true;
+      }
+    });
+  }
+
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const isAndroid = /Android/i.test(ua);
+  const desc = document.getElementById('inst-desc');
+  const steps = document.getElementById('inst-steps');
+
+  if (isAppInstalled()) {
+    desc.textContent = 'My Hub is already installed and running in standalone app mode.';
+    steps.innerHTML = `<div class="install-step-box">Launch <b>My Hub</b> anytime directly from your desktop or home screen.</div>`;
+  } else if (isIOS) {
+    desc.textContent = 'Install My Hub onto your iPhone or iPad home screen:';
+    steps.innerHTML = `
+      <div class="install-step-box">1. Tap the <b>Share</b> icon in Safari's bottom toolbar.</div>
+      <div class="install-step-box">2. Scroll down and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.</div>`;
+  } else if (isAndroid) {
+    desc.textContent = 'Install directly from your mobile browser or use the Android APK package:';
+    steps.innerHTML = `
+      <div class="install-step-box">1. Tap the browser menu (<b>⋮</b>) in the top-right corner.</div>
+      <div class="install-step-box">2. Tap <b>Install app</b> or <b>Add to Home screen</b>.</div>`;
+  } else {
+    desc.textContent = 'Install My Hub as a standalone desktop app on your laptop:';
+    steps.innerHTML = `
+      <div class="install-step-box">1. Click the <b>Install icon (⊕)</b> on the right side of your browser's address bar.</div>
+      <div class="install-step-box">2. Or open browser menu (<b>⋮</b> / <b>⋯</b>) → <b>Save and share</b> → <b>Install My Hub</b>.</div>`;
+  }
+
+  modal.hidden = false;
+}
+
+export async function triggerAppInstall() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') {
+      deferredInstallPrompt = null;
+      updateInstallButtons();
+    }
+    return;
+  }
+  openInstallModal();
+}
+
+/* ==========================================================================
+   SHARED APP STATE, AUTH & FIRESTORE SYNC
+   ========================================================================== */
 export const PAGES = [
   ['home',   'Overview',    './index.html'],
   ['tasks',  'Tasks',       './tasks.html'],
@@ -99,6 +198,8 @@ export async function saveState() {
 export function renderHeader(activeKey) {
   const nav = document.getElementById('nav');
   if (!nav) return;
+  const installLabel = isAppInstalled() ? 'Installed ✓' : 'Install App ⬇';
+
   nav.innerHTML = `
     <div class="hud-capsule">
       ${PAGES.map(([k, label, href]) =>
@@ -110,10 +211,13 @@ export function renderHeader(activeKey) {
         <span class="sync-dot"></span>&nbsp;<span id="sync-badge">${esc(syncStatus)}</span>
       </div>
       <div class="hud-capsule">
+        <button type="button" class="hud-pill-btn install-pill" data-install-btn>${installLabel}</button>
         <button type="button" class="hud-pill-btn" id="btn-toggle-hide">${S.hide ? 'Show ₹' : 'Hide ₹'}</button>
         <button type="button" class="hud-pill-btn" id="btn-logout">Exit ↗</button>
       </div>
     </div>`;
+
+  nav.querySelector('[data-install-btn]')?.addEventListener('click', triggerAppInstall);
 
   document.getElementById('btn-toggle-hide')?.addEventListener('click', async () => {
     S.hide = !S.hide;
@@ -184,15 +288,6 @@ export async function signUpEmail(email, pass, onMsg) {
 
 getRedirectResult(auth).catch(() => {});
 
-/**
- * Bootstraps auth & live Firestore sync on any page.
- * @param {object} opts
- * @param {string} opts.activePage - 'home' | 'tasks' | 'money' | 'invest' | 'coll' | 'me'
- * @param {boolean} opts.requireAuth - Redirects to ./index.html if unauthenticated
- * @param {function} opts.onReady - Called when user & initial state are ready
- * @param {function} opts.onUpdate - Called whenever state updates (cloud or local)
- * @param {function} opts.onSignedOut - Called on index.html when signed out
- */
 export function initHubSync({ activePage, requireAuth = false, onReady, onUpdate, onSignedOut }) {
   renderHeader(activePage);
 
