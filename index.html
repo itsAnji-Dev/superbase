@@ -9,7 +9,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#101828;--mute:#667085;--line:#e3e7ee;--side:#101828;--acc:#0e7c86;--acc2:#f2a900;--bad:#c0392b;--good:#1f8a4c}
 @media(prefers-color-scheme:dark){:root{--bg:#0b111b;--card:#141c29;--ink:#eef2f8;--mute:#93a0b5;--line:#243044;--side:#070b12;--acc:#2bb3bf;--bad:#ef6b5b;--good:#4cc27f}}
@@ -23,7 +22,8 @@ button.x{background:none;color:var(--mute);padding:2px 8px}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 #app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 nav{background:var(--side);color:#cfd8e6;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
-nav h1{font-size:18px;margin:0 8px 18px;color:#fff}
+nav h1{font-size:18px;margin:0 8px 4px;color:#fff}
+nav .sync{font-size:12px;color:#8fa0b8;margin:0 8px 14px}
 nav a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer}
 nav a.on{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 var(--acc2)}
 nav .sp{flex:1}
@@ -47,11 +47,10 @@ h2{font-size:24px;margin:0 0 18px}
 .bar{height:8px;border-radius:4px;background:var(--acc);margin-top:4px}
 #login{max-width:380px;margin:12vh auto;padding:0 16px}
 #login .card{display:flex;flex-direction:column;gap:10px}
-.top{display:none}
 @media(max-width:760px){
 #app{grid-template-columns:1fr}
 nav{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:8px;z-index:5}
-nav h1,nav .sp,nav .out{display:none}
+nav h1,nav .sync,nav .sp,nav .out{display:none}
 nav a{white-space:nowrap;padding:8px 12px}
 main{padding:18px 14px 90px}}
 </style>
@@ -73,42 +72,159 @@ main{padding:18px 14px 90px}}
 <nav id="nav"></nav>
 <main id="view"></main>
 </div>
-<script>
-// 1) Paste your Supabase project values here (the anon key is safe to be public when row-level security is on).
-const CFG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
 
-const sb = CFG.SUPABASE_URL && window.supabase ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCeytQpmpWd6ZusBRWeLFDoToCJBnIptHQ",
+  authDomain: "lifehub-707d3.firebaseapp.com",
+  projectId: "lifehub-707d3",
+  storageBucket: "lifehub-707d3.firebasestorage.app",
+  messagingSenderId: "903096356180",
+  appId: "1:903096356180:web:9d68137537ff2dd52eccc1",
+  measurementId: "G-Q9J6R7YCE8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS = [['home','Dashboard'],['tasks','Tasks'],['money','Money'],['invest','Investments'],['coll','Collections'],['me','Portfolio']];
-let user = null, tab = 'home', S = {};
 
-const blank = () => ({tasks:[],tx:[],hold:[],items:[],profile:{name:'',bio:''},hide:false});
-const key = () => 'hub:' + user.id;
-const save = () => localStorage.setItem(key(), JSON.stringify(S));
+let user = null, tab = 'home', S = {}, unsubSnap = null, syncStatus = 'Local demo';
+
+const blank = () => ({tasks:[], tx:[], hold:[], items:[], profile:{name:'', bio:''}, hide:false});
+const key = () => 'hub:' + user.uid;
 const inr = n => S.hide ? '••••' : new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
 const uid = () => Math.random().toString(36).slice(2, 9);
+
+function setSync(text){
+  syncStatus = text;
+  const el = $('#sync-badge');
+  if(el) el.textContent = text;
+}
+
+async function save(){
+  localStorage.setItem(key(), JSON.stringify(S));
+  if(!user || user.uid === 'demo') return;
+  setSync('Saving...');
+  try {
+    await setDoc(doc(db, 'users', user.uid), {
+      tasks: S.tasks,
+      tx: S.tx,
+      hold: S.hold,
+      items: S.items,
+      profile: S.profile,
+      hide: S.hide
+    }, { merge: true });
+    setSync('Cloud synced');
+  } catch (err) {
+    console.error(err);
+    setSync('Sync error (check Firestore rules)');
+  }
+}
 
 function start(u){
   user = u;
   S = Object.assign(blank(), JSON.parse(localStorage.getItem(key()) || '{}'));
-  $('#login').hidden = true; $('#app').hidden = false;
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  if(unsubSnap){ unsubSnap(); unsubSnap = null; }
+
+  if(u.uid === 'demo'){
+    syncStatus = 'Demo mode (local)';
+    render();
+    return;
+  }
+
+  syncStatus = 'Connecting...';
   render();
+
+  unsubSnap = onSnapshot(doc(db, 'users', u.uid), (snap) => {
+    if(snap.exists()){
+      S = Object.assign(blank(), snap.data());
+      localStorage.setItem(key(), JSON.stringify(S));
+      setSync('Cloud synced');
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if(activeTag !== 'INPUT' && activeTag !== 'SELECT') render();
+    } else {
+      save();
+    }
+  }, (err) => {
+    console.error(err);
+    setSync('Offline / rule error');
+  });
 }
-function msg(t){ $('#msg').textContent = t }
-function needSb(){ if(!sb){ msg('Add your Supabase URL and key in index.html to turn on real accounts. Demo mode works now.'); return true } }
 
-$('#demo').onclick = () => start({id:'demo', email:'demo'});
-$('#g').onclick = async () => { if(needSb()) return; await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.href}}) };
-$('#si').onclick = async () => { if(needSb()) return; const {data,error} = await sb.auth.signInWithPassword({email:$('#em').value, password:$('#pw').value}); error ? msg(error.message) : start(data.user) };
-$('#su').onclick = async () => { if(needSb()) return; const {error} = await sb.auth.signUp({email:$('#em').value, password:$('#pw').value}); msg(error ? error.message : 'Check your email to confirm your account, then sign in.') };
+function msg(t){ $('#msg').textContent = t; }
 
-(async () => {
-  if(sb){ const {data} = await sb.auth.getSession(); if(data.session) return start(data.session.user) }
+$('#demo').onclick = () => start({uid:'demo', email:'demo'});
+
+$('#g').onclick = async () => {
+  msg('Opening Google sign-in...');
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (e) {
+    msg(e.message);
+  }
+};
+
+$('#si').onclick = async () => {
+  const email = $('#em').value.trim(), pass = $('#pw').value;
+  if(!email || !pass) return msg('Enter your email and password.');
+  msg('Signing in...');
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch (e) {
+    msg(e.message);
+  }
+};
+
+$('#su').onclick = async () => {
+  const email = $('#em').value.trim(), pass = $('#pw').value;
+  if(!email || !pass) return msg('Enter an email and password (at least 6 characters).');
+  msg('Creating account...');
+  try {
+    await createUserWithEmailAndPassword(auth, email, pass);
+  } catch (e) {
+    msg(e.message);
+  }
+};
+
+onAuthStateChanged(auth, (u) => {
+  if(u) return start(u);
+  if(!user || user.uid !== 'demo'){
+    $('#app').hidden = true;
+    $('#login').hidden = false;
+  }
+});
+
+async function logout(){
+  if(unsubSnap){ unsubSnap(); unsubSnap = null; }
+  if(user && user.uid !== 'demo') await signOut(auth);
+  user = null;
+  $('#app').hidden = true;
   $('#login').hidden = false;
-})();
-
-async function logout(){ if(sb && user.id !== 'demo') await sb.auth.signOut(); location.reload() }
+  msg('');
+}
 
 const balance = () => S.tx.reduce((a,t) => a + (t.type === 'in' ? t.amt : -t.amt), 0);
 const invested = () => S.hold.reduce((a,h) => a + h.qty * h.now, 0);
@@ -161,21 +277,23 @@ me(){
 }};
 
 function render(){
-  $('#nav').innerHTML = '<h1>My Hub</h1>' + TABS.map(([k,l]) => `<a data-tab="${k}" class="${k===tab?'on':''}">${l}</a>`).join('') +
+  $('#nav').innerHTML = `<h1>My Hub</h1><div class="sync" id="sync-badge">${esc(syncStatus)}</div>` +
+    TABS.map(([k,l]) => `<a data-tab="${k}" class="${k===tab?'on':''}">${l}</a>`).join('') +
     `<div class="sp"></div><a data-a="hide">${S.hide?'Show':'Hide'} numbers</a><a class="out" data-a="out">Log out</a>`;
   $('#view').innerHTML = V[tab]();
 }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-a]'); if(!t || !user) return;
-  if(t.dataset.tab){ tab = t.dataset.tab; return render() }
+  if(t.dataset.tab){ tab = t.dataset.tab; return render(); }
   const a = t.dataset.a, id = t.dataset.id;
   if(a === 'out') return logout();
   if(a === 'hide') S.hide = !S.hide;
   if(a === 'del') S[t.dataset.k] = S[t.dataset.k].filter(x => x.id !== id);
-  if(a === 'tog'){ const x = S.tasks.find(x => x.id === id); x.done = !x.done }
+  if(a === 'tog'){ const x = S.tasks.find(x => x.id === id); if(x) x.done = !x.done; }
   save(); render();
 });
+
 document.addEventListener('submit', e => {
   const f = e.target.dataset.f; if(!f) return; e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
@@ -186,7 +304,10 @@ document.addEventListener('submit', e => {
   if(f === 'prof') S.profile = {name:d.name, bio:d.bio};
   save(); render();
 });
-if('serviceWorker' in navigator){ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})) }
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
