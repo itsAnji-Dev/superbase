@@ -1,13 +1,20 @@
 {
-  "name": "My Hub",
+  "id": "./",
+  "name": "My Hub — Personal Command Center",
   "short_name": "My Hub",
-  "description": "Tasks, money, investments and collections in one place.",
-  "start_url": "./",
+  "description": "Personal command center for tasks, ₹ cashflow, investments, and collections.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101828",
-  "theme_color": "#101828",
+  "orientation": "any",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
