@@ -30,8 +30,13 @@
 
   <header class="topbar">
     <div class="brand"><span class="brand-mark">H</span> My Hub</div>
-    <div class="hud-capsule" style="padding:6px 14px;font-size:12px">
-      <span class="sync-dot"></span>&nbsp;Cloud Synced OS
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="hud-capsule" style="padding:6px 14px;font-size:12px">
+        <span class="sync-dot"></span>&nbsp;Cloud Synced OS
+      </div>
+      <div class="hud-capsule">
+        <button type="button" class="hud-pill-btn install-pill" id="landing-install" data-install-btn>Install App ⬇</button>
+      </div>
     </div>
   </header>
 
@@ -142,7 +147,8 @@
 <script type="module">
 import {
   initHubSync, inr, balance, invested, cost,
-  signInGoogle, signInEmail, signUpEmail, startDemoSession
+  signInGoogle, signInEmail, signUpEmail, startDemoSession,
+  triggerAppInstall
 } from "./firebase-sync.js";
 import {
   initLandingPortal, stopLandingPortal,
@@ -154,19 +160,17 @@ import {
 const $ = s => document.querySelector(s);
 const msg = t => { $('#msg').textContent = t; };
 
-// Build Azimuth tick ruler
 $('#azimuth-ticks').innerHTML = Array.from({ length: 19 }, (_, i) =>
   `<span class="${i === 9 ? 'mid' : ''}"></span>`
 ).join('');
 
-// Landing Portal & Auth Actions
 initLandingPortal('bg3d');
+$('#landing-install').onclick = () => triggerAppInstall();
 $('#g').onclick = () => signInGoogle(msg);
 $('#si').onclick = () => signInEmail($('#em').value.trim(), $('#pw').value, msg);
 $('#su').onclick = () => signUpEmail($('#em').value.trim(), $('#pw').value, msg);
 $('#demo').onclick = () => startDemoSession();
 
-// Environment Switcher
 $('#btn-env').onclick = () => {
   const next = cycleEnvironment();
   $('#stage').className = `automaton-stage mode-${next}`;
@@ -200,7 +204,6 @@ initHubSync({
     updateStageHUD(S, user);
     startAutomatonStage();
 
-    // Play Neon Reveal curtain once on initial login
     if (!sessionStorage.getItem('hub:revealed')) {
       sessionStorage.setItem('hub:revealed', '1');
       playNeonReveal(S.profile.name || user.displayName || 'MY HUB');
