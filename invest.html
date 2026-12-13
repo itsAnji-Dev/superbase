@@ -6,7 +6,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body class="has-signal-bg">
@@ -14,42 +14,75 @@
 <!-- FULL-VIEWPORT ANIMATED SIGNAL MAP BACKGROUND -->
 <div id="signal-map-bg" class="signal-bg-layer"></div>
 
+<!-- TOP FLOATING NAVIGATION -->
 <header id="nav" class="floating-header"></header>
 
-<main class="inner-workspace invest-foreground">
-  <div class="page-header">
-    <div>
-      <h2>Investments</h2>
-      <div class="mute" style="font-size:12.5px">Hover any global city node for latency • Click a city to broadcast signals</div>
+<!-- MINIMALIST BORDERLESS FLOATING NUMBERS STAGE -->
+<main class="invest-stage">
+  <div class="invest-hero-numbers">
+    <div class="invest-primary-block">
+      <div class="invest-eyebrow">PORTFOLIO VALUE</div>
+      <div class="invest-mega-num" id="inv-val">₹0</div>
     </div>
-    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
-  </div>
 
-  <form class="row" id="hold-form">
-    <input name="sym" placeholder="Symbol or name" required>
-    <input name="qty" type="number" step="any" min="0" placeholder="Quantity" required>
-    <input name="buy" type="number" step="any" placeholder="Buy price (₹)" required>
-    <input name="now" type="number" step="any" placeholder="Current price (₹)" required>
-    <button type="submit">Add holding</button>
-  </form>
+    <div class="invest-secondary-row">
+      <div class="invest-sub-block">
+        <div class="invest-eyebrow">INVESTED</div>
+        <div class="invest-sub-num" id="cost-val">₹0</div>
+      </div>
 
-  <div class="grid">
-    <div class="card glass-surface">
-      <div class="mute">Current Value</div>
-      <div class="big" id="inv-val">₹0</div>
-    </div>
-    <div class="card glass-surface">
-      <div class="mute">Invested Cost</div>
-      <div class="big" id="cost-val">₹0</div>
-    </div>
-    <div class="card glass-surface">
-      <div class="mute">Net P&amp;L</div>
-      <div class="big" id="pl-val">₹0</div>
+      <div class="invest-sep"></div>
+
+      <div class="invest-sub-block">
+        <div class="invest-eyebrow">NET P&amp;L</div>
+        <div class="invest-sub-num" id="pl-val">₹0</div>
+      </div>
     </div>
   </div>
 
-  <div class="card glass-surface list" id="hold-list"></div>
+  <!-- BOTTOM DOCK BAR -->
+  <div class="invest-bottom-dock">
+    <a href="./index.html" class="launch-chip">← Stage</a>
+
+    <div class="invest-dock-actions">
+      <button type="button" class="launch-chip" id="btn-open-holdings">Holdings (0)</button>
+      <button type="button" class="primary-open-pill" id="btn-open-add">
+        <span>Add Holding</span>
+        <span class="arrow-circle">+</span>
+      </button>
+    </div>
+  </div>
 </main>
+
+<!-- ADD HOLDING DRAWER MODAL -->
+<div id="modal-add" class="invest-modal-backdrop" hidden>
+  <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="invest-modal-head">
+      <h3 id="add-modal-title">Add Holding</h3>
+      <button type="button" class="x" data-close-modal aria-label="Close">✕</button>
+    </div>
+    <form class="invest-modal-form" id="hold-form">
+      <input name="sym" placeholder="Symbol or name (e.g. NVDA, TCS)" required>
+      <div class="invest-form-grid">
+        <input name="qty" type="number" step="any" min="0" placeholder="Quantity" required>
+        <input name="buy" type="number" step="any" placeholder="Buy price (₹)" required>
+      </div>
+      <input name="now" type="number" step="any" placeholder="Current price (₹)" required>
+      <button type="submit" style="width:100%;margin-top:4px">Save Position</button>
+    </form>
+  </div>
+</div>
+
+<!-- HOLDINGS LIST DRAWER MODAL -->
+<div id="modal-holdings" class="invest-modal-backdrop" hidden>
+  <div class="invest-modal-card invest-modal-wide" role="dialog" aria-modal="true" aria-labelledby="hold-modal-title">
+    <div class="invest-modal-head">
+      <h3 id="hold-modal-title">Your Holdings</h3>
+      <button type="button" class="x" data-close-modal aria-label="Close">✕</button>
+    </div>
+    <div class="list" id="hold-list" style="max-height:55vh;overflow-y:auto"></div>
+  </div>
+</div>
 
 <script type="module">
 import { initHubSync, S, saveState, invested, cost, inr, uid, esc } from "./firebase-sync.js";
@@ -67,17 +100,76 @@ const mapCtrl = mountSignalMap('signal-map-bg', {
   accentColor: '#a78bfa'
 });
 
+/* --- CONTINUOUS SMOOTH ROLLING COUNTER (COUNT UP / COUNT DOWN) --- */
+const currentDisplayed = { inv: 0, cost: 0, pl: 0 };
+const activeAnims = {};
+
+function formatCurrency(val, showSign = false) {
+  if (S.hide) return '••••';
+  const rounded = Math.round(val);
+  const formatted = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(Math.abs(rounded));
+  if (showSign) {
+    return (rounded >= 0 ? '+' : '−') + formatted;
+  }
+  return (rounded < 0 ? '−' : '') + formatted;
+}
+
+function animateCounter(key, el, targetVal, showSign = false, duration = 1100) {
+  if (!el) return;
+  if (activeAnims[key]) cancelAnimationFrame(activeAnims[key]);
+
+  if (S.hide) {
+    el.textContent = '••••';
+    currentDisplayed[key] = 0;
+    return;
+  }
+
+  const startVal = currentDisplayed[key];
+  const diff = targetVal - startVal;
+  if (Math.abs(diff) < 0.5) {
+    currentDisplayed[key] = targetVal;
+    el.textContent = formatCurrency(targetVal, showSign);
+    return;
+  }
+
+  const startTime = performance.now();
+  function step(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 4);
+    const val = startVal + diff * eased;
+    currentDisplayed[key] = val;
+    el.textContent = formatCurrency(val, showSign);
+
+    if (progress < 1) {
+      activeAnims[key] = requestAnimationFrame(step);
+    } else {
+      currentDisplayed[key] = targetVal;
+      el.textContent = formatCurrency(targetVal, showSign);
+      delete activeAnims[key];
+    }
+  }
+  activeAnims[key] = requestAnimationFrame(step);
+}
+
 function renderInvest() {
   const cur = invested();
   const cst = cost();
   const net = cur - cst;
 
-  document.getElementById('inv-val').textContent = inr(cur);
-  document.getElementById('cost-val').textContent = inr(cst);
-
+  const invEl = document.getElementById('inv-val');
+  const costEl = document.getElementById('cost-val');
   const plEl = document.getElementById('pl-val');
-  plEl.textContent = inr(net);
-  plEl.className = `big ${net >= 0 ? 'pos' : 'neg'}`;
+
+  animateCounter('inv', invEl, cur, false, 1200);
+  animateCounter('cost', costEl, cst, false, 1100);
+  animateCounter('pl', plEl, net, true, 1200);
+
+  plEl.className = `invest-sub-num ${net >= 0 ? 'pos' : 'neg'}`;
+  document.getElementById('btn-open-holdings').textContent = `Holdings (${S.hold.length})`;
 
   document.getElementById('hold-list').innerHTML = S.hold.map(h => {
     const g = h.qty * (h.now - h.buy);
@@ -91,16 +183,46 @@ function renderInvest() {
         <button type="button" class="x" data-del="${h.id}" aria-label="Delete">✕</button>
       </div>
     `;
-  }).join('') || '<div class="mute">No holdings yet. Add a position above.</div>';
+  }).join('') || '<div class="mute" style="padding:12px 0">No holdings yet. Click "Add Holding" below to add your first stock.</div>';
 }
 
+/* --- MODAL DRAWER CONTROLS --- */
+const modalAdd = document.getElementById('modal-add');
+const modalHoldings = document.getElementById('modal-holdings');
+
+document.getElementById('btn-open-add').onclick = () => {
+  modalAdd.hidden = false;
+  modalAdd.querySelector('input')?.focus();
+};
+
+document.getElementById('btn-open-holdings').onclick = () => {
+  modalHoldings.hidden = false;
+};
+
+document.querySelectorAll('.invest-modal-backdrop').forEach(backdrop => {
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop || e.target.closest('[data-close-modal]')) {
+      backdrop.hidden = true;
+    }
+  });
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    modalAdd.hidden = true;
+    modalHoldings.hidden = true;
+  }
+});
+
+/* --- FORM & LIST ACTIONS --- */
 document.getElementById('hold-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
   S.hold.push({ id: uid(), sym: d.sym, qty: +d.qty, buy: +d.buy, now: +d.now });
   e.target.reset();
+  modalAdd.hidden = true;
   renderInvest();
-  if (mapCtrl) mapCtrl.burst('blr'); // Fire a signal burst from Bengaluru when a trade is added
+  if (mapCtrl) mapCtrl.burst('blr');
   await saveState();
 });
 
