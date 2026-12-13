@@ -1,15 +1,13 @@
 {
-  "name": "LifeHub — Personal Command Center",
-  "short_name": "LifeHub",
-  "start_url": "./index.html",
+  "name": "My Hub",
+  "short_name": "My Hub",
+  "description": "Tasks, money, investments and collections in one place.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0f19",
-  "theme_color": "#4f46e5",
+  "background_color": "#101828",
+  "theme_color": "#101828",
   "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
