@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portfolio — My Hub</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="nav" class="floating-header"></header>
+
+<main class="inner-workspace">
+  <div class="page-header">
+    <h2>Portfolio</h2>
+    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+  </div>
+
+  <form class="card list" id="prof-form" style="gap:10px">
+    <input name="name" id="prof-name-in" placeholder="Your display title (e.g. ANJI)">
+    <input name="bio" id="prof-bio-in" placeholder="Short bio">
+    <button type="submit" style="align-self:flex-start">Save profile</button>
+  </form>
+
+  <div class="card" style="margin-top:14px">
+    <div class="big" id="prof-name-out">Your name</div>
+    <div class="mute" id="prof-bio-out">Your bio appears here.</div>
+  </div>
+</main>
+
+<script type="module">
+import { initHubSync, S, saveState } from "./firebase-sync.js";
+
+function renderProfile() {
+  document.getElementById('prof-name-in').value = S.profile.name || '';
+  document.getElementById('prof-bio-in').value = S.profile.bio || '';
+  document.getElementById('prof-name-out').textContent = S.profile.name || 'Your name';
+  document.getElementById('prof-bio-out').textContent = S.profile.bio || 'Your bio appears here.';
+}
+
+document.getElementById('prof-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  S.profile = { name: d.name, bio: d.bio };
+  renderProfile();
+  await saveState();
+});
+
+initHubSync({
+  activePage: 'me',
+  requireAuth: true,
+  onReady: renderProfile,
+  onUpdate: renderProfile
+});
+</script>
+</body>
+</html>
