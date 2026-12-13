@@ -5,381 +5,30 @@
 <title>My Hub — Personal Command Center</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#070b12">
+<meta name="theme-color" content="#090b0f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#f3f5f9;--card:#fff;--ink:#101828;--mute:#667085;--line:#e3e7ee;--side:#101828;--acc:#0e7c86;--acc2:#f2a900;--bad:#c0392b;--good:#1f8a4c}
-@media(prefers-color-scheme:dark){:root{--bg:#0b111b;--card:#141c29;--ink:#eef2f8;--mute:#93a0b5;--line:#243044;--side:#070b12;--acc:#2bb3bf;--bad:#ef6b5b;--good:#4cc27f}}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-button,input,select{font:inherit;color:inherit}
-input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
-button{cursor:pointer;border:0;border-radius:10px;padding:10px 15px;background:var(--acc);color:#fff;font-weight:600;transition:transform .15s ease,opacity .15s ease,box-shadow .15s ease}
-button:hover{opacity:.94;transform:translateY(-1px)}
-button:active{transform:translateY(0)}
-button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line)}
-button.x{background:none;color:var(--mute);padding:2px 8px}
-:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-[hidden]{display:none !important}
-
-/* --- 3D PRO PORTFOLIO LANDING PAGE --- */
-#landing{
-  position:relative;
-  min-height:100vh;
-  background:radial-gradient(circle at 18% 20%, #102436 0%, #070b12 58%, #04060a 100%);
-  color:#eef2f8;
-  overflow:hidden;
-  display:flex;
-  flex-direction:column;
-}
-#bg3d{
-  position:fixed;
-  inset:0;
-  width:100%;
-  height:100%;
-  z-index:0;
-  pointer-events:none;
-}
-.grid-overlay{
-  position:fixed;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-  background-image:linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
-  background-size:48px 48px;
-  mask-image:radial-gradient(ellipse at center, black 40%, transparent 85%);
-}
-.topbar{
-  position:relative;
-  z-index:2;
-  max-width:1160px;
-  width:100%;
-  margin:0 auto;
-  padding:22px 24px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-}
-.brand{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  font-weight:800;
-  font-size:18px;
-  letter-spacing:-.02em;
-  color:#fff;
-}
-.brand-mark{
-  width:32px;
-  height:32px;
-  border-radius:9px;
-  background:linear-gradient(135deg,#2bb3bf,#0e7c86);
-  display:grid;
-  place-items:center;
-  color:#070b12;
-  font-weight:800;
-  box-shadow:0 0 20px rgba(43,179,191,.4);
-}
-.status-pill{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding:6px 13px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:600;
-  color:#cbd5e1;
-  background:rgba(255,255,255,.06);
-  border:1px solid rgba(255,255,255,.12);
-  backdrop-filter:blur(12px);
-}
-.dot{
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:#4cc27f;
-  box-shadow:0 0 10px #4cc27f;
-}
-.hero{
-  position:relative;
-  z-index:2;
-  flex:1;
-  max-width:1160px;
-  width:100%;
-  margin:0 auto;
-  padding:12px 24px 48px;
-  display:grid;
-  grid-template-columns:1.15fr .85fr;
-  gap:44px;
-  align-items:center;
-}
-.hero-copy h1{
-  font-size:clamp(34px, 4.8vw, 56px);
-  line-height:1.08;
-  letter-spacing:-.03em;
-  margin:14px 0 16px;
-  font-weight:800;
-  background:linear-gradient(135deg, #ffffff 30%, #7dd3fc 75%, #f2a900 100%);
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-}
-.hero-copy p{
-  font-size:16.5px;
-  color:#9fb0c7;
-  max-width:520px;
-  margin:0 0 26px;
-}
-.bento-strip{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:12px;
-  max-width:540px;
-}
-.bento-mini{
-  background:rgba(15,23,36,.58);
-  border:1px solid rgba(255,255,255,.1);
-  border-radius:14px;
-  padding:14px;
-  backdrop-filter:blur(14px);
-  transition:transform .25s ease,border-color .25s ease;
-}
-.bento-mini:hover{
-  transform:translateY(-4px);
-  border-color:rgba(43,179,191,.5);
-}
-.bento-mini .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7f92ad;font-weight:700}
-.bento-mini .v{font-size:15px;font-weight:700;color:#fff;margin-top:4px}
-
-.auth-glass{
-  background:rgba(16,24,38,.72);
-  border:1px solid rgba(255,255,255,.13);
-  border-radius:20px;
-  padding:28px;
-  backdrop-filter:blur(22px);
-  -webkit-backdrop-filter:blur(22px);
-  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-}
-.auth-glass h2{margin:0;font-size:22px;color:#fff;letter-spacing:-.02em}
-.auth-glass .sub{font-size:13px;color:#93a4bd;margin-top:-6px;margin-bottom:4px}
-.auth-glass input{
-  background:rgba(7,11,18,.75);
-  border:1px solid rgba(255,255,255,.14);
-  color:#fff;
-}
-.auth-glass input::placeholder{color:#6f8099}
-.btn-google{
-  background:#fff;
-  color:#101828;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  font-weight:700;
-  padding:11px 16px;
-}
-.divider{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  font-size:12px;
-  color:#6f8099;
-  margin:2px 0;
-}
-.divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
-.auth-glass .ghost{
-  border-color:rgba(255,255,255,.15);
-  color:#cbd5e1;
-}
-#msg{font-size:12.5px;color:#f2a900;word-break:break-word;min-height:16px}
-
-/* --- INNER APP SHELL --- */
-#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;position:relative}
-nav{background:var(--side);color:#cfd8e6;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;z-index:4}
-nav h1{font-size:18px;margin:0 8px 4px;color:#fff}
-nav .sync{font-size:12px;color:#8fa0b8;margin:0 8px 14px}
-nav a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer}
-nav a.on{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 var(--acc2)}
-nav .sp{flex:1}
-main{padding:28px;max-width:1020px;width:100%;position:relative;z-index:1}
-main h2{font-size:24px;margin:0 0 18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.big{font-size:28px;font-weight:700;margin-top:4px;letter-spacing:-.02em}
-.mute{color:var(--mute);font-size:13px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.row input{flex:1 1 120px}
-.list{display:flex;flex-direction:column}
-.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.li:last-child{border:0}
-.li .g{flex:1}
-.done{text-decoration:line-through;color:var(--mute)}
-.pos{color:var(--good)}.neg{color:var(--bad)}
-.shelf{display:flex;flex-wrap:wrap;gap:10px;padding:14px 14px 0;border-bottom:10px solid #8a6a43;min-height:110px;align-items:flex-end;margin-bottom:18px;background:var(--card);border-radius:12px 12px 0 0}
-.item{text-align:center;padding:8px 10px 6px;border-radius:8px 8px 0 0;background:var(--bg);min-width:78px;cursor:pointer}
-.item span{font-size:34px;display:block}
-.bar{height:8px;border-radius:4px;background:var(--acc);margin-top:4px}
-
-/* --- MICRO-SLATS INTERACTIVE DASHBOARD COMMAND DECK --- */
-.slats-deck{
-  position:relative;
-  border-radius:20px;
-  overflow:hidden;
-  background:#000000;
-  border:1px solid rgba(168,85,247,.35);
-  box-shadow:0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
-  margin-bottom:20px;
-  min-height:260px;
-}
-#slats-canvas{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  display:block;
-}
-.slats-deck.full-bg{
-  background:rgba(0,0,0,.55);
-  backdrop-filter:blur(6px);
-}
-#slats-full-canvas{
-  position:fixed;
-  top:0;
-  right:0;
-  bottom:0;
-  left:230px;
-  width:calc(100% - 230px);
-  height:100%;
-  z-index:0;
-  pointer-events:none;
-}
-.slats-hud{
-  position:relative;
-  z-index:2;
-  padding:22px;
-  pointer-events:none;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  gap:18px;
-  min-height:260px;
-}
-.slats-top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
-}
-.slats-badge{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding:5px 12px;
-  border-radius:999px;
-  font-size:11.5px;
-  font-weight:700;
-  letter-spacing:.05em;
-  color:#f3e8ff;
-  background:rgba(168,85,247,.22);
-  border:1px solid rgba(168,85,247,.45);
-  backdrop-filter:blur(10px);
-}
-.slats-toggle{
-  pointer-events:auto;
-  background:rgba(15,15,24,.75);
-  border:1px solid rgba(255,255,255,.18);
-  color:#e9d5ff;
-  font-size:12px;
-  padding:6px 12px;
-  border-radius:999px;
-  backdrop-filter:blur(10px);
-}
-.slats-toggle:hover{
-  border-color:#a855f7;
-  color:#fff;
-}
-.slats-title{
-  color:#fff;
-  font-size:22px;
-  font-weight:800;
-  letter-spacing:-.02em;
-  margin:4px 0 0;
-  text-shadow:0 2px 14px rgba(0,0,0,.8);
-}
-.kpi-glass-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
-  gap:12px;
-}
-.kpi-glass{
-  background:rgba(10,10,16,.66);
-  border:1px solid rgba(255,255,255,.14);
-  border-radius:14px;
-  padding:15px 16px;
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  box-shadow:0 8px 24px rgba(0,0,0,.35);
-}
-.kpi-glass .lbl{
-  font-size:12px;
-  color:#c4b5fd;
-  font-weight:600;
-}
-.kpi-glass .val{
-  font-size:25px;
-  font-weight:800;
-  color:#fff;
-  margin-top:4px;
-  letter-spacing:-.02em;
-}
-.kpi-glass .val.pos{color:#4cc27f}
-.kpi-glass .val.neg{color:#ef6b5b}
-
-.dash-split{
-  display:grid;
-  grid-template-columns:1.35fr 1fr;
-  gap:16px;
-}
-.dash-split .card{
-  backdrop-filter:blur(12px);
-}
-
-@media(max-width:860px){
-  .hero{grid-template-columns:1fr;gap:28px;padding-top:4px}
-  .bento-strip{grid-template-columns:1fr}
-  .dash-split{grid-template-columns:1fr}
-}
-@media(max-width:760px){
-  #app{grid-template-columns:1fr}
-  nav{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:8px;z-index:5}
-  nav h1,nav .sync,nav .sp,nav .out{display:none}
-  nav a{white-space:nowrap;padding:8px 12px}
-  main{padding:18px 14px 90px}
-  #slats-full-canvas{left:0;width:100%}
-}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
-<!-- 3D ANIMATED LANDING PAGE -->
+<!-- 3D LANDING GATEWAY -->
 <div id="landing">
   <canvas id="bg3d"></canvas>
   <div class="grid-overlay"></div>
 
   <header class="topbar">
     <div class="brand"><span class="brand-mark">H</span> My Hub</div>
-    <div class="status-pill"><span class="dot"></span> Cloud Synced OS</div>
+    <div class="hud-capsule" style="padding:6px 14px;font-size:12px">
+      <span class="sync-dot"></span>&nbsp;Cloud Synced OS
+    </div>
   </header>
 
   <section class="hero">
     <div class="hero-copy">
-      <div class="status-pill">PERSONAL COMMAND CENTER</div>
-      <h1>Your life, wealth &amp; projects in one 3D space.</h1>
+      <div class="hud-capsule" style="padding:6px 14px;font-size:11.5px;letter-spacing:.08em">PERSONAL COMMAND CENTER</div>
+      <h1>Your life, wealth &amp; <strong>projects</strong> in one space.</h1>
       <p>Track ₹ cashflow, swing-trade portfolios, daily execution tasks, and collectible shelves with instant multi-device cloud sync.</p>
       <div class="bento-strip">
         <div class="bento-mini">
@@ -419,8 +68,7 @@ main h2{font-size:24px;margin:0 0 18px}
 
 <!-- INNER APPLICATION -->
 <div id="app" hidden>
-  <canvas id="slats-full-canvas" hidden></canvas>
-  <nav id="nav"></nav>
+  <header id="nav" class="floating-header"></header>
   <main id="view"></main>
 </div>
 
@@ -445,7 +93,7 @@ import {
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-/* --- 1. INTERACTIVE 3D HERO SCENE (LANDING) --- */
+/* --- 1. LANDING 3D PORTAL --- */
 let landingActive = true;
 try {
   const canvas = document.getElementById('bg3d');
@@ -463,48 +111,27 @@ try {
 
   const coreMesh = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1.15, 1),
-    new THREE.MeshStandardMaterial({ color: 0x0e7c86, roughness: 0.25, metalness: 0.85, flatShading: true })
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.22, metalness: 0.9, flatShading: true })
   );
   hubGroup.add(coreMesh);
 
   const wireMesh = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1.52, 1),
-    new THREE.MeshBasicMaterial({ color: 0x2bb3bf, wireframe: true, transparent: true, opacity: 0.32 })
+    new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.28 })
   );
   hubGroup.add(wireMesh);
 
   const ring1 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.15, 0.016, 16, 100),
-    new THREE.MeshBasicMaterial({ color: 0xf2a900, transparent: true, opacity: 0.65 })
+    new THREE.TorusGeometry(2.15, 0.014, 16, 100),
+    new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7 })
   );
   ring1.rotation.set(Math.PI / 3, 0.2, 0);
   hubGroup.add(ring1);
 
-  const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.5, 0.012, 16, 100),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 })
-  );
-  ring2.rotation.set(-Math.PI / 4, -0.3, 0);
-  hubGroup.add(ring2);
-
-  const pCount = 240;
-  const pPos = new Float32Array(pCount * 3);
-  for (let i = 0; i < pCount * 3; i++) pPos[i] = (Math.random() - 0.5) * 14;
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  const particles = new THREE.Points(
-    pGeo,
-    new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.032, transparent: true, opacity: 0.6 })
-  );
-  scene.add(particles);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-  const light1 = new THREE.PointLight(0x2bb3bf, 22, 20);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const light1 = new THREE.PointLight(0x38bdf8, 20, 20);
   light1.position.set(4, 4, 5);
   scene.add(light1);
-  const light2 = new THREE.PointLight(0xf2a900, 16, 20);
-  light2.position.set(-4, -3, 4);
-  scene.add(light2);
 
   let mouseX = 0, mouseY = 0;
   window.addEventListener('pointermove', (e) => {
@@ -520,194 +147,314 @@ try {
   });
 
   const clock = new THREE.Clock();
-  function animate3D() {
-    requestAnimationFrame(animate3D);
+  function animateLanding() {
+    requestAnimationFrame(animateLanding);
     if (!landingActive) return;
     const t = clock.getElapsedTime();
-    coreMesh.rotation.y = t * 0.28;
-    coreMesh.rotation.x = t * 0.14;
-    wireMesh.rotation.y = -t * 0.18;
+    coreMesh.rotation.y = t * 0.25;
+    wireMesh.rotation.y = -t * 0.16;
     ring1.rotation.z = t * 0.35;
-    ring2.rotation.z = -t * 0.22;
-    particles.rotation.y = t * 0.03;
-
     hubGroup.position.y = Math.sin(t * 1.4) * 0.12;
     hubGroup.rotation.y += (mouseX - hubGroup.rotation.y) * 0.05;
     hubGroup.rotation.x += (mouseY - hubGroup.rotation.x) * 0.05;
-
     renderer.render(scene, camera);
   }
-  animate3D();
+  animateLanding();
 } catch (err) {
-  console.warn('3D scene skipped:', err);
+  console.warn('Landing 3D skipped:', err);
 }
 
-/* --- 2. MICRO-SLATS INTERACTIVE DASHBOARD ENGINE --- */
-/* Matches preset="swell", color="#A855F7", glintColor="#ffffff", backgroundColor="#000000",
-   slatWidth=10, slatHeight=25, gap=3, roundness=0.75, cursorStrength=1, cursorSize=40, trail=1.4, intro=true */
-let slatsRaf = null;
-let slatsFullMode = false;
-let slatsPointer = { x: -9999, y: -9999, active: false };
+/* --- 2. DASHBOARD 3D AUTOMATON STAGE (POINTER-TRACKING CHARACTER + OPTICAL SCAN) --- */
+let dash3dRaf = null;
+let envMode = 'rain'; // 'rain' | 'noir' | 'dusk'
+let manualScanYaw = 0;
+let isDraggingScan = false;
+let lastScanDragX = 0;
 
-window.addEventListener('pointermove', (e) => {
-  slatsPointer.x = e.clientX;
-  slatsPointer.y = e.clientY;
-  slatsPointer.active = true;
-}, { passive: true });
+const ENV_CONFIG = {
+  rain: { label: 'Afternoon • Rain', visor: 0xff3b30, rim1: 0xdbeafe, rim2: 0x64748b, rain: true },
+  noir: { label: 'Midnight • Clear', visor: 0x38bdf8, rim1: 0x38bdf8, rim2: 0x1e293b, rain: false },
+  dusk: { label: 'Solar • Dusk',     visor: 0xf2a900, rim1: 0xfde68a, rim2: 0x78350f, rain: true }
+};
 
-function stopMicroSlats() {
-  if (slatsRaf) {
-    cancelAnimationFrame(slatsRaf);
-    slatsRaf = null;
+function stopAutomatonStage() {
+  if (dash3dRaf) {
+    cancelAnimationFrame(dash3dRaf);
+    dash3dRaf = null;
   }
 }
 
-function startMicroSlats() {
-  stopMicroSlats();
-  const fullCanvas = document.getElementById('slats-full-canvas');
-  const cardCanvas = document.getElementById('slats-canvas');
-  if (!cardCanvas || !fullCanvas) return;
+function startAutomatonStage() {
+  stopAutomatonStage();
+  const canvas = document.getElementById('automaton-canvas');
+  const scanCanvas = document.getElementById('scan-canvas');
+  if (!canvas) return;
 
-  fullCanvas.hidden = !slatsFullMode;
-  cardCanvas.hidden = slatsFullMode;
-  const canvas = slatsFullMode ? fullCanvas : cardCanvas;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0.15, 5.4);
 
-  const cfg = {
-    slatWidth: 10,
-    slatHeight: 25,
-    gap: 3,
-    roundness: 0.75,
-    cursorStrength: 1,
-    cursorRadius: 145, // calibrated to cursorSize=40
-    trailDuration: 1.4,
-    baseRGB: [168, 85, 247],   // #A855F7
-    glintRGB: [255, 255, 255]  // #ffffff
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  // Materials (Lacquer obsidian armor, brushed gunmetal, pleated charcoal collar)
+  const lacquerMat = new THREE.MeshStandardMaterial({
+    color: 0x12151c,
+    metalness: 0.88,
+    roughness: 0.18
+  });
+  const gunmetalMat = new THREE.MeshStandardMaterial({
+    color: 0x262c38,
+    metalness: 0.82,
+    roughness: 0.32
+  });
+  const hatMat = new THREE.MeshStandardMaterial({
+    color: 0x1b2029,
+    metalness: 0.65,
+    roughness: 0.35,
+    side: THREE.DoubleSide
+  });
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: 0x161920,
+    metalness: 0.2,
+    roughness: 0.78
+  });
+  const visorMat = new THREE.MeshBasicMaterial({
+    color: ENV_CONFIG[envMode].visor
+  });
+
+  const characterRoot = new THREE.Group();
+  characterRoot.position.y = -0.18;
+  scene.add(characterRoot);
+
+  // Pleated Architectural Collar (14 stacked flared ribs)
+  const collarGroup = new THREE.Group();
+  collarGroup.position.y = -1.25;
+  characterRoot.add(collarGroup);
+
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13;
+    const radius = 0.72 + Math.pow(t, 1.35) * 0.62;
+    const pleat = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.055, 12, 64),
+      collarMat
+    );
+    pleat.rotation.x = Math.PI / 2;
+    pleat.scale.set(1.12, 0.86, 1);
+    pleat.position.y = -0.55 + i * 0.075;
+    collarGroup.add(pleat);
+  }
+
+  // Head Group (Tracks mouse pointer in real time)
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 0.08;
+  characterRoot.add(headGroup);
+
+  // Inner Cranium
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), lacquerMat);
+  cranium.scale.set(0.92, 1.08, 1.02);
+  headGroup.add(cranium);
+
+  // Sculpted Upper Brow & Cheek Armor Plates
+  const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.71, 0.24, 32, 1, false, -1.2, 2.4), gunmetalMat);
+  brow.position.set(0, 0.18, 0.05);
+  headGroup.add(brow);
+
+  // Jaw / Face Mask
+  const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.36, 0.68, 24), lacquerMat);
+  jaw.position.set(0, -0.34, 0.08);
+  jaw.scale.set(0.95, 1, 1.05);
+  headGroup.add(jaw);
+
+  // Glowing Optical Visor Slit
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.055, 0.22), visorMat);
+  visor.position.set(0, 0.02, 0.62);
+  headGroup.add(visor);
+
+  const visorGlow = new THREE.PointLight(ENV_CONFIG[envMode].visor, 3.5, 2.5);
+  visorGlow.position.set(0, 0.02, 0.95);
+  headGroup.add(visorGlow);
+
+  // Dual Acoustic Ear Turbines
+  [-1, 1].forEach((side) => {
+    const earOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 28), gunmetalMat);
+    earOuter.rotation.z = Math.PI / 2;
+    earOuter.position.set(side * 0.66, 0.02, -0.02);
+    headGroup.add(earOuter);
+
+    const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 12, 28), lacquerMat);
+    earRing.rotation.y = Math.PI / 2;
+    earRing.position.set(side * 0.73, 0.02, -0.02);
+    headGroup.add(earRing);
+  });
+
+  // Conical Woven Kasa Hat with Radial Structural Ribs
+  const hatGroup = new THREE.Group();
+  hatGroup.position.set(0, 0.66, -0.02);
+  hatGroup.rotation.x = 0.08;
+  headGroup.add(hatGroup);
+
+  const kasaCone = new THREE.Mesh(new THREE.ConeGeometry(2.35, 0.68, 72, 1, true), hatMat);
+  hatGroup.add(kasaCone);
+
+  for (let r = 1; r <= 7; r++) {
+    const frac = r / 7.3;
+    const ringR = 2.35 * frac;
+    const ringY = 0.34 - 0.68 * frac;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.012, 8, 72), gunmetalMat);
+    rib.rotation.x = Math.PI / 2;
+    rib.position.y = ringY;
+    hatGroup.add(rib);
+  }
+
+  // Atmospheric Rain Streaks
+  const rainCount = 320;
+  const rainPositions = new Float32Array(rainCount * 6);
+  for (let i = 0; i < rainCount; i++) {
+    const x = (Math.random() - 0.5) * 11;
+    const y = (Math.random() - 0.5) * 8;
+    const z = (Math.random() - 0.5) * 7;
+    const len = 0.22 + Math.random() * 0.18;
+    rainPositions[i * 6] = x;
+    rainPositions[i * 6 + 1] = y;
+    rainPositions[i * 6 + 2] = z;
+    rainPositions[i * 6 + 3] = x - 0.03;
+    rainPositions[i * 6 + 4] = y - len;
+    rainPositions[i * 6 + 5] = z;
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.26 });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  rainLines.visible = ENV_CONFIG[envMode].rain;
+  scene.add(rainLines);
+
+  // Studio Rim & Key Lighting
+  const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+  scene.add(ambient);
+
+  const rimLight1 = new THREE.DirectionalLight(ENV_CONFIG[envMode].rim1, 2.8);
+  rimLight1.position.set(3.5, 4.5, 3);
+  scene.add(rimLight1);
+
+  const rimLight2 = new THREE.DirectionalLight(ENV_CONFIG[envMode].rim2, 1.8);
+  rimLight2.position.set(-4, 2, -2);
+  scene.add(rimLight2);
+
+  // Pointer Tracking
+  let targetYaw = 0, targetPitch = 0;
+  const onPointerMove = (e) => {
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = (e.clientY / window.innerHeight) * 2 - 1;
+    targetYaw = nx * 0.52;
+    targetPitch = ny * 0.26;
+    if (isDraggingScan) {
+      manualScanYaw += (e.clientX - lastScanDragX) * 0.015;
+      lastScanDragX = e.clientX;
+    }
   };
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-  let cols = 0, rows = 0, dpr = 1, w = 0, h = 0;
-  let trailGrid = new Float32Array(0);
-  const startTime = performance.now();
-  let lastTime = startTime;
+  const onResize = () => {
+    if (!document.body.contains(canvas)) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  };
+  window.addEventListener('resize', onResize);
 
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = rect.width;
-    h = rect.height;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 2D Wireframe Optical Scan Renderer (Bottom-Right HUD Reticle)
+  const scanCtx = scanCanvas ? scanCanvas.getContext('2d') : null;
+  function drawWireframeHead(angleRad) {
+    if (!scanCtx) return;
+    const w = 96, h = 96;
+    scanCtx.clearRect(0, 0, w, h);
 
-    const stepX = cfg.slatWidth + cfg.gap;
-    const stepY = cfg.slatHeight + cfg.gap;
-    cols = Math.ceil(w / stepX) + 1;
-    rows = Math.ceil(h / stepY) + 1;
-    trailGrid = new Float32Array(cols * rows);
+    // Corner reticle brackets
+    scanCtx.strokeStyle = 'rgba(255,255,255,0.35)';
+    scanCtx.lineWidth = 1.2;
+    const b = 8, p = 8;
+    scanCtx.beginPath();
+    scanCtx.moveTo(p, p + b); scanCtx.lineTo(p, p); scanCtx.lineTo(p + b, p);
+    scanCtx.moveTo(w - p - b, p); scanCtx.lineTo(w - p, p); scanCtx.lineTo(w - p, p + b);
+    scanCtx.moveTo(p, h - p - b); scanCtx.lineTo(p, h - p); scanCtx.lineTo(p + b, h - p);
+    scanCtx.moveTo(w - p - b, h - p); scanCtx.lineTo(w - p, h - p); scanCtx.lineTo(w - p, h - p - b);
+    scanCtx.stroke();
+
+    // Horizontal scanline rings forming the wireframe helmet silhouette
+    const cx = w / 2, cy = h / 2 + 2;
+    const slices = 13;
+    for (let i = 0; i < slices; i++) {
+      const t = (i / (slices - 1)) * 2 - 1; // -1 (top) to +1 (chin)
+      const y = cy + t * 28;
+      const taper = t > 0 ? (1 - t * 0.42) : Math.sqrt(Math.max(0.05, 1 - t * t));
+      const rx = 22 * taper;
+      const ry = 4.2 * taper;
+      const shiftX = Math.sin(angleRad) * (1 - Math.abs(t) * 0.4) * 7;
+
+      scanCtx.strokeStyle = i === 5 ? 'rgba(255, 59, 48, 0.9)' : 'rgba(186, 230, 253, 0.42)';
+      scanCtx.lineWidth = i === 5 ? 1.6 : 1;
+      scanCtx.beginPath();
+      scanCtx.ellipse(cx + shiftX, y, Math.max(2, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+      scanCtx.stroke();
+    }
   }
 
-  resize();
-  const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
+  const azEl = document.getElementById('azimuth-readout');
+  const clock = new THREE.Clock();
 
-  function drawRoundedSlat(x, y, sw, sh, r) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, sw, sh, r);
-    ctx.fill();
-  }
-
-  function frame(now) {
+  function animateStage() {
     if (!document.body.contains(canvas) || tab !== 'home' || !user) {
-      ro.disconnect();
-      slatsRaf = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('resize', onResize);
+      dash3dRaf = null;
       return;
     }
+    dash3dRaf = requestAnimationFrame(animateStage);
 
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-    const elapsed = (now - startTime) / 1000;
+    const t = clock.getElapsedTime();
 
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, w, h);
+    // Sync environment lighting live
+    const cfg = ENV_CONFIG[envMode];
+    visorMat.color.setHex(cfg.visor);
+    visorGlow.color.setHex(cfg.visor);
+    rimLight1.color.setHex(cfg.rim1);
+    rimLight2.color.setHex(cfg.rim2);
+    rainLines.visible = cfg.rain;
 
-    const rect = canvas.getBoundingClientRect();
-    const localX = slatsPointer.x - rect.left;
-    const localY = slatsPointer.y - rect.top;
-    const pointerInside = slatsPointer.active && localX >= -60 && localX <= w + 60 && localY >= -60 && localY <= h + 60;
+    // Smooth pointer-following head rotation + breathing idle motion
+    const combinedYaw = targetYaw + manualScanYaw;
+    headGroup.rotation.y += (combinedYaw - headGroup.rotation.y) * 0.08;
+    headGroup.rotation.x += (targetPitch - headGroup.rotation.x) * 0.08;
+    headGroup.position.y = 0.08 + Math.sin(t * 1.6) * 0.025;
+    collarGroup.rotation.y = headGroup.rotation.y * 0.25;
 
-    const stepX = cfg.slatWidth + cfg.gap;
-    const stepY = cfg.slatHeight + cfg.gap;
-    const offsetX = (w - (cols - 1) * stepX - cfg.slatWidth) * 0.5;
-    const offsetY = (h - (rows - 1) * stepY - cfg.slatHeight) * 0.5;
-    const baseRadius = (cfg.slatWidth * 0.5) * cfg.roundness;
-    const decay = Math.exp(-dt / Math.max(0.15, cfg.trailDuration * 0.45));
+    // Update live Azimuth degree readout
+    const deg = Math.round((headGroup.rotation.y * 180) / Math.PI);
+    if (azEl) azEl.textContent = (deg >= 0 ? `+${deg}°` : `${deg}°`);
 
-    // Intro wave sweeps left-to-right across the grid on load
-    const introFront = elapsed * 1.65;
-
-    for (let r = 0; r < rows; r++) {
-      const cy = offsetY + r * stepY + cfg.slatHeight * 0.5;
-      for (let c = 0; c < cols; c++) {
-        const idx = r * cols + c;
-        const cx = offsetX + c * stepX + cfg.slatWidth * 0.5;
-
-        // Intro entrance mask
-        const normX = c / Math.max(1, cols);
-        const introFactor = Math.max(0, Math.min(1, (introFront - normX) * 3.2));
-        if (introFactor <= 0.01) continue;
-
-        // Ambient "swell" wave preset
-        const swellA = Math.sin(c * 0.22 - elapsed * 2.1 + Math.cos(r * 0.35 + elapsed * 1.3));
-        const swellB = Math.cos((c * 0.14 + r * 0.26) - elapsed * 1.5);
-        const ambient = Math.max(0, (swellA * 0.5 + swellB * 0.5 + 0.35) * 0.34);
-
-        // Cursor proximity + smooth trail decay
-        let targetHit = 0;
-        if (pointerInside) {
-          const dx = cx - localX;
-          const dy = cy - localY;
-          const dist = Math.hypot(dx, dy);
-          if (dist < cfg.cursorRadius) {
-            const norm = 1 - dist / cfg.cursorRadius;
-            targetHit = Math.pow(norm, 1.55) * cfg.cursorStrength;
-          }
+    // Animate falling rain
+    if (rainLines.visible) {
+      const pos = rainGeo.attributes.position.array;
+      for (let i = 0; i < rainCount; i++) {
+        pos[i * 6 + 1] -= 0.16;
+        pos[i * 6 + 4] -= 0.16;
+        if (pos[i * 6 + 1] < -4) {
+          const resetY = 4;
+          const len = 0.28;
+          pos[i * 6 + 1] = resetY;
+          pos[i * 6 + 4] = resetY - len;
         }
-        trailGrid[idx] = Math.max(targetHit, trailGrid[idx] * decay);
-
-        // Combined intensity (0 = resting dark purple, 1 = peak white glint)
-        const intensity = Math.min(1, (0.18 + ambient + trailGrid[idx] * 0.92) * introFactor);
-
-        // Color interpolation: resting #A855F7 -> bright #A855F7 -> #ffffff glint
-        let rr, gg, bb;
-        if (intensity < 0.58) {
-          const k = intensity / 0.58;
-          const boost = 0.24 + k * 0.76;
-          rr = Math.round(cfg.baseRGB[0] * boost);
-          gg = Math.round(cfg.baseRGB[1] * boost);
-          bb = Math.round(cfg.baseRGB[2] * boost);
-        } else {
-          const g = (intensity - 0.58) / 0.42;
-          const gEase = g * g;
-          rr = Math.round(cfg.baseRGB[0] + (cfg.glintRGB[0] - cfg.baseRGB[0]) * gEase);
-          gg = Math.round(cfg.baseRGB[1] + (cfg.glintRGB[1] - cfg.baseRGB[1]) * gEase);
-          bb = Math.round(cfg.baseRGB[2] + (cfg.glintRGB[2] - cfg.baseRGB[2]) * gEase);
-        }
-
-        const scale = (0.88 + intensity * 0.26) * (0.6 + 0.4 * introFactor);
-        const sw = cfg.slatWidth * scale;
-        const sh = cfg.slatHeight * (0.92 + intensity * 0.16);
-
-        ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
-        drawRoundedSlat(cx - sw * 0.5, cy - sh * 0.5, sw, sh, baseRadius * scale);
       }
+      rainGeo.attributes.position.needsUpdate = true;
     }
 
-    slatsRaf = requestAnimationFrame(frame);
+    drawWireframeHead(headGroup.rotation.y + t * 0.6);
+    renderer.render(scene, camera);
   }
 
-  slatsRaf = requestAnimationFrame(frame);
+  animateStage();
 }
 
 /* --- 3. FIREBASE AUTH & FIRESTORE SYNC --- */
@@ -727,7 +474,14 @@ const db = getFirestore(app);
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS = [['home','Dashboard'],['tasks','Tasks'],['money','Money'],['invest','Investments'],['coll','Collections'],['me','Portfolio']];
+const TABS = [
+  ['home', 'Overview'],
+  ['tasks', 'Tasks'],
+  ['money', 'Money'],
+  ['invest', 'Investments'],
+  ['coll', 'Collections'],
+  ['me', 'Portfolio']
+];
 
 let user = null, tab = 'home', S = {}, unsubSnap = null, syncStatus = 'Local demo';
 
@@ -773,7 +527,7 @@ function start(u){
   if(unsubSnap){ unsubSnap(); unsubSnap = null; }
 
   if(u.uid === 'demo'){
-    syncStatus = 'Demo mode (local)';
+    syncStatus = 'Demo (Local)';
     render();
     return;
   }
@@ -849,7 +603,7 @@ onAuthStateChanged(auth, (u) => {
   if(u) return start(u);
   if(!user || user.uid !== 'demo'){
     landingActive = true;
-    stopMicroSlats();
+    stopAutomatonStage();
     $('#app').hidden = true;
     $('#landing').hidden = false;
   }
@@ -860,7 +614,7 @@ async function logout(){
   if(user && user.uid !== 'demo') await signOut(auth);
   user = null;
   landingActive = true;
-  stopMicroSlats();
+  stopAutomatonStage();
   $('#app').hidden = true;
   $('#landing').hidden = false;
   msg('');
@@ -870,115 +624,172 @@ const balance = () => S.tx.reduce((a,t) => a + (t.type === 'in' ? t.amt : -t.amt
 const invested = () => S.hold.reduce((a,h) => a + h.qty * h.now, 0);
 const cost = () => S.hold.reduce((a,h) => a + h.qty * h.buy, 0);
 
-function spark(){
-  const tx = [...S.tx].sort((a,b) => a.date.localeCompare(b.date));
-  if(tx.length < 2) return '<div class="mute" style="margin-top:10px">Add two or more transactions to see your trend.</div>';
-  let run = 0; const pts = tx.map(t => run += t.type === 'in' ? t.amt : -t.amt);
-  const lo = Math.min(...pts), hi = Math.max(...pts), rng = hi - lo || 1;
-  const coords = pts.map((v,i) => [Number(((i/(pts.length-1))*300).toFixed(1)), Number((72-((v-lo)/rng)*56).toFixed(1))]);
-  const line = coords.map(c => c.join(',')).join(' ');
-  const area = `0,80 ${line} 300,80`;
-  return `<svg viewBox="0 0 300 84" width="100%" style="margin-top:10px;display:block" role="img" aria-label="Balance trend">
-    <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a855f7" stop-opacity="0.35"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0"/></linearGradient></defs>
-    <polygon points="${area}" fill="url(#areaGrad)"/>
-    <polyline points="${line}" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${coords.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#a855f7" stroke-width="1.5"/>`).join('')}
-  </svg>`;
-}
-
 const V = {
 home(){
-  const openTasks = S.tasks.filter(t => !t.done);
+  const openTasks = S.tasks.filter(t => !t.done).length;
   const pl = invested() - cost();
-  const displayName = S.profile.name || (user && user.displayName) || (user && user.email ? user.email.split('@')[0] : 'Commander');
+  const displayName = (S.profile.name || (user && user.displayName) || 'MY HUB').toUpperCase();
+  const ticks = Array.from({length: 19}, (_, i) => `<span class="${i === 9 ? 'mid' : ''}"></span>`).join('');
+
   return `
-  <section class="slats-deck ${slatsFullMode ? 'full-bg' : ''}">
-    <canvas id="slats-canvas"></canvas>
-    <div class="slats-hud">
-      <div class="slats-top">
-        <div>
-          <span class="slats-badge">● LIVE COMMAND DECK</span>
-          <div class="slats-title">Welcome back, ${esc(displayName)}</div>
+  <section class="automaton-stage mode-${envMode}">
+    <canvas id="automaton-canvas"></canvas>
+    <div class="stage-guides"></div>
+
+    <div class="stage-middle">
+      <div class="editorial-kicker">A COMMAND STUDY OF WEALTH, FOCUS &amp; EXECUTION.</div>
+      <div class="editorial-display">${esc(displayName)}</div>
+
+      <div class="stage-kpi-row">
+        <div class="mini-stat-pill">
+          <div class="lbl">Net Worth</div>
+          <div class="val">${inr(balance() + invested())}</div>
         </div>
-        <button type="button" class="slats-toggle" data-a="slats-mode">
-          Slats FX: ${slatsFullMode ? 'Full Screen' : 'Command Deck'}
+        <div class="mini-stat-pill">
+          <div class="lbl">Cash Balance</div>
+          <div class="val">${inr(balance())}</div>
+        </div>
+        <div class="mini-stat-pill">
+          <div class="lbl">Market P&amp;L</div>
+          <div class="val ${pl >= 0 ? 'pos' : 'neg'}">${inr(pl)}</div>
+        </div>
+        <div class="mini-stat-pill">
+          <div class="lbl">Open Tasks</div>
+          <div class="val">${openTasks}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-bottom">
+      <div class="bottom-left-dock">
+        <div class="inside-launch-bar">
+          <button type="button" class="launch-chip" data-tab="tasks">Tasks (${openTasks}) ↗</button>
+          <button type="button" class="launch-chip" data-tab="money">Money Ledger ↗</button>
+          <button type="button" class="launch-chip" data-tab="invest">Investments ↗</button>
+          <button type="button" class="launch-chip" data-tab="coll">Collections ↗</button>
+          <button type="button" class="launch-chip" data-tab="me">Portfolio ↗</button>
+        </div>
+
+        <div class="hud-capsule">
+          <button type="button" class="hud-pill-btn" data-a="cycle-env">
+            ☁ ${esc(ENV_CONFIG[envMode].label)} ⌄
+          </button>
+        </div>
+      </div>
+
+      <div class="bottom-right-dock">
+        <div class="optical-scan-card">
+          <div class="scan-meta">
+            <div class="scan-tag">Optical Scan</div>
+            <div class="scan-title">ASH VEIL</div>
+            <div class="scan-sub">Move pointer or drag reticle</div>
+            <div class="azimuth-row">
+              <span class="azimuth-val" id="azimuth-readout">+0°</span>
+              <div class="azimuth-ticks">${ticks}</div>
+            </div>
+          </div>
+          <div class="scan-reticle" id="scan-reticle" title="Drag to rotate visor">
+            <canvas id="scan-canvas" width="96" height="96"></canvas>
+          </div>
+        </div>
+
+        <button type="button" class="primary-open-pill" data-tab="tasks">
+          <span>Open Workspace</span>
+          <span class="arrow-circle">↗</span>
         </button>
       </div>
-      <div class="kpi-glass-grid">
-        <div class="kpi-glass"><div class="lbl">Net worth</div><div class="val">${inr(balance()+invested())}</div></div>
-        <div class="kpi-glass"><div class="lbl">Cash balance</div><div class="val">${inr(balance())}</div></div>
-        <div class="kpi-glass"><div class="lbl">Investment gain</div><div class="val ${pl>=0?'pos':'neg'}">${inr(pl)}</div></div>
-        <div class="kpi-glass"><div class="lbl">Open tasks</div><div class="val">${openTasks.length}</div></div>
-      </div>
     </div>
-  </section>
-
-  <div class="dash-split">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b>Cash Balance Trend</b>
-        <span class="mute">${S.tx.length} entries</span>
-      </div>
-      ${spark()}
-    </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <b>Next Up</b>
-        <a data-tab="tasks" style="font-size:12.5px;color:#a855f7;cursor:pointer;font-weight:600">All tasks →</a>
-      </div>
-      <div class="list">
-        ${openTasks.slice(0, 4).map(t => `<div class="li"><input type="checkbox" data-a="tog" data-id="${t.id}" aria-label="Done"><span class="g">${esc(t.t)}</span><span class="mute">${esc(t.d||'')}</span></div>`).join('') || '<div class="mute">All caught up. Add tasks in the Tasks tab.</div>'}
-      </div>
-    </div>
-  </div>`;
+  </section>`;
 },
 tasks(){
-  return `<h2>Tasks</h2><form class="row" data-f="task"><input name="t" placeholder="What needs doing?" required><input name="d" type="date"><button>Add task</button></form>
-  <div class="card list">${S.tasks.map(t => `<div class="li"><input type="checkbox" data-a="tog" data-id="${t.id}" ${t.done?'checked':''} aria-label="Done"><span class="g ${t.done?'done':''}">${esc(t.t)}</span><span class="mute">${esc(t.d||'')}</span><button class="x" data-a="del" data-k="tasks" data-id="${t.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="mute">No tasks yet. Add your first one above.</div>'}</div>`;
+  return `<div class="inner-workspace">
+    <div class="page-header"><h2>Tasks</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
+    <form class="row" data-f="task"><input name="t" placeholder="What needs doing?" required><input name="d" type="date"><button>Add task</button></form>
+    <div class="card list">${S.tasks.map(t => `<div class="li"><input type="checkbox" data-a="tog" data-id="${t.id}" ${t.done?'checked':''} aria-label="Done"><span class="g ${t.done?'done':''}">${esc(t.t)}</span><span class="mute">${esc(t.d||'')}</span><button class="x" data-a="del" data-k="tasks" data-id="${t.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="mute">No tasks yet. Add your first one above.</div>'}</div>
+  </div>`;
 },
 money(){
   const cats = {}; S.tx.filter(t => t.type==='out').forEach(t => cats[t.cat] = (cats[t.cat]||0) + t.amt);
   const mx = Math.max(1, ...Object.values(cats));
-  return `<h2>Money</h2><form class="row" data-f="tx"><select name="type"><option value="out">Expense</option><option value="in">Income</option></select><input name="amt" type="number" min="1" placeholder="Amount (₹)" required><input name="cat" placeholder="Category" required><input name="date" type="date" required><button>Add</button></form>
-  <div class="grid"><div class="card"><div class="mute">Balance</div><div class="big">${inr(balance())}</div></div>
-  <div class="card"><div class="mute">Spending by category</div>${Object.entries(cats).map(([c,v]) => `<div style="margin-top:8px">${esc(c)} <span class="mute">${inr(v)}</span><div class="bar" style="width:${v/mx*100}%"></div></div>`).join('') || '<div class="mute">No expenses yet.</div>'}</div></div>
-  <div class="card list">${[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).map(t => `<div class="li"><span class="g">${esc(t.cat)}<div class="mute">${esc(t.date)}</div></span><b class="${t.type==='in'?'pos':'neg'}">${t.type==='in'?'+':'−'}${inr(t.amt)}</b><button class="x" data-a="del" data-k="tx" data-id="${t.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="mute">No transactions yet.</div>'}</div>`;
+  return `<div class="inner-workspace">
+    <div class="page-header"><h2>Money</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
+    <form class="row" data-f="tx"><select name="type"><option value="out">Expense</option><option value="in">Income</option></select><input name="amt" type="number" min="1" placeholder="Amount (₹)" required><input name="cat" placeholder="Category" required><input name="date" type="date" required><button>Add</button></form>
+    <div class="grid"><div class="card"><div class="mute">Balance</div><div class="big">${inr(balance())}</div></div>
+    <div class="card"><div class="mute">Spending by category</div>${Object.entries(cats).map(([c,v]) => `<div style="margin-top:8px">${esc(c)} <span class="mute">${inr(v)}</span><div class="bar" style="width:${v/mx*100}%"></div></div>`).join('') || '<div class="mute">No expenses yet.</div>'}</div></div>
+    <div class="card list">${[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).map(t => `<div class="li"><span class="g">${esc(t.cat)}<div class="mute">${esc(t.date)}</div></span><b class="${t.type==='in'?'pos':'neg'}">${t.type==='in'?'+':'−'}${inr(t.amt)}</b><button class="x" data-a="del" data-k="tx" data-id="${t.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="mute">No transactions yet.</div>'}</div>
+  </div>`;
 },
 invest(){
-  return `<h2>Investments</h2><form class="row" data-f="hold"><input name="sym" placeholder="Symbol or name" required><input name="qty" type="number" step="any" min="0" placeholder="Quantity" required><input name="buy" type="number" step="any" placeholder="Buy price" required><input name="now" type="number" step="any" placeholder="Current price" required><button>Add holding</button></form>
-  <div class="grid"><div class="card"><div class="mute">Current value</div><div class="big">${inr(invested())}</div></div><div class="card"><div class="mute">Invested</div><div class="big">${inr(cost())}</div></div></div>
-  <div class="card list">${S.hold.map(h => { const g = h.qty*(h.now-h.buy); return `<div class="li"><span class="g"><b>${esc(h.sym)}</b><div class="mute">${h.qty} units</div></span><span class="${g>=0?'pos':'neg'}">${inr(g)}</span><button class="x" data-a="del" data-k="hold" data-id="${h.id}" aria-label="Delete">✕</button></div>` }).join('') || '<div class="mute">No holdings yet. Update current prices by hand for now.</div>'}</div>`;
+  return `<div class="inner-workspace">
+    <div class="page-header"><h2>Investments</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
+    <form class="row" data-f="hold"><input name="sym" placeholder="Symbol or name" required><input name="qty" type="number" step="any" min="0" placeholder="Quantity" required><input name="buy" type="number" step="any" placeholder="Buy price" required><input name="now" type="number" step="any" placeholder="Current price" required><button>Add holding</button></form>
+    <div class="grid"><div class="card"><div class="mute">Current value</div><div class="big">${inr(invested())}</div></div><div class="card"><div class="mute">Invested</div><div class="big">${inr(cost())}</div></div></div>
+    <div class="card list">${S.hold.map(h => { const g = h.qty*(h.now-h.buy); return `<div class="li"><span class="g"><b>${esc(h.sym)}</b><div class="mute">${h.qty} units</div></span><span class="${g>=0?'pos':'neg'}">${inr(g)}</span><button class="x" data-a="del" data-k="hold" data-id="${h.id}" aria-label="Delete">✕</button></div>` }).join('') || '<div class="mute">No holdings yet. Update current prices by hand for now.</div>'}</div>
+  </div>`;
 },
 coll(){
-  return `<h2>Collections</h2><form class="row" data-f="item"><input name="e" placeholder="Emoji" maxlength="4" required style="max-width:90px"><input name="n" placeholder="Item name" required><button>Place on shelf</button></form>
-  <div class="shelf">${S.items.map(i => `<div class="item" data-a="del" data-k="items" data-id="${i.id}" title="Click to remove"><span>${esc(i.e)}</span><div class="mute">${esc(i.n)}</div></div>`).join('') || '<div class="mute" style="padding-bottom:12px">Your shelf is empty.</div>'}</div>
-  <div class="mute">This 2D shelf is step one. The 3D walk-around room comes next.</div>`;
+  return `<div class="inner-workspace">
+    <div class="page-header"><h2>Collections</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
+    <form class="row" data-f="item"><input name="e" placeholder="Emoji" maxlength="4" required style="max-width:90px"><input name="n" placeholder="Item name" required><button>Place on shelf</button></form>
+    <div class="shelf">${S.items.map(i => `<div class="item" data-a="del" data-k="items" data-id="${i.id}" title="Click to remove"><span>${esc(i.e)}</span><div class="mute">${esc(i.n)}</div></div>`).join('') || '<div class="mute" style="padding-bottom:12px">Your shelf is empty.</div>'}</div>
+    <div class="mute">Click any item on the shelf to remove it.</div>
+  </div>`;
 },
 me(){
-  return `<h2>Portfolio</h2><form class="card list" data-f="prof" style="gap:10px"><input name="name" placeholder="Your name" value="${esc(S.profile.name)}"><input name="bio" placeholder="Short bio" value="${esc(S.profile.bio)}"><button style="align-self:flex-start">Save profile</button></form>
-  <div class="card" style="margin-top:14px"><div class="big">${esc(S.profile.name || 'Your name')}</div><div class="mute">${esc(S.profile.bio || 'Your bio appears here.')}</div></div>`;
+  return `<div class="inner-workspace">
+    <div class="page-header"><h2>Portfolio</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
+    <form class="card list" data-f="prof" style="gap:10px"><input name="name" placeholder="Your display title (e.g. ANJI)" value="${esc(S.profile.name)}"><input name="bio" placeholder="Short bio" value="${esc(S.profile.bio)}"><button style="align-self:flex-start">Save profile</button></form>
+    <div class="card" style="margin-top:14px"><div class="big">${esc(S.profile.name || 'Your name')}</div><div class="mute">${esc(S.profile.bio || 'Your bio appears here.')}</div></div>
+  </div>`;
 }};
 
 function render(){
-  $('#nav').innerHTML = `<h1>My Hub</h1><div class="sync" id="sync-badge">${esc(syncStatus)}</div>` +
-    TABS.map(([k,l]) => `<a data-tab="${k}" class="${k===tab?'on':''}">${l}</a>`).join('') +
-    `<div class="sp"></div><a data-a="hide">${S.hide?'Show':'Hide'} numbers</a><a class="out" data-a="out">Log out</a>`;
+  $('#nav').innerHTML = `
+    <div class="hud-capsule">
+      ${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="hud-pill-btn ${k === tab ? 'active' : ''}">${l}</button>`).join('')}
+    </div>
+    <div class="header-right">
+      <div class="hud-capsule" style="padding:6px 13px;font-size:12px">
+        <span class="sync-dot"></span>&nbsp;<span id="sync-badge">${esc(syncStatus)}</span>
+      </div>
+      <div class="hud-capsule">
+        <button type="button" class="hud-pill-btn" data-a="hide">${S.hide ? 'Show ₹' : 'Hide ₹'}</button>
+        <button type="button" class="hud-pill-btn" data-a="out">Exit ↗</button>
+      </div>
+    </div>`;
+
   $('#view').innerHTML = V[tab]();
-  const fullCanvas = $('#slats-full-canvas');
+
   if (tab === 'home' && user) {
-    startMicroSlats();
+    startAutomatonStage();
+    const reticle = $('#scan-reticle');
+    if (reticle) {
+      reticle.onpointerdown = (e) => {
+        isDraggingScan = true;
+        lastScanDragX = e.clientX;
+      };
+    }
   } else {
-    stopMicroSlats();
-    if (fullCanvas) fullCanvas.hidden = true;
+    stopAutomatonStage();
   }
 }
 
+window.addEventListener('pointerup', () => { isDraggingScan = false; });
+
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-a]'); if(!t || !user) return;
-  if(t.dataset.tab){ tab = t.dataset.tab; return render(); }
+  const t = e.target.closest('[data-tab],[data-a]');
+  if(!t || !user) return;
+  if(t.dataset.tab){
+    tab = t.dataset.tab;
+    return render();
+  }
   const a = t.dataset.a, id = t.dataset.id;
   if(a === 'out') return logout();
-  if(a === 'slats-mode'){ slatsFullMode = !slatsFullMode; return render(); }
+  if(a === 'cycle-env'){
+    const order = ['rain', 'noir', 'dusk'];
+    envMode = order[(order.indexOf(envMode) + 1) % order.length];
+    return render();
+  }
   if(a === 'hide') S.hide = !S.hide;
   if(a === 'del') S[t.dataset.k] = S[t.dataset.k].filter(x => x.id !== id);
   if(a === 'tog'){ const x = S.tasks.find(x => x.id === id); if(x) x.done = !x.done; }
@@ -986,7 +797,9 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('submit', e => {
-  const f = e.target.dataset.f; if(!f) return; e.preventDefault();
+  const f = e.target.dataset.f;
+  if(!f) return;
+  e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
   if(f === 'task') S.tasks.unshift({id:uid(), t:d.t, d:d.d, done:false});
   if(f === 'tx') S.tx.push({id:uid(), type:d.type, amt:+d.amt, cat:d.cat, date:d.date});
