@@ -1,4 +1,4 @@
-const CACHE = 'myhub-v3';
+const CACHE = 'myhub-v4';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
