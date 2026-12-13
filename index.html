@@ -13,6 +13,16 @@
 </head>
 <body>
 
+<!-- POST-LOGIN NEON REVEAL CURTAIN -->
+<div id="neon-reveal" class="neon-reveal-overlay" hidden title="Click to skip">
+  <div class="neon-tube-track"><div class="neon-tube-core"></div></div>
+  <div class="neon-light-beam"></div>
+  <div class="neon-reveal-center">
+    <div class="neon-reveal-wordmark" id="neon-wordmark">MY HUB</div>
+    <div class="neon-reveal-sub">SYSTEM AUTHENTICATED • ENTERING STAGE</div>
+  </div>
+</div>
+
 <!-- 3D LANDING GATEWAY -->
 <div id="landing">
   <canvas id="bg3d"></canvas>
@@ -31,18 +41,9 @@
       <h1>Your life, wealth &amp; <strong>projects</strong> in one space.</h1>
       <p>Track ₹ cashflow, swing-trade portfolios, daily execution tasks, and collectible shelves with instant multi-device cloud sync.</p>
       <div class="bento-strip">
-        <div class="bento-mini">
-          <div class="k">Finance</div>
-          <div class="v">₹ Ledger &amp; Trends</div>
-        </div>
-        <div class="bento-mini">
-          <div class="k">Markets</div>
-          <div class="v">Live P&amp;L Tracker</div>
-        </div>
-        <div class="bento-mini">
-          <div class="k">Workspace</div>
-          <div class="v">Tasks &amp; Vault</div>
-        </div>
+        <div class="bento-mini"><div class="k">Finance</div><div class="v">₹ Ledger &amp; Trends</div></div>
+        <div class="bento-mini"><div class="k">Markets</div><div class="v">Live P&amp;L Tracker</div></div>
+        <div class="bento-mini"><div class="k">Workspace</div><div class="v">Tasks &amp; Vault</div></div>
       </div>
     </div>
 
@@ -66,614 +67,50 @@
   </section>
 </div>
 
-<!-- INNER APPLICATION -->
+<!-- 3D AUTOMATON DASHBOARD -->
 <div id="app" hidden>
   <header id="nav" class="floating-header"></header>
-  <main id="view"></main>
-</div>
 
-<script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {
-  getFirestore,
-  doc,
-  setDoc,
-  onSnapshot
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-/* --- 1. LANDING 3D PORTAL --- */
-let landingActive = true;
-try {
-  const canvas = document.getElementById('bg3d');
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.z = 6.2;
-
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  const hubGroup = new THREE.Group();
-  hubGroup.position.x = window.innerWidth > 860 ? -1.35 : 0;
-  scene.add(hubGroup);
-
-  const coreMesh = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.15, 1),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.22, metalness: 0.9, flatShading: true })
-  );
-  hubGroup.add(coreMesh);
-
-  const wireMesh = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.52, 1),
-    new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.28 })
-  );
-  hubGroup.add(wireMesh);
-
-  const ring1 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.15, 0.014, 16, 100),
-    new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7 })
-  );
-  ring1.rotation.set(Math.PI / 3, 0.2, 0);
-  hubGroup.add(ring1);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-  const light1 = new THREE.PointLight(0x38bdf8, 20, 20);
-  light1.position.set(4, 4, 5);
-  scene.add(light1);
-
-  let mouseX = 0, mouseY = 0;
-  window.addEventListener('pointermove', (e) => {
-    mouseX = (e.clientX / window.innerWidth - 0.5) * 0.9;
-    mouseY = (e.clientY / window.innerHeight - 0.5) * 0.9;
-  }, { passive: true });
-
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    hubGroup.position.x = window.innerWidth > 860 ? -1.35 : 0;
-  });
-
-  const clock = new THREE.Clock();
-  function animateLanding() {
-    requestAnimationFrame(animateLanding);
-    if (!landingActive) return;
-    const t = clock.getElapsedTime();
-    coreMesh.rotation.y = t * 0.25;
-    wireMesh.rotation.y = -t * 0.16;
-    ring1.rotation.z = t * 0.35;
-    hubGroup.position.y = Math.sin(t * 1.4) * 0.12;
-    hubGroup.rotation.y += (mouseX - hubGroup.rotation.y) * 0.05;
-    hubGroup.rotation.x += (mouseY - hubGroup.rotation.x) * 0.05;
-    renderer.render(scene, camera);
-  }
-  animateLanding();
-} catch (err) {
-  console.warn('Landing 3D skipped:', err);
-}
-
-/* --- 2. DASHBOARD 3D AUTOMATON STAGE (POINTER-TRACKING CHARACTER + OPTICAL SCAN) --- */
-let dash3dRaf = null;
-let envMode = 'rain'; // 'rain' | 'noir' | 'dusk'
-let manualScanYaw = 0;
-let isDraggingScan = false;
-let lastScanDragX = 0;
-
-const ENV_CONFIG = {
-  rain: { label: 'Afternoon • Rain', visor: 0xff3b30, rim1: 0xdbeafe, rim2: 0x64748b, rain: true },
-  noir: { label: 'Midnight • Clear', visor: 0x38bdf8, rim1: 0x38bdf8, rim2: 0x1e293b, rain: false },
-  dusk: { label: 'Solar • Dusk',     visor: 0xf2a900, rim1: 0xfde68a, rim2: 0x78350f, rain: true }
-};
-
-function stopAutomatonStage() {
-  if (dash3dRaf) {
-    cancelAnimationFrame(dash3dRaf);
-    dash3dRaf = null;
-  }
-}
-
-function startAutomatonStage() {
-  stopAutomatonStage();
-  const canvas = document.getElementById('automaton-canvas');
-  const scanCanvas = document.getElementById('scan-canvas');
-  if (!canvas) return;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 0.15, 5.4);
-
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  // Materials (Lacquer obsidian armor, brushed gunmetal, pleated charcoal collar)
-  const lacquerMat = new THREE.MeshStandardMaterial({
-    color: 0x12151c,
-    metalness: 0.88,
-    roughness: 0.18
-  });
-  const gunmetalMat = new THREE.MeshStandardMaterial({
-    color: 0x262c38,
-    metalness: 0.82,
-    roughness: 0.32
-  });
-  const hatMat = new THREE.MeshStandardMaterial({
-    color: 0x1b2029,
-    metalness: 0.65,
-    roughness: 0.35,
-    side: THREE.DoubleSide
-  });
-  const collarMat = new THREE.MeshStandardMaterial({
-    color: 0x161920,
-    metalness: 0.2,
-    roughness: 0.78
-  });
-  const visorMat = new THREE.MeshBasicMaterial({
-    color: ENV_CONFIG[envMode].visor
-  });
-
-  const characterRoot = new THREE.Group();
-  characterRoot.position.y = -0.18;
-  scene.add(characterRoot);
-
-  // Pleated Architectural Collar (14 stacked flared ribs)
-  const collarGroup = new THREE.Group();
-  collarGroup.position.y = -1.25;
-  characterRoot.add(collarGroup);
-
-  for (let i = 0; i < 14; i++) {
-    const t = i / 13;
-    const radius = 0.72 + Math.pow(t, 1.35) * 0.62;
-    const pleat = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, 0.055, 12, 64),
-      collarMat
-    );
-    pleat.rotation.x = Math.PI / 2;
-    pleat.scale.set(1.12, 0.86, 1);
-    pleat.position.y = -0.55 + i * 0.075;
-    collarGroup.add(pleat);
-  }
-
-  // Head Group (Tracks mouse pointer in real time)
-  const headGroup = new THREE.Group();
-  headGroup.position.y = 0.08;
-  characterRoot.add(headGroup);
-
-  // Inner Cranium
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), lacquerMat);
-  cranium.scale.set(0.92, 1.08, 1.02);
-  headGroup.add(cranium);
-
-  // Sculpted Upper Brow & Cheek Armor Plates
-  const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.71, 0.24, 32, 1, false, -1.2, 2.4), gunmetalMat);
-  brow.position.set(0, 0.18, 0.05);
-  headGroup.add(brow);
-
-  // Jaw / Face Mask
-  const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.36, 0.68, 24), lacquerMat);
-  jaw.position.set(0, -0.34, 0.08);
-  jaw.scale.set(0.95, 1, 1.05);
-  headGroup.add(jaw);
-
-  // Glowing Optical Visor Slit
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.055, 0.22), visorMat);
-  visor.position.set(0, 0.02, 0.62);
-  headGroup.add(visor);
-
-  const visorGlow = new THREE.PointLight(ENV_CONFIG[envMode].visor, 3.5, 2.5);
-  visorGlow.position.set(0, 0.02, 0.95);
-  headGroup.add(visorGlow);
-
-  // Dual Acoustic Ear Turbines
-  [-1, 1].forEach((side) => {
-    const earOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 28), gunmetalMat);
-    earOuter.rotation.z = Math.PI / 2;
-    earOuter.position.set(side * 0.66, 0.02, -0.02);
-    headGroup.add(earOuter);
-
-    const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 12, 28), lacquerMat);
-    earRing.rotation.y = Math.PI / 2;
-    earRing.position.set(side * 0.73, 0.02, -0.02);
-    headGroup.add(earRing);
-  });
-
-  // Conical Woven Kasa Hat with Radial Structural Ribs
-  const hatGroup = new THREE.Group();
-  hatGroup.position.set(0, 0.66, -0.02);
-  hatGroup.rotation.x = 0.08;
-  headGroup.add(hatGroup);
-
-  const kasaCone = new THREE.Mesh(new THREE.ConeGeometry(2.35, 0.68, 72, 1, true), hatMat);
-  hatGroup.add(kasaCone);
-
-  for (let r = 1; r <= 7; r++) {
-    const frac = r / 7.3;
-    const ringR = 2.35 * frac;
-    const ringY = 0.34 - 0.68 * frac;
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.012, 8, 72), gunmetalMat);
-    rib.rotation.x = Math.PI / 2;
-    rib.position.y = ringY;
-    hatGroup.add(rib);
-  }
-
-  // Atmospheric Rain Streaks
-  const rainCount = 320;
-  const rainPositions = new Float32Array(rainCount * 6);
-  for (let i = 0; i < rainCount; i++) {
-    const x = (Math.random() - 0.5) * 11;
-    const y = (Math.random() - 0.5) * 8;
-    const z = (Math.random() - 0.5) * 7;
-    const len = 0.22 + Math.random() * 0.18;
-    rainPositions[i * 6] = x;
-    rainPositions[i * 6 + 1] = y;
-    rainPositions[i * 6 + 2] = z;
-    rainPositions[i * 6 + 3] = x - 0.03;
-    rainPositions[i * 6 + 4] = y - len;
-    rainPositions[i * 6 + 5] = z;
-  }
-  const rainGeo = new THREE.BufferGeometry();
-  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-  const rainMat = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.26 });
-  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
-  rainLines.visible = ENV_CONFIG[envMode].rain;
-  scene.add(rainLines);
-
-  // Studio Rim & Key Lighting
-  const ambient = new THREE.AmbientLight(0xffffff, 0.65);
-  scene.add(ambient);
-
-  const rimLight1 = new THREE.DirectionalLight(ENV_CONFIG[envMode].rim1, 2.8);
-  rimLight1.position.set(3.5, 4.5, 3);
-  scene.add(rimLight1);
-
-  const rimLight2 = new THREE.DirectionalLight(ENV_CONFIG[envMode].rim2, 1.8);
-  rimLight2.position.set(-4, 2, -2);
-  scene.add(rimLight2);
-
-  // Pointer Tracking
-  let targetYaw = 0, targetPitch = 0;
-  const onPointerMove = (e) => {
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = (e.clientY / window.innerHeight) * 2 - 1;
-    targetYaw = nx * 0.52;
-    targetPitch = ny * 0.26;
-    if (isDraggingScan) {
-      manualScanYaw += (e.clientX - lastScanDragX) * 0.015;
-      lastScanDragX = e.clientX;
-    }
-  };
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-  const onResize = () => {
-    if (!document.body.contains(canvas)) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  };
-  window.addEventListener('resize', onResize);
-
-  // 2D Wireframe Optical Scan Renderer (Bottom-Right HUD Reticle)
-  const scanCtx = scanCanvas ? scanCanvas.getContext('2d') : null;
-  function drawWireframeHead(angleRad) {
-    if (!scanCtx) return;
-    const w = 96, h = 96;
-    scanCtx.clearRect(0, 0, w, h);
-
-    // Corner reticle brackets
-    scanCtx.strokeStyle = 'rgba(255,255,255,0.35)';
-    scanCtx.lineWidth = 1.2;
-    const b = 8, p = 8;
-    scanCtx.beginPath();
-    scanCtx.moveTo(p, p + b); scanCtx.lineTo(p, p); scanCtx.lineTo(p + b, p);
-    scanCtx.moveTo(w - p - b, p); scanCtx.lineTo(w - p, p); scanCtx.lineTo(w - p, p + b);
-    scanCtx.moveTo(p, h - p - b); scanCtx.lineTo(p, h - p); scanCtx.lineTo(p + b, h - p);
-    scanCtx.moveTo(w - p - b, h - p); scanCtx.lineTo(w - p, h - p); scanCtx.lineTo(w - p, h - p - b);
-    scanCtx.stroke();
-
-    // Horizontal scanline rings forming the wireframe helmet silhouette
-    const cx = w / 2, cy = h / 2 + 2;
-    const slices = 13;
-    for (let i = 0; i < slices; i++) {
-      const t = (i / (slices - 1)) * 2 - 1; // -1 (top) to +1 (chin)
-      const y = cy + t * 28;
-      const taper = t > 0 ? (1 - t * 0.42) : Math.sqrt(Math.max(0.05, 1 - t * t));
-      const rx = 22 * taper;
-      const ry = 4.2 * taper;
-      const shiftX = Math.sin(angleRad) * (1 - Math.abs(t) * 0.4) * 7;
-
-      scanCtx.strokeStyle = i === 5 ? 'rgba(255, 59, 48, 0.9)' : 'rgba(186, 230, 253, 0.42)';
-      scanCtx.lineWidth = i === 5 ? 1.6 : 1;
-      scanCtx.beginPath();
-      scanCtx.ellipse(cx + shiftX, y, Math.max(2, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
-      scanCtx.stroke();
-    }
-  }
-
-  const azEl = document.getElementById('azimuth-readout');
-  const clock = new THREE.Clock();
-
-  function animateStage() {
-    if (!document.body.contains(canvas) || tab !== 'home' || !user) {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('resize', onResize);
-      dash3dRaf = null;
-      return;
-    }
-    dash3dRaf = requestAnimationFrame(animateStage);
-
-    const t = clock.getElapsedTime();
-
-    // Sync environment lighting live
-    const cfg = ENV_CONFIG[envMode];
-    visorMat.color.setHex(cfg.visor);
-    visorGlow.color.setHex(cfg.visor);
-    rimLight1.color.setHex(cfg.rim1);
-    rimLight2.color.setHex(cfg.rim2);
-    rainLines.visible = cfg.rain;
-
-    // Smooth pointer-following head rotation + breathing idle motion
-    const combinedYaw = targetYaw + manualScanYaw;
-    headGroup.rotation.y += (combinedYaw - headGroup.rotation.y) * 0.08;
-    headGroup.rotation.x += (targetPitch - headGroup.rotation.x) * 0.08;
-    headGroup.position.y = 0.08 + Math.sin(t * 1.6) * 0.025;
-    collarGroup.rotation.y = headGroup.rotation.y * 0.25;
-
-    // Update live Azimuth degree readout
-    const deg = Math.round((headGroup.rotation.y * 180) / Math.PI);
-    if (azEl) azEl.textContent = (deg >= 0 ? `+${deg}°` : `${deg}°`);
-
-    // Animate falling rain
-    if (rainLines.visible) {
-      const pos = rainGeo.attributes.position.array;
-      for (let i = 0; i < rainCount; i++) {
-        pos[i * 6 + 1] -= 0.16;
-        pos[i * 6 + 4] -= 0.16;
-        if (pos[i * 6 + 1] < -4) {
-          const resetY = 4;
-          const len = 0.28;
-          pos[i * 6 + 1] = resetY;
-          pos[i * 6 + 4] = resetY - len;
-        }
-      }
-      rainGeo.attributes.position.needsUpdate = true;
-    }
-
-    drawWireframeHead(headGroup.rotation.y + t * 0.6);
-    renderer.render(scene, camera);
-  }
-
-  animateStage();
-}
-
-/* --- 3. FIREBASE AUTH & FIRESTORE SYNC --- */
-const firebaseConfig = {
-  apiKey: "AIzaSyCeytQpmpWd6ZusBRWeLFDoToCJBnIptHQ",
-  authDomain: "lifehub-707d3.firebaseapp.com",
-  projectId: "lifehub-707d3",
-  storageBucket: "lifehub-707d3.firebasestorage.app",
-  messagingSenderId: "903096356180",
-  appId: "1:903096356180:web:9d68137537ff2dd52eccc1",
-  measurementId: "G-Q9J6R7YCE8"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS = [
-  ['home', 'Overview'],
-  ['tasks', 'Tasks'],
-  ['money', 'Money'],
-  ['invest', 'Investments'],
-  ['coll', 'Collections'],
-  ['me', 'Portfolio']
-];
-
-let user = null, tab = 'home', S = {}, unsubSnap = null, syncStatus = 'Local demo';
-
-const blank = () => ({tasks:[], tx:[], hold:[], items:[], profile:{name:'', bio:''}, hide:false});
-const key = () => 'hub:' + user.uid;
-const inr = n => S.hide ? '••••' : new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
-const uid = () => Math.random().toString(36).slice(2, 9);
-
-function msg(t){ $('#msg').textContent = t; }
-
-function setSync(text){
-  syncStatus = text;
-  const el = $('#sync-badge');
-  if(el) el.textContent = text;
-}
-
-async function save(){
-  localStorage.setItem(key(), JSON.stringify(S));
-  if(!user || user.uid === 'demo') return;
-  setSync('Saving...');
-  try {
-    await setDoc(doc(db, 'users', user.uid), {
-      tasks: S.tasks,
-      tx: S.tx,
-      hold: S.hold,
-      items: S.items,
-      profile: S.profile,
-      hide: S.hide
-    }, { merge: true });
-    setSync('Cloud synced');
-  } catch (err) {
-    console.error(err);
-    setSync('Sync error: ' + (err.code || 'check rules'));
-  }
-}
-
-function start(u){
-  user = u;
-  landingActive = false;
-  S = Object.assign(blank(), JSON.parse(localStorage.getItem(key()) || '{}'));
-  $('#landing').hidden = true;
-  $('#app').hidden = false;
-  if(unsubSnap){ unsubSnap(); unsubSnap = null; }
-
-  if(u.uid === 'demo'){
-    syncStatus = 'Demo (Local)';
-    render();
-    return;
-  }
-
-  syncStatus = 'Connecting...';
-  render();
-
-  unsubSnap = onSnapshot(doc(db, 'users', u.uid), (snap) => {
-    if(snap.exists()){
-      S = Object.assign(blank(), snap.data());
-      localStorage.setItem(key(), JSON.stringify(S));
-      setSync('Cloud synced');
-      const activeTag = document.activeElement && document.activeElement.tagName;
-      if(activeTag !== 'INPUT' && activeTag !== 'SELECT') render();
-    } else {
-      save();
-    }
-  }, (err) => {
-    console.error(err);
-    setSync('Offline / ' + (err.code || 'rule error'));
-  });
-}
-
-$('#demo').onclick = () => start({uid:'demo', email:'demo'});
-
-$('#g').onclick = async () => {
-  msg('Opening Google sign-in...');
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
-      msg('Redirecting to Google sign-in...');
-      try {
-        await signInWithRedirect(auth, provider);
-      } catch (re) {
-        msg('Google Sign-In failed (' + (re.code || 'error') + '): ' + re.message);
-      }
-    } else {
-      msg('Google Sign-In failed (' + (e.code || 'error') + '): ' + e.message);
-    }
-  }
-};
-
-$('#si').onclick = async () => {
-  const email = $('#em').value.trim(), pass = $('#pw').value;
-  if(!email || !pass) return msg('Enter your email and password.');
-  msg('Signing in...');
-  try {
-    await signInWithEmailAndPassword(auth, email, pass);
-  } catch (e) {
-    msg('Sign-in failed (' + (e.code || 'error') + '): ' + e.message);
-  }
-};
-
-$('#su').onclick = async () => {
-  const email = $('#em').value.trim(), pass = $('#pw').value;
-  if(!email || !pass) return msg('Enter an email and password (at least 6 characters).');
-  msg('Creating account...');
-  try {
-    await createUserWithEmailAndPassword(auth, email, pass);
-  } catch (e) {
-    msg('Sign-up failed (' + (e.code || 'error') + '): ' + e.message);
-  }
-};
-
-getRedirectResult(auth).catch((e) => {
-  if(e) msg('Redirect Sign-In failed (' + (e.code || 'error') + '): ' + e.message);
-});
-
-onAuthStateChanged(auth, (u) => {
-  if(u) return start(u);
-  if(!user || user.uid !== 'demo'){
-    landingActive = true;
-    stopAutomatonStage();
-    $('#app').hidden = true;
-    $('#landing').hidden = false;
-  }
-});
-
-async function logout(){
-  if(unsubSnap){ unsubSnap(); unsubSnap = null; }
-  if(user && user.uid !== 'demo') await signOut(auth);
-  user = null;
-  landingActive = true;
-  stopAutomatonStage();
-  $('#app').hidden = true;
-  $('#landing').hidden = false;
-  msg('');
-}
-
-const balance = () => S.tx.reduce((a,t) => a + (t.type === 'in' ? t.amt : -t.amt), 0);
-const invested = () => S.hold.reduce((a,h) => a + h.qty * h.now, 0);
-const cost = () => S.hold.reduce((a,h) => a + h.qty * h.buy, 0);
-
-const V = {
-home(){
-  const openTasks = S.tasks.filter(t => !t.done).length;
-  const pl = invested() - cost();
-  const displayName = (S.profile.name || (user && user.displayName) || 'MY HUB').toUpperCase();
-  const ticks = Array.from({length: 19}, (_, i) => `<span class="${i === 9 ? 'mid' : ''}"></span>`).join('');
-
-  return `
-  <section class="automaton-stage mode-${envMode}">
+  <section id="stage" class="automaton-stage mode-rain">
     <canvas id="automaton-canvas"></canvas>
     <div class="stage-guides"></div>
 
     <div class="stage-middle">
       <div class="editorial-kicker">A COMMAND STUDY OF WEALTH, FOCUS &amp; EXECUTION.</div>
-      <div class="editorial-display">${esc(displayName)}</div>
+      <div class="editorial-display" id="stage-title">MY HUB</div>
 
       <div class="stage-kpi-row">
-        <div class="mini-stat-pill">
+        <a href="./money.html" class="mini-stat-pill">
           <div class="lbl">Net Worth</div>
-          <div class="val">${inr(balance() + invested())}</div>
-        </div>
-        <div class="mini-stat-pill">
+          <div class="val" id="kpi-networth">₹0</div>
+        </a>
+        <a href="./money.html" class="mini-stat-pill">
           <div class="lbl">Cash Balance</div>
-          <div class="val">${inr(balance())}</div>
-        </div>
-        <div class="mini-stat-pill">
+          <div class="val" id="kpi-cash">₹0</div>
+        </a>
+        <a href="./invest.html" class="mini-stat-pill">
           <div class="lbl">Market P&amp;L</div>
-          <div class="val ${pl >= 0 ? 'pos' : 'neg'}">${inr(pl)}</div>
-        </div>
-        <div class="mini-stat-pill">
+          <div class="val" id="kpi-pl">₹0</div>
+        </a>
+        <a href="./tasks.html" class="mini-stat-pill">
           <div class="lbl">Open Tasks</div>
-          <div class="val">${openTasks}</div>
-        </div>
+          <div class="val" id="kpi-tasks">0</div>
+        </a>
       </div>
     </div>
 
     <div class="stage-bottom">
       <div class="bottom-left-dock">
         <div class="inside-launch-bar">
-          <button type="button" class="launch-chip" data-tab="tasks">Tasks (${openTasks}) ↗</button>
-          <button type="button" class="launch-chip" data-tab="money">Money Ledger ↗</button>
-          <button type="button" class="launch-chip" data-tab="invest">Investments ↗</button>
-          <button type="button" class="launch-chip" data-tab="coll">Collections ↗</button>
-          <button type="button" class="launch-chip" data-tab="me">Portfolio ↗</button>
+          <a href="./tasks.html" class="launch-chip" id="chip-tasks">Tasks (0) ↗</a>
+          <a href="./money.html" class="launch-chip">Money Ledger ↗</a>
+          <a href="./invest.html" class="launch-chip">Investments ↗</a>
+          <a href="./collections.html" class="launch-chip">Collections ↗</a>
+          <a href="./portfolio.html" class="launch-chip">Portfolio ↗</a>
         </div>
 
         <div class="hud-capsule">
-          <button type="button" class="hud-pill-btn" data-a="cycle-env">
-            ☁ ${esc(ENV_CONFIG[envMode].label)} ⌄
-          </button>
+          <button type="button" class="hud-pill-btn" id="btn-env">☁ Afternoon • Rain ⌄</button>
         </div>
       </div>
 
@@ -685,7 +122,7 @@ home(){
             <div class="scan-sub">Move pointer or drag reticle</div>
             <div class="azimuth-row">
               <span class="azimuth-val" id="azimuth-readout">+0°</span>
-              <div class="azimuth-ticks">${ticks}</div>
+              <div class="azimuth-ticks" id="azimuth-ticks"></div>
             </div>
           </div>
           <div class="scan-reticle" id="scan-reticle" title="Drag to rotate visor">
@@ -693,123 +130,95 @@ home(){
           </div>
         </div>
 
-        <button type="button" class="primary-open-pill" data-tab="tasks">
+        <a href="./tasks.html" class="primary-open-pill">
           <span>Open Workspace</span>
           <span class="arrow-circle">↗</span>
-        </button>
+        </a>
       </div>
     </div>
-  </section>`;
-},
-tasks(){
-  return `<div class="inner-workspace">
-    <div class="page-header"><h2>Tasks</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
-    <form class="row" data-f="task"><input name="t" placeholder="What needs doing?" required><input name="d" type="date"><button>Add task</button></form>
-    <div class="card list">${S.tasks.map(t => `<div class="li"><input type="checkbox" data-a="tog" data-id="${t.id}" ${t.done?'checked':''} aria-label="Done"><span class="g ${t.done?'done':''}">${esc(t.t)}</span><span class="mute">${esc(t.d||'')}</span><button class="x" data-a="del" data-k="tasks" data-id="${t.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="mute">No tasks yet. Add your first one above.</div>'}</div>
-  </div>`;
-},
-money(){
-  const cats = {}; S.tx.filter(t => t.type==='out').forEach(t => cats[t.cat] = (cats[t.cat]||0) + t.amt);
-  const mx = Math.max(1, ...Object.values(cats));
-  return `<div class="inner-workspace">
-    <div class="page-header"><h2>Money</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
-    <form class="row" data-f="tx"><select name="type"><option value="out">Expense</option><option value="in">Income</option></select><input name="amt" type="number" min="1" placeholder="Amount (₹)" required><input name="cat" placeholder="Category" required><input name="date" type="date" required><button>Add</button></form>
-    <div class="grid"><div class="card"><div class="mute">Balance</div><div class="big">${inr(balance())}</div></div>
-    <div class="card"><div class="mute">Spending by category</div>${Object.entries(cats).map(([c,v]) => `<div style="margin-top:8px">${esc(c)} <span class="mute">${inr(v)}</span><div class="bar" style="width:${v/mx*100}%"></div></div>`).join('') || '<div class="mute">No expenses yet.</div>'}</div></div>
-    <div class="card list">${[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).map(t => `<div class="li"><span class="g">${esc(t.cat)}<div class="mute">${esc(t.date)}</div></span><b class="${t.type==='in'?'pos':'neg'}">${t.type==='in'?'+':'−'}${inr(t.amt)}</b><button class="x" data-a="del" data-k="tx" data-id="${t.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="mute">No transactions yet.</div>'}</div>
-  </div>`;
-},
-invest(){
-  return `<div class="inner-workspace">
-    <div class="page-header"><h2>Investments</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
-    <form class="row" data-f="hold"><input name="sym" placeholder="Symbol or name" required><input name="qty" type="number" step="any" min="0" placeholder="Quantity" required><input name="buy" type="number" step="any" placeholder="Buy price" required><input name="now" type="number" step="any" placeholder="Current price" required><button>Add holding</button></form>
-    <div class="grid"><div class="card"><div class="mute">Current value</div><div class="big">${inr(invested())}</div></div><div class="card"><div class="mute">Invested</div><div class="big">${inr(cost())}</div></div></div>
-    <div class="card list">${S.hold.map(h => { const g = h.qty*(h.now-h.buy); return `<div class="li"><span class="g"><b>${esc(h.sym)}</b><div class="mute">${h.qty} units</div></span><span class="${g>=0?'pos':'neg'}">${inr(g)}</span><button class="x" data-a="del" data-k="hold" data-id="${h.id}" aria-label="Delete">✕</button></div>` }).join('') || '<div class="mute">No holdings yet. Update current prices by hand for now.</div>'}</div>
-  </div>`;
-},
-coll(){
-  return `<div class="inner-workspace">
-    <div class="page-header"><h2>Collections</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
-    <form class="row" data-f="item"><input name="e" placeholder="Emoji" maxlength="4" required style="max-width:90px"><input name="n" placeholder="Item name" required><button>Place on shelf</button></form>
-    <div class="shelf">${S.items.map(i => `<div class="item" data-a="del" data-k="items" data-id="${i.id}" title="Click to remove"><span>${esc(i.e)}</span><div class="mute">${esc(i.n)}</div></div>`).join('') || '<div class="mute" style="padding-bottom:12px">Your shelf is empty.</div>'}</div>
-    <div class="mute">Click any item on the shelf to remove it.</div>
-  </div>`;
-},
-me(){
-  return `<div class="inner-workspace">
-    <div class="page-header"><h2>Portfolio</h2><button type="button" class="ghost" data-tab="home">← Back to Stage</button></div>
-    <form class="card list" data-f="prof" style="gap:10px"><input name="name" placeholder="Your display title (e.g. ANJI)" value="${esc(S.profile.name)}"><input name="bio" placeholder="Short bio" value="${esc(S.profile.bio)}"><button style="align-self:flex-start">Save profile</button></form>
-    <div class="card" style="margin-top:14px"><div class="big">${esc(S.profile.name || 'Your name')}</div><div class="mute">${esc(S.profile.bio || 'Your bio appears here.')}</div></div>
-  </div>`;
-}};
+  </section>
+</div>
 
-function render(){
-  $('#nav').innerHTML = `
-    <div class="hud-capsule">
-      ${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="hud-pill-btn ${k === tab ? 'active' : ''}">${l}</button>`).join('')}
-    </div>
-    <div class="header-right">
-      <div class="hud-capsule" style="padding:6px 13px;font-size:12px">
-        <span class="sync-dot"></span>&nbsp;<span id="sync-badge">${esc(syncStatus)}</span>
-      </div>
-      <div class="hud-capsule">
-        <button type="button" class="hud-pill-btn" data-a="hide">${S.hide ? 'Show ₹' : 'Hide ₹'}</button>
-        <button type="button" class="hud-pill-btn" data-a="out">Exit ↗</button>
-      </div>
-    </div>`;
+<script type="module">
+import {
+  initHubSync, inr, balance, invested, cost,
+  signInGoogle, signInEmail, signUpEmail, startDemoSession
+} from "./firebase-sync.js";
+import {
+  initLandingPortal, stopLandingPortal,
+  startAutomatonStage, stopAutomatonStage,
+  cycleEnvironment, ENV_CONFIG,
+  playNeonReveal, hideNeonReveal
+} from "./automaton-3d.js";
 
-  $('#view').innerHTML = V[tab]();
+const $ = s => document.querySelector(s);
+const msg = t => { $('#msg').textContent = t; };
 
-  if (tab === 'home' && user) {
-    startAutomatonStage();
-    const reticle = $('#scan-reticle');
-    if (reticle) {
-      reticle.onpointerdown = (e) => {
-        isDraggingScan = true;
-        lastScanDragX = e.clientX;
-      };
-    }
-  } else {
-    stopAutomatonStage();
-  }
+// Build Azimuth tick ruler
+$('#azimuth-ticks').innerHTML = Array.from({ length: 19 }, (_, i) =>
+  `<span class="${i === 9 ? 'mid' : ''}"></span>`
+).join('');
+
+// Landing Portal & Auth Actions
+initLandingPortal('bg3d');
+$('#g').onclick = () => signInGoogle(msg);
+$('#si').onclick = () => signInEmail($('#em').value.trim(), $('#pw').value, msg);
+$('#su').onclick = () => signUpEmail($('#em').value.trim(), $('#pw').value, msg);
+$('#demo').onclick = () => startDemoSession();
+
+// Environment Switcher
+$('#btn-env').onclick = () => {
+  const next = cycleEnvironment();
+  $('#stage').className = `automaton-stage mode-${next}`;
+  $('#btn-env').textContent = `☁ ${ENV_CONFIG[next].label} ⌄`;
+};
+
+function updateStageHUD(S, user) {
+  const openTasks = S.tasks.filter(t => !t.done).length;
+  const pl = invested() - cost();
+  const displayName = (S.profile.name || (user && user.displayName) || 'MY HUB').toUpperCase();
+
+  $('#stage-title').textContent = displayName;
+  $('#kpi-networth').textContent = inr(balance() + invested());
+  $('#kpi-cash').textContent = inr(balance());
+
+  const plEl = $('#kpi-pl');
+  plEl.textContent = inr(pl);
+  plEl.className = `val ${pl >= 0 ? 'pos' : 'neg'}`;
+
+  $('#kpi-tasks').textContent = openTasks;
+  $('#chip-tasks').textContent = `Tasks (${openTasks}) ↗`;
 }
 
-window.addEventListener('pointerup', () => { isDraggingScan = false; });
+initHubSync({
+  activePage: 'home',
+  requireAuth: false,
+  onReady(S, user) {
+    stopLandingPortal();
+    $('#landing').hidden = true;
+    $('#app').hidden = false;
+    updateStageHUD(S, user);
+    startAutomatonStage();
 
-document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-a]');
-  if(!t || !user) return;
-  if(t.dataset.tab){
-    tab = t.dataset.tab;
-    return render();
+    // Play Neon Reveal curtain once on initial login
+    if (!sessionStorage.getItem('hub:revealed')) {
+      sessionStorage.setItem('hub:revealed', '1');
+      playNeonReveal(S.profile.name || user.displayName || 'MY HUB');
+    }
+  },
+  onUpdate(S, user) {
+    updateStageHUD(S, user);
+  },
+  onSignedOut() {
+    hideNeonReveal(true);
+    stopAutomatonStage();
+    $('#app').hidden = true;
+    $('#landing').hidden = false;
+    initLandingPortal('bg3d');
   }
-  const a = t.dataset.a, id = t.dataset.id;
-  if(a === 'out') return logout();
-  if(a === 'cycle-env'){
-    const order = ['rain', 'noir', 'dusk'];
-    envMode = order[(order.indexOf(envMode) + 1) % order.length];
-    return render();
-  }
-  if(a === 'hide') S.hide = !S.hide;
-  if(a === 'del') S[t.dataset.k] = S[t.dataset.k].filter(x => x.id !== id);
-  if(a === 'tog'){ const x = S.tasks.find(x => x.id === id); if(x) x.done = !x.done; }
-  save(); render();
 });
 
-document.addEventListener('submit', e => {
-  const f = e.target.dataset.f;
-  if(!f) return;
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  if(f === 'task') S.tasks.unshift({id:uid(), t:d.t, d:d.d, done:false});
-  if(f === 'tx') S.tx.push({id:uid(), type:d.type, amt:+d.amt, cat:d.cat, date:d.date});
-  if(f === 'hold') S.hold.push({id:uid(), sym:d.sym, qty:+d.qty, buy:+d.buy, now:+d.now});
-  if(f === 'item') S.items.push({id:uid(), e:d.e, n:d.n});
-  if(f === 'prof') S.profile = {name:d.name, bio:d.bio};
-  save(); render();
-});
-
-if('serviceWorker' in navigator){
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
   });
