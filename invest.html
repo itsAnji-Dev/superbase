@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Investments — My Hub</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="nav" class="floating-header"></header>
+
+<main class="inner-workspace">
+  <div class="page-header">
+    <h2>Investments</h2>
+    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+  </div>
+
+  <form class="row" id="hold-form">
+    <input name="sym" placeholder="Symbol or name" required>
+    <input name="qty" type="number" step="any" min="0" placeholder="Quantity" required>
+    <input name="buy" type="number" step="any" placeholder="Buy price (₹)" required>
+    <input name="now" type="number" step="any" placeholder="Current price (₹)" required>
+    <button type="submit">Add holding</button>
+  </form>
+
+  <div class="grid">
+    <div class="card">
+      <div class="mute">Current Value</div>
+      <div class="big" id="inv-val">₹0</div>
+    </div>
+    <div class="card">
+      <div class="mute">Invested Cost</div>
+      <div class="big" id="cost-val">₹0</div>
+    </div>
+    <div class="card">
+      <div class="mute">Net P&amp;L</div>
+      <div class="big" id="pl-val">₹0</div>
+    </div>
+  </div>
+
+  <div class="card list" id="hold-list"></div>
+</main>
+
+<script type="module">
+import { initHubSync, S, saveState, invested, cost, inr, uid, esc } from "./firebase-sync.js";
+
+function renderInvest() {
+  const cur = invested();
+  const cst = cost();
+  const net = cur - cst;
+
+  document.getElementById('inv-val').textContent = inr(cur);
+  document.getElementById('cost-val').textContent = inr(cst);
+
+  const plEl = document.getElementById('pl-val');
+  plEl.textContent = inr(net);
+  plEl.className = `big ${net >= 0 ? 'pos' : 'neg'}`;
+
+  document.getElementById('hold-list').innerHTML = S.hold.map(h => {
+    const g = h.qty * (h.now - h.buy);
+    return `
+      <div class="li">
+        <span class="g">
+          <b>${esc(h.sym)}</b>
+          <div class="mute">${h.qty} units • Buy ${inr(h.buy)} • Now ${inr(h.now)}</div>
+        </span>
+        <b class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${inr(g)}</b>
+        <button type="button" class="x" data-del="${h.id}" aria-label="Delete">✕</button>
+      </div>
+    `;
+  }).join('') || '<div class="mute">No holdings yet. Add a position above.</div>';
+}
+
+document.getElementById('hold-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  S.hold.push({ id: uid(), sym: d.sym, qty: +d.qty, buy: +d.buy, now: +d.now });
+  e.target.reset();
+  renderInvest();
+  await saveState();
+});
+
+document.getElementById('hold-list').addEventListener('click', async (e) => {
+  const delId = e.target.dataset.del;
+  if (!delId) return;
+  S.hold = S.hold.filter(x => x.id !== delId);
+  renderInvest();
+  await saveState();
+});
+
+initHubSync({
+  activePage: 'invest',
+  requireAuth: true,
+  onReady: renderInvest,
+  onUpdate: renderInvest
+});
+</script>
+</body>
+</html>
