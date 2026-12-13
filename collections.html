@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collections — My Hub</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="nav" class="floating-header"></header>
+
+<main class="inner-workspace">
+  <div class="page-header">
+    <h2>Collections</h2>
+    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+  </div>
+
+  <form class="row" id="item-form">
+    <input name="e" placeholder="Emoji" maxlength="4" required style="max-width:90px">
+    <input name="n" placeholder="Item name" required>
+    <button type="submit">Place on shelf</button>
+  </form>
+
+  <div class="shelf" id="shelf-grid"></div>
+  <div class="mute">Click any item on the shelf to remove it.</div>
+</main>
+
+<script type="module">
+import { initHubSync, S, saveState, uid, esc } from "./firebase-sync.js";
+
+function renderShelf() {
+  document.getElementById('shelf-grid').innerHTML = S.items.map(i => `
+    <div class="item" data-del="${i.id}" title="Click to remove">
+      <span>${esc(i.e)}</span>
+      <div class="mute">${esc(i.n)}</div>
+    </div>
+  `).join('') || '<div class="mute" style="padding-bottom:12px">Your shelf is empty.</div>';
+}
+
+document.getElementById('item-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  S.items.push({ id: uid(), e: d.e, n: d.n });
+  e.target.reset();
+  renderShelf();
+  await saveState();
+});
+
+document.getElementById('shelf-grid').addEventListener('click', async (e) => {
+  const card = e.target.closest('[data-del]');
+  if (!card) return;
+  S.items = S.items.filter(x => x.id !== card.dataset.del);
+  renderShelf();
+  await saveState();
+});
+
+initHubSync({
+  activePage: 'coll',
+  requireAuth: true,
+  onReady: renderShelf,
+  onUpdate: renderShelf
+});
+</script>
+</body>
+</html>
