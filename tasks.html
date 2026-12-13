@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tasks — My Hub</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="nav" class="floating-header"></header>
+
+<main class="inner-workspace">
+  <div class="page-header">
+    <h2>Tasks</h2>
+    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+  </div>
+
+  <form class="row" id="task-form">
+    <input name="t" placeholder="What needs doing?" required>
+    <input name="d" type="date">
+    <button type="submit">Add task</button>
+  </form>
+
+  <div class="card list" id="task-list"></div>
+</main>
+
+<script type="module">
+import { initHubSync, S, saveState, uid, esc } from "./firebase-sync.js";
+
+function renderTasks() {
+  const el = document.getElementById('task-list');
+  el.innerHTML = S.tasks.map(t => `
+    <div class="li">
+      <input type="checkbox" data-tog="${t.id}" ${t.done ? 'checked' : ''} aria-label="Done">
+      <span class="g ${t.done ? 'done' : ''}">${esc(t.t)}</span>
+      <span class="mute">${esc(t.d || '')}</span>
+      <button type="button" class="x" data-del="${t.id}" aria-label="Delete">✕</button>
+    </div>
+  `).join('') || '<div class="mute">No tasks yet. Add your first one above.</div>';
+}
+
+document.getElementById('task-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  S.tasks.unshift({ id: uid(), t: d.t, d: d.d, done: false });
+  e.target.reset();
+  renderTasks();
+  await saveState();
+});
+
+document.getElementById('task-list').addEventListener('click', async (e) => {
+  const togId = e.target.dataset.tog;
+  const delId = e.target.dataset.del;
+  if (togId) {
+    const item = S.tasks.find(x => x.id === togId);
+    if (item) item.done = !item.done;
+    renderTasks();
+    await saveState();
+  } else if (delId) {
+    S.tasks = S.tasks.filter(x => x.id !== delId);
+    renderTasks();
+    await saveState();
+  }
+});
+
+initHubSync({
+  activePage: 'tasks',
+  requireAuth: true,
+  onReady: renderTasks,
+  onUpdate: renderTasks
+});
+</script>
+</body>
+</html>
