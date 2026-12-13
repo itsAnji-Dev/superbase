@@ -1,62 +1,89 @@
 /* ==========================================================================
-   SIGNAL MAP — Interactive Dotted World Map & Market Arc Telemetry
+   SIGNAL MAP — Miller Projection Hex-Grid World Map & Interactive Signals
    ========================================================================== */
 
-const CONTINENTS = [
+const LAND_POLYGONS = [
   // Alaska & North America
-  [[0.06, 0.22], [0.13, 0.18], [0.15, 0.25], [0.08, 0.27]],
-  [[0.13, 0.20], [0.22, 0.17], [0.31, 0.19], [0.34, 0.26], [0.30, 0.34], [0.28, 0.41], [0.25, 0.44], [0.23, 0.49], [0.20, 0.45], [0.17, 0.37], [0.15, 0.28]],
-  // Greenland
-  [[0.34, 0.11], [0.42, 0.10], [0.43, 0.18], [0.37, 0.21]],
+  [[-168, 65], [-162, 71], [-141, 70], [-140, 60], [-152, 58], [-165, 60]],
+  [[-140, 69], [-125, 70], [-110, 74], [-95, 74], [-82, 70], [-78, 62], [-92, 57], [-79, 53], [-64, 60], [-55, 52], [-66, 44], [-75, 36], [-81, 25], [-84, 30], [-97, 26], [-97, 19], [-88, 21], [-84, 10], [-78, 8], [-85, 13], [-93, 16], [-105, 20], [-114, 31], [-110, 23], [-117, 33], [-124, 41], [-125, 49], [-136, 58]],
+  // Canadian Arctic & Greenland
+  [[-118, 76], [-100, 79], [-75, 82], [-65, 76], [-85, 74]],
+  [[-56, 60], [-44, 60], [-20, 70], [-18, 81], [-45, 83], [-60, 76], [-52, 68]],
   // South America
-  [[0.27, 0.51], [0.32, 0.51], [0.36, 0.58], [0.35, 0.67], [0.31, 0.77], [0.29, 0.85], [0.27, 0.83], [0.26, 0.68], [0.25, 0.57]],
-  // UK & Ireland
-  [[0.45, 0.26], [0.48, 0.26], [0.48, 0.31], [0.45, 0.31]],
+  [[-78, 10], [-68, 12], [-60, 7], [-50, 1], [-35, -6], [-38, -15], [-42, -23], [-53, -33], [-63, -41], [-68, -55], [-74, -53], [-72, -38], [-71, -18], [-81, -5], [-78, 3]],
+  // Iceland, UK & Ireland
+  [[-24, 64], [-14, 64], [-14, 66.5], [-24, 66.5]],
+  [[-10.5, 51.5], [-6, 51.5], [-5.5, 55], [-10, 54.5]],
+  [[-5.5, 50], [1.8, 51], [0.5, 54], [-2, 58.5], [-5.5, 57.5], [-4.5, 53]],
   // Scandinavia
-  [[0.49, 0.16], [0.55, 0.15], [0.56, 0.23], [0.50, 0.24]],
-  // Mainland Europe
-  [[0.46, 0.32], [0.54, 0.25], [0.60, 0.26], [0.59, 0.35], [0.53, 0.37], [0.46, 0.37]],
+  [[5, 59], [11, 59], [14, 56], [20, 60], [24, 65], [29, 70], [18, 69], [10, 64]],
+  // Mainland Europe & Italy/Greece
+  [[-9, 37], [-9, 43], [-2, 43], [-4, 48], [3, 51], [9, 54], [14, 54], [24, 55], [28, 60], [40, 66], [48, 66], [48, 45], [38, 45], [29, 41], [23, 37], [19, 42], [16, 38], [13, 41], [9, 44], [5, 43], [3, 42], [-5, 36]],
   // Africa & Madagascar
-  [[0.45, 0.39], [0.53, 0.39], [0.58, 0.43], [0.61, 0.50], [0.58, 0.61], [0.55, 0.73], [0.51, 0.74], [0.49, 0.61], [0.44, 0.52], [0.43, 0.45]],
-  [[0.60, 0.65], [0.62, 0.65], [0.61, 0.72], [0.59, 0.72]],
-  // Middle East
-  [[0.57, 0.38], [0.63, 0.38], [0.65, 0.46], [0.59, 0.47]],
-  // Eurasia / Siberia
-  [[0.59, 0.17], [0.76, 0.16], [0.91, 0.20], [0.89, 0.29], [0.78, 0.34], [0.64, 0.36], [0.59, 0.28]],
-  // India Peninsula
-  [[0.66, 0.37], [0.73, 0.37], [0.71, 0.49], [0.69, 0.52], [0.67, 0.46]],
-  // East Asia & China
-  [[0.72, 0.31], [0.84, 0.30], [0.85, 0.41], [0.78, 0.45], [0.73, 0.41]],
-  // Southeast Asia & Maritime Islands
-  [[0.75, 0.43], [0.80, 0.44], [0.79, 0.53], [0.76, 0.53]],
-  [[0.76, 0.55], [0.84, 0.55], [0.85, 0.60], [0.76, 0.60]],
+  [[-17, 15], [-13, 28], [-6, 35], [10, 37], [12, 33], [25, 32], [33, 31], [43, 12], [51, 12], [41, -2], [40, -15], [35, -24], [28, -33], [18, -34.5], [15, -26], [12, -16], [12, -6], [9, 4], [2, 6], [-8, 5], [-16, 11]],
+  [[44, -25], [47, -25], [50, -13], [47, -14]],
+  // Arabian Peninsula & Turkey
+  [[26, 37], [42, 37], [44, 41], [27, 41]],
+  [[35, 32], [48, 30], [56, 26], [59, 22], [53, 16], [44, 13], [39, 21], [35, 29]],
+  // Russia & Central Asia
+  [[48, 67], [70, 72], [105, 77], [140, 73], [175, 67], [162, 56], [156, 51], [141, 53], [132, 43], [120, 50], [95, 50], [75, 52], [55, 46], [48, 46]],
+  // India & Sri Lanka
+  [[68, 24], [74, 33], [80, 30], [89, 26], [88, 22], [80, 13], [77.5, 8.2], [74, 15], [72, 21]],
+  [[80, 6.2], [81.8, 6.5], [81.2, 9.5], [79.8, 8.8]],
+  // China, Korea & Southeast Asia
+  [[89, 26], [100, 28], [121, 40], [129, 42], [129, 35], [125, 36], [121, 31], [120, 24], [110, 20], [108, 16], [105, 9], [102, 13], [100, 14], [104, 1.4], [101, 3], [98, 16], [94, 16], [92, 22]],
   // Japan
-  [[0.86, 0.32], [0.89, 0.32], [0.88, 0.39], [0.85, 0.39]],
-  // Australia & New Zealand
-  [[0.80, 0.64], [0.90, 0.64], [0.91, 0.75], [0.82, 0.76], [0.79, 0.70]],
-  [[0.93, 0.77], [0.95, 0.77], [0.94, 0.83], [0.92, 0.83]]
+  [[130, 31], [136, 34], [141, 38], [145, 44], [140, 44], [137, 37], [131, 34]],
+  // Maritime Southeast Asia (Sumatra, Java, Borneo, Philippines)
+  [[95, 5], [105, -5], [103, -6], [95, 2]],
+  [[106, -6.2], [114, -7.8], [114, -8.5], [106, -7.2]],
+  [[109, 1], [117, 6], [118, -3], [110, -3.5]],
+  [[120, 18], [125, 13], [126, 6], [121, 7], [120, 14]],
+  // Australia, Tasmania & New Zealand
+  [[114, -22], [122, -16], [131, -12], [136, -12], [142, -11], [150, -22], [153.5, -28], [150, -37], [141, -38.5], [131, -32], [115, -34], [113, -26]],
+  [[145, -41], [148, -41], [147.5, -43.5], [145.5, -43.2]],
+  [[167, -46], [174, -41], [178, -37], [173, -35], [171, -43], [167, -46]]
 ];
 
-const HUB_CITIES = [
-  { id: 'blr', name: 'Bengaluru',      ms: '12 ms', tag: 'Quant & Tech', u: 0.692, v: 0.485 },
-  { id: 'bom', name: 'Mumbai',         ms: '14 ms', tag: 'NSE / BSE',    u: 0.682, v: 0.445 },
-  { id: 'nyc', name: 'New York',       ms: '38 ms', tag: 'NASDAQ',       u: 0.285, v: 0.325 },
-  { id: 'sfo', name: 'Silicon Valley', ms: '44 ms', tag: 'US AI Hubs',   u: 0.175, v: 0.335 },
-  { id: 'dxb', name: 'Dubai',          ms: '19 ms', tag: 'Gold & FX',    u: 0.622, v: 0.425 },
-  { id: 'lon', name: 'London',         ms: '29 ms', tag: 'LSE',          u: 0.468, v: 0.285 },
-  { id: 'sin', name: 'Singapore',      ms: '18 ms', tag: 'SGX',          u: 0.778, v: 0.545 },
-  { id: 'tyo', name: 'Tokyo',          ms: '31 ms', tag: 'TSE',          u: 0.870, v: 0.355 }
+// 16 Global Financial & Tech Cities
+export const DEFAULT_POINTS = [
+  { id: 'sfo', label: 'San Francisco', lat: 37.77,  lng: -122.42, value: '42 ms' },
+  { id: 'nyc', label: 'New York',      lat: 40.71,  lng: -74.01,  value: '36 ms' },
+  { id: 'tor', label: 'Toronto',       lat: 43.65,  lng: -79.38,  value: '39 ms' },
+  { id: 'mex', label: 'Mexico City',   lat: 19.43,  lng: -99.13,  value: '54 ms' },
+  { id: 'gru', label: 'São Paulo',     lat: -23.55, lng: -46.63,  value: '68 ms' },
+  { id: 'lon', label: 'London',        lat: 51.51,  lng: -0.13,   value: '28 ms' },
+  { id: 'fra', label: 'Frankfurt',     lat: 50.11,  lng: 8.68,    value: '26 ms' },
+  { id: 'sto', label: 'Stockholm',     lat: 59.33,  lng: 18.07,   value: '33 ms' },
+  { id: 'los', label: 'Lagos',         lat: 6.52,   lng: 3.38,    value: '24 ms' },
+  { id: 'jnb', label: 'Johannesburg',  lat: -26.20, lng: 28.05,   value: '47 ms' },
+  { id: 'dxb', label: 'Dubai',         lat: 25.20,  lng: 55.27,   value: '18 ms' },
+  { id: 'bom', label: 'Mumbai',        lat: 19.08,  lng: 72.88,   value: '14 ms' },
+  { id: 'blr', label: 'Bengaluru',     lat: 12.97,  lng: 77.59,   value: '11 ms' },
+  { id: 'sin', label: 'Singapore',     lat: 1.35,   lng: 103.82,  value: '19 ms' },
+  { id: 'tyo', label: 'Tokyo',         lat: 35.68,  lng: 139.65,  value: '31 ms' },
+  { id: 'syd', label: 'Sydney',        lat: -33.87, lng: 151.21,  value: '49 ms' }
 ];
 
-const ROUTES = [
-  { from: 'blr', to: 'sfo', speed: 0.22, offset: 0.0 },
-  { from: 'bom', to: 'nyc', speed: 0.20, offset: 0.35 },
-  { from: 'nyc', to: 'lon', speed: 0.26, offset: 0.15 },
-  { from: 'lon', to: 'dxb', speed: 0.25, offset: 0.55 },
-  { from: 'dxb', to: 'bom', speed: 0.30, offset: 0.72 },
-  { from: 'blr', to: 'sin', speed: 0.28, offset: 0.42 },
-  { from: 'sin', to: 'tyo', speed: 0.24, offset: 0.82 }
+const DEFAULT_ROUTES = [
+  ['blr', 'sfo'], ['bom', 'nyc'], ['nyc', 'lon'], ['lon', 'fra'],
+  ['fra', 'dxb'], ['dxb', 'bom'], ['blr', 'sin'], ['sin', 'tyo'],
+  ['sin', 'syd'], ['lon', 'los'], ['los', 'jnb'], ['nyc', 'gru'],
+  ['sfo', 'tyo'], ['lon', 'sto'], ['nyc', 'tor'], ['nyc', 'mex']
 ];
+
+// Miller Cylindrical Projection
+const MILLER_MAX_Y = 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * (82 * Math.PI / 180)));
+const MILLER_MIN_Y = 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * (-56 * Math.PI / 180)));
+
+function projectMiller(lng, lat) {
+  const u = (lng + 180) / 360;
+  const clampedLat = Math.max(-56, Math.min(82, lat));
+  const rad = (clampedLat * Math.PI) / 180;
+  const my = 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * rad));
+  const v = (MILLER_MAX_Y - my) / (MILLER_MAX_Y - MILLER_MIN_Y);
+  return { u, v };
+}
 
 function pointInPoly(x, y, poly) {
   let inside = false;
@@ -69,9 +96,9 @@ function pointInPoly(x, y, poly) {
   return inside;
 }
 
-function isLand(u, v) {
-  for (let i = 0; i < CONTINENTS.length; i++) {
-    if (pointInPoly(u, v, CONTINENTS[i])) return true;
+function isLand(lng, lat) {
+  for (let i = 0; i < LAND_POLYGONS.length; i++) {
+    if (pointInPoly(lng, lat, LAND_POLYGONS[i])) return true;
   }
   return false;
 }
@@ -84,219 +111,307 @@ function quadPoint(p0, p1, p2, t) {
   };
 }
 
-export function mountSignalMap(containerId) {
+export function mountSignalMap(containerId, userOpts = {}) {
   const container = document.getElementById(containerId);
-  if (!container) return;
+  if (!container) return null;
+
+  const cfg = {
+    points: DEFAULT_POINTS,
+    routes: DEFAULT_ROUTES,
+    density: 150,
+    dotSize: 0.5,
+    rate: 1.2,
+    travel: 1600,
+    arcHeight: 0.3,
+    trail: 0.32,
+    trace: true,
+    ripple: true,
+    rippleSize: 1,
+    markers: true,
+    autoplay: true,
+    interactive: true,
+    accentColor: '#a78bfa',
+    ...userOpts
+  };
 
   container.innerHTML = `
-    <div class="signal-map-card">
-      <div class="signal-map-head">
-        <div>
-          <span class="signal-live-dot"></span>
-          <span class="signal-map-title">GLOBAL MARKET SIGNAL ROUTING</span>
-        </div>
-        <span class="mute" style="font-size:12px">INR ↔ USD • NSE • NASDAQ • AI HUBS</span>
-      </div>
-      <div class="signal-map-viewport" id="signal-viewport">
-        <canvas id="signal-canvas"></canvas>
-        <div class="signal-tooltip" id="signal-tooltip">
-          <strong id="sig-city">Bengaluru</strong>
-          <span id="sig-ms">12 ms</span>
-        </div>
-      </div>
+    <canvas id="signal-bg-canvas"></canvas>
+    <div class="signal-tooltip" id="signal-tooltip" hidden>
+      <strong id="sig-city">Bengaluru</strong>
+      <span id="sig-val">11 ms</span>
     </div>`;
 
-  const viewport = document.getElementById('signal-viewport');
-  const canvas = document.getElementById('signal-canvas');
+  const canvas = document.getElementById('signal-bg-canvas');
   const tooltip = document.getElementById('signal-tooltip');
-  const cityLabel = document.getElementById('sig-city');
-  const msLabel = document.getElementById('sig-ms');
+  const cityEl = document.getElementById('sig-city');
+  const valEl = document.getElementById('sig-val');
   const ctx = canvas.getContext('2d');
 
   let width = 0, height = 0, dpr = 1;
   let landDots = [];
-  let cityCoords = {};
-  let hoveredCity = null;
-  let autoIndex = 0;
-  let lastCycleTime = 0;
+  let pointMap = {};
+  let activeSignals = [];
+  let fadingTraces = [];
+  let activeRipples = [];
+  let hoveredPoint = null;
+  let lastSpawn = 0;
 
-  function buildGrid() {
-    const rect = viewport.getBoundingClientRect();
-    width = Math.max(300, rect.width);
-    height = Math.max(220, rect.height);
+  // Pre-project polygons into normalized [0,1] Miller space for fast grid sampling
+  const projectedPolys = LAND_POLYGONS.map(poly =>
+    poly.map(([lng, lat]) => {
+      const p = projectMiller(lng, lat);
+      return [p.u, p.v];
+    })
+  );
+
+  function isProjectedLand(u, v) {
+    for (let i = 0; i < projectedPolys.length; i++) {
+      if (pointInPoly(u, v, projectedPolys[i])) return true;
+    }
+    return false;
+  }
+
+  function rebuildGrid() {
+    width = window.innerWidth;
+    height = window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    landDots = [];
-    const spacing = width < 560 ? 7 : 9;
-    const cols = Math.floor(width / spacing);
-    const rows = Math.floor(height / spacing);
-    const offsetX = (width - (cols - 1) * spacing) / 2;
-    const offsetY = (height - (rows - 1) * spacing) / 2;
+    // Fit map aspect ratio (approx 2.05:1) cleanly inside viewport
+    const mapAspect = 2.05;
+    let mapW = width * 0.94;
+    let mapH = mapW / mapAspect;
+    if (mapH > height * 0.84) {
+      mapH = height * 0.84;
+      mapW = mapH * mapAspect;
+    }
+    const startX = (width - mapW) / 2;
+    const startY = (height - mapH) / 2 + 18;
 
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = offsetX + c * spacing;
-        const y = offsetY + r * spacing;
-        const u = x / width;
-        const v = y / height;
-        if (isLand(u, v)) {
-          landDots.push({ x, y });
+    // Hexagonal lattice with minimum 3px spacing
+    const colSpacing = Math.max(4.5, mapW / cfg.density);
+    const rowSpacing = colSpacing * 0.8660254; // sqrt(3)/2
+    const cols = Math.floor(mapW / colSpacing);
+    const rows = Math.floor(mapH / rowSpacing);
+
+    landDots = [];
+    for (let r = 0; r <= rows; r++) {
+      const rowOffset = (r % 2 === 1) ? colSpacing * 0.5 : 0;
+      const y = startY + r * rowSpacing;
+      const v = (y - startY) / mapH;
+      for (let c = 0; c <= cols; c++) {
+        const x = startX + c * colSpacing + rowOffset;
+        const u = (x - startX) / mapW;
+        if (u >= 0 && u <= 1 && v >= 0 && v <= 1 && isProjectedLand(u, v)) {
+          landDots.push({ x, y, r: colSpacing * 0.5 * cfg.dotSize });
         }
       }
     }
 
-    cityCoords = {};
-    HUB_CITIES.forEach(c => {
-      cityCoords[c.id] = {
-        ...c,
-        x: c.u * width,
-        y: c.v * height
+    pointMap = {};
+    cfg.points.forEach(pt => {
+      const { u, v } = projectMiller(pt.lng, pt.lat);
+      pointMap[pt.id] = {
+        ...pt,
+        x: startX + u * mapW,
+        y: startY + v * mapH
       };
     });
   }
 
-  buildGrid();
-  window.addEventListener('resize', buildGrid);
+  rebuildGrid();
+  window.addEventListener('resize', rebuildGrid);
 
-  viewport.addEventListener('pointermove', (e) => {
-    const rect = viewport.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    let found = null;
-    for (const c of Object.values(cityCoords)) {
-      if (Math.hypot(mx - c.x, my - c.y) < 18) {
-        found = c;
-        break;
-      }
-    }
-    hoveredCity = found;
-    viewport.style.cursor = found ? 'pointer' : 'default';
-  });
-
-  viewport.addEventListener('pointerleave', () => {
-    hoveredCity = null;
-  });
-
-  function updateBadge(city) {
-    if (!city || !tooltip) return;
-    cityLabel.textContent = city.name;
-    msLabel.textContent = `${city.ms} • ${city.tag}`;
-
-    const flipLeft = city.x > width * 0.72;
-    const xPos = flipLeft ? city.x - tooltip.offsetWidth - 12 : city.x + 12;
-    const yPos = Math.max(10, Math.min(height - 40, city.y - 16));
-    tooltip.style.transform = `translate(${xPos}px, ${yPos}px)`;
+  function send(fromId, toId) {
+    const a = pointMap[fromId];
+    const b = pointMap[toId];
+    if (!a || !b || a.id === b.id) return;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const duration = cfg.travel * (0.75 + dist / Math.max(400, width * 0.6));
+    const ctrl = {
+      x: (a.x + b.x) / 2,
+      y: Math.min(a.y, b.y) - dist * cfg.arcHeight
+    };
+    activeSignals.push({
+      from: a,
+      to: b,
+      ctrl,
+      startTime: performance.now(),
+      duration
+    });
   }
 
-  const start = performance.now();
+  function burst(fromId) {
+    const others = cfg.points.filter(p => p.id !== fromId);
+    const shuffled = [...others].sort(() => Math.random() - 0.5).slice(0, 4);
+    shuffled.forEach((target, idx) => {
+      setTimeout(() => send(fromId, target.id), idx * 110);
+    });
+  }
+
+  if (cfg.interactive) {
+    window.addEventListener('pointermove', (e) => {
+      if (e.target.closest('.card, form, button, a, input, select, #nav')) {
+        hoveredPoint = null;
+        tooltip.hidden = true;
+        return;
+      }
+      let found = null;
+      for (const pt of Object.values(pointMap)) {
+        if (Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 20) {
+          found = pt;
+          break;
+        }
+      }
+      hoveredPoint = found;
+      if (found) {
+        cityEl.textContent = found.label;
+        valEl.textContent = found.value || '';
+        valEl.hidden = !found.value;
+        tooltip.hidden = false;
+        const flipX = found.x > width - 160 ? found.x - tooltip.offsetWidth - 12 : found.x + 12;
+        tooltip.style.transform = `translate(${flipX}px, ${found.y - 16}px)`;
+      } else {
+        tooltip.hidden = true;
+      }
+    }, { passive: true });
+
+    window.addEventListener('click', (e) => {
+      if (e.target.closest('.card, form, button, a, input, select, #nav')) return;
+      for (const pt of Object.values(pointMap)) {
+        if (Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 24) {
+          burst(pt.id);
+          break;
+        }
+      }
+    });
+  }
+
+  // Seed initial arcs immediately so map is alive on first frame
+  setTimeout(() => {
+    send('blr', 'sfo');
+    send('bom', 'nyc');
+    send('lon', 'dxb');
+  }, 150);
 
   function frame(now) {
     if (!document.body.contains(canvas)) {
-      window.removeEventListener('resize', buildGrid);
+      window.removeEventListener('resize', rebuildGrid);
       return;
     }
     requestAnimationFrame(frame);
 
-    const elapsed = (now - start) / 1000;
-    ctx.clearRect(0, 0, width, height);
-
-    // 1. Subtle radial purple ambient glow in center
-    const bgGlow = ctx.createRadialGradient(width * 0.52, height * 0.45, 10, width * 0.52, height * 0.45, width * 0.48);
-    bgGlow.addColorStop(0, 'rgba(168, 85, 247, 0.08)');
-    bgGlow.addColorStop(1, 'rgba(9, 11, 15, 0)');
-    ctx.fillStyle = bgGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    // 2. Dotted world map matrix
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.17)';
-    const dotR = width < 560 ? 1.15 : 1.4;
-    for (let i = 0; i < landDots.length; i++) {
-      const d = landDots[i];
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, dotR, 0, Math.PI * 2);
-      ctx.fill();
+    // Autoplay rate (signals/sec)
+    if (cfg.autoplay && now - lastSpawn > 1000 / cfg.rate) {
+      lastSpawn = now;
+      const [fromId, toId] = cfg.routes[Math.floor(Math.random() * cfg.routes.length)];
+      if (Math.random() > 0.35) send(fromId, toId);
+      else send(toId, fromId);
     }
 
-    // 3. Parabolic signal arcs & animated pulses
-    ROUTES.forEach(route => {
-      const a = cityCoords[route.from];
-      const b = cityCoords[route.to];
-      if (!a || !b) return;
+    ctx.clearRect(0, 0, width, height);
 
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
-      const ctrl = {
-        x: (a.x + b.x) / 2,
-        y: Math.min(a.y, b.y) - dist * 0.24
-      };
+    // 1. Hexagonal Land Dot Matrix (with ripple illumination)
+    for (let i = 0; i < landDots.length; i++) {
+      const d = landDots[i];
+      let boost = 0;
+      for (let r = 0; r < activeRipples.length; r++) {
+        const rip = activeRipples[r];
+        const age = (now - rip.startTime) / 900;
+        if (age >= 0 && age <= 1) {
+          const ringRadius = age * 58 * cfg.rippleSize;
+          const diff = Math.abs(Math.hypot(d.x - rip.x, d.y - rip.y) - ringRadius);
+          if (diff < 10) {
+            boost = Math.max(boost, (1 - diff / 10) * (1 - age));
+          }
+        }
+      }
 
-      // Base faint arc
-      const arcGrad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-      arcGrad.addColorStop(0, 'rgba(192, 132, 252, 0.12)');
-      arcGrad.addColorStop(0.5, 'rgba(216, 180, 254, 0.55)');
-      arcGrad.addColorStop(1, 'rgba(168, 85, 247, 0.14)');
+      if (boost > 0.02) {
+        ctx.fillStyle = `rgba(196, 181, 253, ${0.22 + boost * 0.78})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r * (1 + boost * 0.75), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
-      ctx.strokeStyle = arcGrad;
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.quadraticCurveTo(ctrl.x, ctrl.y, b.x, b.y);
-      ctx.stroke();
+    // Prune expired ripples
+    activeRipples = activeRipples.filter(r => now - r.startTime < 900);
 
-      // Traveling glowing signal trail
-      const headT = (elapsed * route.speed + route.offset) % 1;
-      const tailT = Math.max(0, headT - 0.26);
+    // 2. Fading Route Traces (after signal lands)
+    if (cfg.trace) {
+      fadingTraces = fadingTraces.filter(tr => {
+        const alpha = (1 - (now - tr.startTime) / 1400) * 0.22;
+        if (alpha <= 0) return false;
+        ctx.strokeStyle = `rgba(167, 139, 250, ${alpha})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(tr.from.x, tr.from.y);
+        ctx.quadraticCurveTo(tr.ctrl.x, tr.ctrl.y, tr.to.x, tr.to.y);
+        ctx.stroke();
+        return true;
+      });
+    }
 
-      ctx.strokeStyle = 'rgba(245, 208, 254, 0.92)';
+    // 3. Traveling Arc Signals
+    activeSignals = activeSignals.filter(sig => {
+      const t = (now - sig.startTime) / sig.duration;
+      if (t >= 1) {
+        if (cfg.trace) fadingTraces.push({ from: sig.from, to: sig.to, ctrl: sig.ctrl, startTime: now });
+        if (cfg.ripple) activeRipples.push({ x: sig.to.x, y: sig.to.y, startTime: now });
+        return false;
+      }
+
+      const tailT = Math.max(0, t - cfg.trail);
+      const steps = 16;
+      const tailPt = quadPoint(sig.from, sig.ctrl, sig.to, tailT);
+      const headPt = quadPoint(sig.from, sig.ctrl, sig.to, t);
+
+      const grad = ctx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
+      grad.addColorStop(0, 'rgba(167, 139, 250, 0)');
+      grad.addColorStop(0.65, 'rgba(196, 181, 253, 0.78)');
+      grad.addColorStop(1, '#ffffff');
+
+      ctx.strokeStyle = grad;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      for (let s = 0; s <= 12; s++) {
-        const st = tailT + ((headT - tailT) * s) / 12;
-        const pt = quadPoint(a, ctrl, b, st);
-        if (s === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
+      for (let s = 0; s <= steps; s++) {
+        const st = tailT + ((t - tailT) * s) / steps;
+        const p = quadPoint(sig.from, sig.ctrl, sig.to, st);
+        if (s === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
       }
       ctx.stroke();
 
-      // Glowing packet head
-      const headPt = quadPoint(a, ctrl, b, headT);
+      // Bright head node
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(headPt.x, headPt.y, 2.2, 0, Math.PI * 2);
       ctx.fill();
+
+      return true;
     });
 
-    // Auto-cycle active city badge every 2.8s unless hovered
-    if (!hoveredCity && now - lastCycleTime > 2800) {
-      lastCycleTime = now;
-      autoIndex = (autoIndex + 1) % HUB_CITIES.length;
-    }
-    const activeCity = hoveredCity || cityCoords[HUB_CITIES[autoIndex].id];
-
-    // 4. City Nodes & Radar Pulse Rings
-    Object.values(cityCoords).forEach(city => {
-      const isSelected = activeCity && city.id === activeCity.id;
-      const pulse = (elapsed * 1.4 + city.u * 5) % 1;
-
-      if (isSelected) {
-        ctx.strokeStyle = `rgba(216, 180, 254, ${0.65 * (1 - pulse)})`;
-        ctx.lineWidth = 1.3;
+    // 4. City Point Markers
+    if (cfg.markers) {
+      Object.values(pointMap).forEach(pt => {
+        const isHov = hoveredPoint && hoveredPoint.id === pt.id;
+        ctx.fillStyle = isHov ? '#ffffff' : cfg.accentColor;
         ctx.beginPath();
-        ctx.arc(city.x, city.y, 4 + pulse * 14, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = isSelected ? '#ffffff' : '#c084fc';
-      ctx.beginPath();
-      ctx.arc(city.x, city.y, isSelected ? 3.4 : 2.3, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    updateBadge(activeCity);
+        ctx.arc(pt.x, pt.y, isHov ? 4 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
   }
 
   requestAnimationFrame(frame);
+  return { send, burst };
 }
