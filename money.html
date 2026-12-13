@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money — My Hub</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="nav" class="floating-header"></header>
+
+<main class="inner-workspace">
+  <div class="page-header">
+    <h2>Money Ledger</h2>
+    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+  </div>
+
+  <form class="row" id="tx-form">
+    <select name="type">
+      <option value="out">Expense</option>
+      <option value="in">Income</option>
+    </select>
+    <input name="amt" type="number" min="1" placeholder="Amount (₹)" required>
+    <input name="cat" placeholder="Category" required>
+    <input name="date" type="date" required>
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="grid">
+    <div class="card">
+      <div class="mute">Cash Balance</div>
+      <div class="big" id="bal-val">₹0</div>
+    </div>
+    <div class="card">
+      <div class="mute">Spending by category</div>
+      <div id="cat-bars"></div>
+    </div>
+  </div>
+
+  <div class="card list" id="tx-list"></div>
+</main>
+
+<script type="module">
+import { initHubSync, S, saveState, balance, inr, uid, esc } from "./firebase-sync.js";
+
+function renderMoney() {
+  document.getElementById('bal-val').textContent = inr(balance());
+
+  const cats = {};
+  S.tx.filter(t => t.type === 'out').forEach(t => {
+    cats[t.cat] = (cats[t.cat] || 0) + t.amt;
+  });
+  const mx = Math.max(1, ...Object.values(cats));
+
+  document.getElementById('cat-bars').innerHTML = Object.entries(cats).map(([c, v]) => `
+    <div style="margin-top:8px">
+      ${esc(c)} <span class="mute">${inr(v)}</span>
+      <div class="bar" style="width:${(v / mx) * 100}%"></div>
+    </div>
+  `).join('') || '<div class="mute" style="margin-top:6px">No expenses yet.</div>';
+
+  document.getElementById('tx-list').innerHTML = [...S.tx]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(t => `
+      <div class="li">
+        <span class="g">${esc(t.cat)}<div class="mute">${esc(t.date)}</div></span>
+        <b class="${t.type === 'in' ? 'pos' : 'neg'}">${t.type === 'in' ? '+' : '−'}${inr(t.amt)}</b>
+        <button type="button" class="x" data-del="${t.id}" aria-label="Delete">✕</button>
+      </div>
+    `).join('') || '<div class="mute">No transactions yet.</div>';
+}
+
+document.getElementById('tx-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  S.tx.push({ id: uid(), type: d.type, amt: +d.amt, cat: d.cat, date: d.date });
+  e.target.reset();
+  renderMoney();
+  await saveState();
+});
+
+document.getElementById('tx-list').addEventListener('click', async (e) => {
+  const delId = e.target.dataset.del;
+  if (!delId) return;
+  S.tx = S.tx.filter(x => x.id !== delId);
+  renderMoney();
+  await saveState();
+});
+
+initHubSync({
+  activePage: 'money',
+  requireAuth: true,
+  onReady: renderMoney,
+  onUpdate: renderMoney
+});
+</script>
+</body>
+</html>
