@@ -1,5 +1,4 @@
-// Simple service worker: network first, cache as backup (works offline, never serves a stale broken page when online)
-const CACHE = 'myhub-v1';
+const CACHE = 'myhub-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
