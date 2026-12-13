@@ -2,25 +2,203 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>My Hub</title>
+<title>My Hub — Personal Command Center</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#101828">
+<meta name="theme-color" content="#070b12">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#101828;--mute:#667085;--line:#e3e7ee;--side:#101828;--acc:#0e7c86;--acc2:#f2a900;--bad:#c0392b;--good:#1f8a4c}
 @media(prefers-color-scheme:dark){:root{--bg:#0b111b;--card:#141c29;--ink:#eef2f8;--mute:#93a0b5;--line:#243044;--side:#070b12;--acc:#2bb3bf;--bad:#ef6b5b;--good:#4cc27f}}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select{font:inherit;color:inherit}
-input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
-button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:var(--acc);color:#fff;font-weight:500}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 15px;background:var(--acc);color:#fff;font-weight:600;transition:transform .15s ease,opacity .15s ease,box-shadow .15s ease}
+button:hover{opacity:.94;transform:translateY(-1px)}
+button:active{transform:translateY(0)}
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line)}
 button.x{background:none;color:var(--mute);padding:2px 8px}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 [hidden]{display:none !important}
+
+/* --- 3D PRO PORTFOLIO LANDING PAGE --- */
+#landing{
+  position:relative;
+  min-height:100vh;
+  background:radial-gradient(circle at 18% 20%, #102436 0%, #070b12 58%, #04060a 100%);
+  color:#eef2f8;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+#bg3d{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+  pointer-events:none;
+}
+.grid-overlay{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at center, black 40%, transparent 85%);
+}
+.topbar{
+  position:relative;
+  z-index:2;
+  max-width:1160px;
+  width:100%;
+  margin:0 auto;
+  padding:22px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:800;
+  font-size:18px;
+  letter-spacing:-.02em;
+  color:#fff;
+}
+.brand-mark{
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  background:linear-gradient(135deg,#2bb3bf,#0e7c86);
+  display:grid;
+  place-items:center;
+  color:#070b12;
+  font-weight:800;
+  box-shadow:0 0 20px rgba(43,179,191,.4);
+}
+.status-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 13px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+  color:#cbd5e1;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+  backdrop-filter:blur(12px);
+}
+.dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#4cc27f;
+  box-shadow:0 0 10px #4cc27f;
+}
+.hero{
+  position:relative;
+  z-index:2;
+  flex:1;
+  max-width:1160px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 48px;
+  display:grid;
+  grid-template-columns:1.15fr .85fr;
+  gap:44px;
+  align-items:center;
+}
+.hero-copy h1{
+  font-size:clamp(34px, 4.8vw, 56px);
+  line-height:1.08;
+  letter-spacing:-.03em;
+  margin:14px 0 16px;
+  font-weight:800;
+  background:linear-gradient(135deg, #ffffff 30%, #7dd3fc 75%, #f2a900 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.hero-copy p{
+  font-size:16.5px;
+  color:#9fb0c7;
+  max-width:520px;
+  margin:0 0 26px;
+}
+.bento-strip{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  max-width:540px;
+}
+.bento-mini{
+  background:rgba(15,23,36,.58);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:14px;
+  padding:14px;
+  backdrop-filter:blur(14px);
+  transition:transform .25s ease,border-color .25s ease;
+}
+.bento-mini:hover{
+  transform:translateY(-4px);
+  border-color:rgba(43,179,191,.5);
+}
+.bento-mini .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7f92ad;font-weight:700}
+.bento-mini .v{font-size:15px;font-weight:700;color:#fff;margin-top:4px}
+
+/* Glassmorphic Sign-In Card */
+.auth-glass{
+  background:rgba(16,24,38,.72);
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:20px;
+  padding:28px;
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.auth-glass h2{margin:0;font-size:22px;color:#fff;letter-spacing:-.02em}
+.auth-glass .sub{font-size:13px;color:#93a4bd;margin-top:-6px;margin-bottom:4px}
+.auth-glass input{
+  background:rgba(7,11,18,.75);
+  border:1px solid rgba(255,255,255,.14);
+  color:#fff;
+}
+.auth-glass input::placeholder{color:#6f8099}
+.btn-google{
+  background:#fff;
+  color:#101828;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  font-weight:700;
+  padding:11px 16px;
+}
+.divider{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:12px;
+  color:#6f8099;
+  margin:2px 0;
+}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
+.auth-glass .ghost{
+  border-color:rgba(255,255,255,.15);
+  color:#cbd5e1;
+}
+#msg{font-size:12.5px;color:#f2a900;word-break:break-word;min-height:16px}
+
+/* --- INNER APP DASHBOARD --- */
 #app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 nav{background:var(--side);color:#cfd8e6;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
 nav h1{font-size:18px;margin:0 8px 4px;color:#fff}
@@ -29,7 +207,7 @@ nav a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decor
 nav a.on{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 var(--acc2)}
 nav .sp{flex:1}
 main{padding:28px;max-width:980px;width:100%}
-h2{font-size:24px;margin:0 0 18px}
+main h2{font-size:24px;margin:0 0 18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
 .big{font-size:28px;font-weight:700;margin-top:4px}
@@ -46,36 +224,81 @@ h2{font-size:24px;margin:0 0 18px}
 .item{text-align:center;padding:8px 10px 6px;border-radius:8px 8px 0 0;background:var(--bg);min-width:78px;cursor:pointer}
 .item span{font-size:34px;display:block}
 .bar{height:8px;border-radius:4px;background:var(--acc);margin-top:4px}
-#login{max-width:380px;margin:12vh auto;padding:0 16px}
-#login .card{display:flex;flex-direction:column;gap:10px}
-#msg{word-break:break-word;min-height:18px}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;gap:28px;padding-top:4px}
+  .bento-strip{grid-template-columns:1fr}
+}
 @media(max-width:760px){
-#app{grid-template-columns:1fr}
-nav{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:8px;z-index:5}
-nav h1,nav .sync,nav .sp,nav .out{display:none}
-nav a{white-space:nowrap;padding:8px 12px}
-main{padding:18px 14px 90px}}
+  #app{grid-template-columns:1fr}
+  nav{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:8px;z-index:5}
+  nav h1,nav .sync,nav .sp,nav .out{display:none}
+  nav a{white-space:nowrap;padding:8px 12px}
+  main{padding:18px 14px 90px}
+}
 </style>
 </head>
 <body>
-<div id="login">
-<div class="card">
-<h2 style="margin:0">My Hub</h2>
-<div class="mute">Tasks, money, investments and collections in one place.</div>
-<button id="g" type="button">Continue with Google</button>
-<input id="em" type="email" placeholder="Email" autocomplete="email">
-<input id="pw" type="password" placeholder="Password" autocomplete="current-password">
-<div class="row" style="margin:0"><button id="si" type="button">Sign in</button><button class="ghost" id="su" type="button">Create account</button></div>
-<button class="ghost" id="demo" type="button">Try demo mode (saved on this device)</button>
-<div class="mute" id="msg"></div>
+
+<!-- 3D ANIMATED HOME PAGE -->
+<div id="landing">
+  <canvas id="bg3d"></canvas>
+  <div class="grid-overlay"></div>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">H</span> My Hub</div>
+    <div class="status-pill"><span class="dot"></span> Cloud Synced OS</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="status-pill">PERSONAL COMMAND CENTER</div>
+      <h1>Your life, wealth &amp; projects in one 3D space.</h1>
+      <p>Track ₹ cashflow, swing-trade portfolios, daily execution tasks, and collectible shelves with instant multi-device cloud sync.</p>
+      <div class="bento-strip">
+        <div class="bento-mini">
+          <div class="k">Finance</div>
+          <div class="v">₹ Ledger &amp; Trends</div>
+        </div>
+        <div class="bento-mini">
+          <div class="k">Markets</div>
+          <div class="v">Live P&amp;L Tracker</div>
+        </div>
+        <div class="bento-mini">
+          <div class="k">Workspace</div>
+          <div class="v">Tasks &amp; Vault</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-glass">
+      <h2>Enter My Hub</h2>
+      <div class="sub">Sign in to sync across devices or launch instant demo mode.</div>
+      <button id="g" class="btn-google" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <div class="divider">or with email</div>
+      <input id="em" type="email" placeholder="Email address" autocomplete="email">
+      <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+      <div class="row" style="margin:0">
+        <button id="si" type="button" style="flex:1">Sign in</button>
+        <button class="ghost" id="su" type="button" style="flex:1">Create account</button>
+      </div>
+      <button class="ghost" id="demo" type="button">Launch Demo Mode (Local)</button>
+      <div id="msg"></div>
+    </div>
+  </section>
 </div>
-</div>
+
+<!-- INNER APPLICATION -->
 <div id="app" hidden>
-<nav id="nav"></nav>
-<main id="view"></main>
+  <nav id="nav"></nav>
+  <main id="view"></main>
 </div>
 
 <script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth,
@@ -95,6 +318,120 @@ import {
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+/* --- 1. INTERACTIVE 3D HERO SCENE --- */
+let landingActive = true;
+try {
+  const canvas = document.getElementById('bg3d');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.z = 6.2;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const hubGroup = new THREE.Group();
+  hubGroup.position.x = window.innerWidth > 860 ? -1.35 : 0;
+  scene.add(hubGroup);
+
+  // Metallic geometric core
+  const coreGeo = new THREE.IcosahedronGeometry(1.15, 1);
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0x0e7c86,
+    roughness: 0.25,
+    metalness: 0.85,
+    flatShading: true
+  });
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  hubGroup.add(coreMesh);
+
+  // Outer wireframe lattice
+  const wireGeo = new THREE.IcosahedronGeometry(1.52, 1);
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: 0x2bb3bf,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.32
+  });
+  const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+  hubGroup.add(wireMesh);
+
+  // Gold orbital ring
+  const ring1 = new THREE.Mesh(
+    new THREE.TorusGeometry(2.15, 0.016, 16, 100),
+    new THREE.MeshBasicMaterial({ color: 0xf2a900, transparent: true, opacity: 0.65 })
+  );
+  ring1.rotation.set(Math.PI / 3, 0.2, 0);
+  hubGroup.add(ring1);
+
+  // Secondary orbital ring
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(2.5, 0.012, 16, 100),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 })
+  );
+  ring2.rotation.set(-Math.PI / 4, -0.3, 0);
+  hubGroup.add(ring2);
+
+  // Ambient floating particles
+  const pCount = 240;
+  const pPos = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount * 3; i++) {
+    pPos[i] = (Math.random() - 0.5) * 14;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const particles = new THREE.Points(
+    pGeo,
+    new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.032, transparent: true, opacity: 0.6 })
+  );
+  scene.add(particles);
+
+  // Studio lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+  const light1 = new THREE.PointLight(0x2bb3bf, 22, 20);
+  light1.position.set(4, 4, 5);
+  scene.add(light1);
+  const light2 = new THREE.PointLight(0xf2a900, 16, 20);
+  light2.position.set(-4, -3, 4);
+  scene.add(light2);
+
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('pointermove', (e) => {
+    mouseX = (e.clientX / window.innerWidth - 0.5) * 0.9;
+    mouseY = (e.clientY / window.innerHeight - 0.5) * 0.9;
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    hubGroup.position.x = window.innerWidth > 860 ? -1.35 : 0;
+  });
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!landingActive) return;
+    const t = clock.getElapsedTime();
+    coreMesh.rotation.y = t * 0.28;
+    coreMesh.rotation.x = t * 0.14;
+    wireMesh.rotation.y = -t * 0.18;
+    ring1.rotation.z = t * 0.35;
+    ring2.rotation.z = -t * 0.22;
+    particles.rotation.y = t * 0.03;
+
+    hubGroup.position.y = Math.sin(t * 1.4) * 0.12;
+    hubGroup.rotation.y += (mouseX - hubGroup.rotation.y) * 0.05;
+    hubGroup.rotation.x += (mouseY - hubGroup.rotation.x) * 0.05;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+} catch (err) {
+  console.warn('3D scene skipped:', err);
+}
+
+/* --- 2. FIREBASE AUTH & FIRESTORE SYNC --- */
 const firebaseConfig = {
   apiKey: "AIzaSyCeytQpmpWd6ZusBRWeLFDoToCJBnIptHQ",
   authDomain: "lifehub-707d3.firebaseapp.com",
@@ -150,8 +487,9 @@ async function save(){
 
 function start(u){
   user = u;
+  landingActive = false;
   S = Object.assign(blank(), JSON.parse(localStorage.getItem(key()) || '{}'));
-  $('#login').hidden = true;
+  $('#landing').hidden = true;
   $('#app').hidden = false;
   if(unsubSnap){ unsubSnap(); unsubSnap = null; }
 
@@ -189,9 +527,8 @@ $('#g').onclick = async () => {
   try {
     await signInWithPopup(auth, provider);
   } catch (e) {
-    console.error('Popup error:', e);
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
-      msg('Popup blocked — redirecting to Google sign-in...');
+      msg('Redirecting to Google sign-in...');
       try {
         await signInWithRedirect(auth, provider);
       } catch (re) {
@@ -232,8 +569,9 @@ getRedirectResult(auth).catch((e) => {
 onAuthStateChanged(auth, (u) => {
   if(u) return start(u);
   if(!user || user.uid !== 'demo'){
+    landingActive = true;
     $('#app').hidden = true;
-    $('#login').hidden = false;
+    $('#landing').hidden = false;
   }
 });
 
@@ -241,8 +579,9 @@ async function logout(){
   if(unsubSnap){ unsubSnap(); unsubSnap = null; }
   if(user && user.uid !== 'demo') await signOut(auth);
   user = null;
+  landingActive = true;
   $('#app').hidden = true;
-  $('#login').hidden = false;
+  $('#landing').hidden = false;
   msg('');
 }
 
