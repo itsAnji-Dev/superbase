@@ -938,8 +938,8 @@ html.has-lg-refract .optical-scan-card {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding-top: 14px;
+  justify-content: flex-end;
+  padding-bottom: 18px;
   pointer-events: none;
   max-width: 1320px;
   width: 100%;
@@ -947,28 +947,30 @@ html.has-lg-refract .optical-scan-card {
 }
 
 .editorial-kicker {
-  font-size: clamp(11px, 1.15vw, 13.5px);
+  position: absolute;
+  top: 12px;
+  left: 0;
+  font-size: clamp(11px, 1.1vw, 13px);
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(243, 245, 248, 0.72);
-  max-width: 250px;
+  max-width: 240px;
   line-height: 1.5;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
-/* Reduced & Translucent Glassy Candidate Name Typography */
+/* Exuvia-Style Ultra-Thin Semi-Transparent Display Name across Collar */
 .editorial-display {
-  font-size: clamp(28px, 4.6vw, 60px);
-  font-weight: 300;
-  letter-spacing: 0.38em;
-  padding-left: 0.38em;
+  font-size: clamp(26px, 4.2vw, 54px);
+  font-weight: 200;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.34);
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.48);
   text-align: center;
-  margin: 4px 0 14px;
-  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  margin: 0 0 18px;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
   user-select: none;
 }
 
@@ -977,8 +979,6 @@ html.has-lg-refract .optical-scan-card {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin-top: auto;
-  margin-bottom: 18px;
   pointer-events: auto;
 }
 
