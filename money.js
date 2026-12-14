@@ -1,8 +1,9 @@
+import { categories } from './modules.js'
 const OPENING_COUNT_MS = 1200
 
 const CATEGORIES = {
   income: ['Salary', 'Trading', 'Freelance', 'Transfer', 'Other'],
-  expense: ['Food', 'Travel', 'Bills', 'Shopping', 'Home', 'Other'],
+  expense: categories,
 }
 
 import { openSession, saveSection } from './session.js'

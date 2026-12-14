@@ -92,6 +92,44 @@
           <div id="bars"></div>
           <p id="legend"></p>
         </article>
+        <article class="card" id="workspace">
+          <div class="row">
+            <select id="area" aria-label="Workspace"></select>
+            <input id="period" type="month" aria-label="Report month" />
+            <button class="primary" id="log">＋ New entry</button>
+          </div>
+          <div class="workspace-body">
+            <div>
+              <div class="stats" id="metrics"></div>
+              <p id="explanation"></p>
+              <div id="details"></div>
+            </div>
+            <div>
+              <div class="row">
+                <input
+                  type="search"
+                  id="query"
+                  aria-label="Search this workspace"
+                  placeholder="Search entries"
+                />
+                <select id="type" aria-label="Record type"></select>
+                <select id="sort" aria-label="Sort entries">
+                  <option>Newest</option>
+                  <option>Oldest</option>
+                  <option>Title</option>
+                  <option>Highest value</option>
+                </select>
+                <button
+                  id="download"
+                  title="Export filtered entries as plaintext JSON"
+                >
+                  Export
+                </button>
+              </div>
+              <div id="results"></div>
+            </div>
+          </div>
+        </article>
         <article class="card" id="focus">
           <div class="row">
             <h2>Tasks</h2>

@@ -140,5 +140,31 @@ export function rowStore(api, db, current) {
     })
     return true
   }
-  return { read, write }
+  async function recover(uid, sections, rows) {
+    assertOwner(uid)
+    const user = doc(db, 'users', uid),
+      journal = collection(user, 'records')
+    if (rows.length > 400 || !(await getDocsFromServer(journal)).empty)
+      throw Error('Restore conflict')
+    await runTransaction(db, async (tx) => {
+      const refs = rows.map((r) => doc(journal, r.id))
+      const [schema, snap, ...existing] = await Promise.all(
+        [manifest(uid), user, ...refs].map((ref) => tx.get(ref)),
+      )
+      assertOwner(uid)
+      if (
+        schema.exists() ||
+        existing.some((s) => s.exists()) ||
+        Object.keys(snap.data() || {}).some((key) => key !== 'updatedAt')
+      )
+        throw Error('Restore conflict')
+      tx.set(
+        user,
+        { ...sections, updatedAt: api.serverTimestamp() },
+        { merge: true },
+      )
+      rows.forEach(({ id, ...row }, i) => tx.set(refs[i], row))
+    })
+  }
+  return { read, write, recover }
 }

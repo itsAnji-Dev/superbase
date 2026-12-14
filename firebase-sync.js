@@ -70,7 +70,14 @@ export async function identify() {
 }
 import { rowStore } from './rows.js'
 const store = rowStore(
-  { doc, collection, getDocsFromServer, getDocFromServer, runTransaction },
+  {
+    doc,
+    collection,
+    getDocsFromServer,
+    getDocFromServer,
+    runTransaction,
+    serverTimestamp,
+  },
   db,
   current,
 )
@@ -108,21 +115,4 @@ export async function change(uid, key, before, after, id) {
   })
 }
 
-// Recover only missing documents. Never replace existing content.
-export async function recover(uid, sections, rows) {
-  const user = root(uid)
-  await runTransaction(db, async (tx) => {
-    const refs = rows.map((r) => doc(journal(uid), r.id))
-    const [snap, ...existing] = await Promise.all(
-      [user, ...refs].map((ref) => tx.get(ref)),
-    )
-    if (
-      current() !== uid ||
-      existing.some((s) => s.exists()) ||
-      Object.keys(snap.data() || {}).some((key) => key !== 'updatedAt')
-    )
-      throw Error('Restore conflict')
-    tx.set(user, { ...sections, updatedAt: serverTimestamp() }, { merge: true })
-    rows.forEach(({ id, ...row }, i) => tx.set(refs[i], row))
-  })
-}
+export const recover = store.recover

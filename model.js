@@ -1,3 +1,4 @@
+import {types,validValue} from './modules.js'
 export const sections = {
   tasks: 'tasks',
   money: 'entries',
@@ -6,7 +7,7 @@ export const sections = {
   collections: 'items',
   portfolio: 'projects',
 }
-export const kinds = ['Goal', 'Event', 'Liability']
+export const kinds = Object.keys(types)
 export function same(a, b) {
   if (a === b) return true
   if (
@@ -37,8 +38,7 @@ export function valid(r) {
     Number.isFinite(r.value) &&
     r.value >= 0 &&
     r.value < 1e13 &&
-    (r.kind !== 'Goal' || r.value <= 100) &&
-    (r.kind !== 'Event' || r.value === 0)
+    validValue(r)
   )
 }
 export function monthKey(d) {

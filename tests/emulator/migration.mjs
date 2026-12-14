@@ -165,7 +165,34 @@ export async function verifyMigration(env) {
       /Migration changed|permission/i,
     )
     assert.deepEqual((await client.read(uid, root)).tasks, tasks)
-    console.log('Migration checks passed')
+    await assert.rejects(client.recover(uid, {}, []), /Restore conflict/)
+    const clean = 'recoveryTest'
+    const cleanDb = env.authenticatedContext(clean).firestore()
+    const recovery = rowStore(api, cleanDb, () => clean)
+    const restoredRoot = doc(cleanDb, 'users', clean)
+    const event = {
+      kind: 'Event',
+      title: 'Review',
+      id: 'row',
+      date: '2026-01-01',
+      value: 0,
+    }
+    await assert.rejects(recovery.recover(uid, {}, []), /Session changed/)
+    await assertFails(
+      recovery.recover(clean, { money }, [{ ...event, value: 3 }]),
+    )
+    assert.equal((await getDoc(restoredRoot)).exists(), false)
+    await recovery.recover(clean, { money }, [event])
+    assert.deepEqual((await getDoc(restoredRoot)).data().money, money)
+    assert.equal(
+      (await getDoc(doc(restoredRoot, 'records', 'row'))).data().title,
+      event.title,
+    )
+    await assert.rejects(
+      recovery.recover(clean, { tasks }, []),
+      /Restore conflict/,
+    )
+    console.log('Migration and recovery checks passed')
   } finally {
     await admin.terminate()
     await unlink(file).catch(() => {})

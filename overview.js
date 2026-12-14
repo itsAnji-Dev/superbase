@@ -1,3 +1,4 @@
+import { encryptBackup, decodeBackup } from './backup.js'
 import {
   openSession,
   launchDemoMode,
@@ -23,15 +24,19 @@ const button = (parent, label, click) => {
   b.onclick = click
   return b
 }
-const money = (n) =>
-  n == null
-    ? 'Unavailable'
-    : n.toLocaleString('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 2,
-        minimumFractionDigits: 0,
-      })
+import {
+  groups,
+  types,
+  recorded,
+  appointments,
+  money,
+  displayValue,
+  categories,
+  stages,
+  minuteKinds,
+  renewal,
+} from './modules.js'
+import { workspace } from './workspaces.js'
 const now = new Date(),
   today = monthKey(now) + '-' + String(now.getDate()).padStart(2, '0')
 const routes = {
@@ -48,7 +53,15 @@ const content = $('#content'),
   panel = $('#panel')
 let data,
   selected = 5
-const widgets = ['flow', 'focus', 'plans', 'history']
+const widgets = ['flow', 'focus', 'plans', 'history', 'workspace']
+const spaces = workspace({
+  make,
+  button,
+  line,
+  edit,
+  today,
+  getData: () => data,
+})
 function preferences() {
   root.classList.toggle('light', !!localStorage.getItem('lh-light'))
   root.classList.toggle('lite', !!localStorage.getItem('lh-lite'))
@@ -168,6 +181,9 @@ function list() {
       date: record.date,
       sub: record.kind,
     })
+  if (data.records)
+    for (const area of Object.keys(groups))
+      all.push({ title: area, sub: 'Open workspace', area })
   return all
 }
 function result(parent, item) {
@@ -176,12 +192,17 @@ function result(parent, item) {
     parent,
     item.title,
     [item.sub, item.date?.slice?.(0, 10)].filter(Boolean).join(' · '),
-    r?.kind === 'Goal'
-      ? r.value + '%'
-      : r?.kind === 'Liability'
-        ? money(r.value)
-        : '↗',
-    () => (r ? edit(r) : location.assign('./' + item.page + '.html')),
+    r ? displayValue(r) : '↗',
+    () => {
+      if (item.area) {
+        panel.close()
+        spaces.show(item.area, today)
+        $('#workspace').hidden = false
+        $('#workspace').scrollIntoView({ block: 'center' })
+        $('#area').focus()
+      } else if (r) edit(r)
+      else location.assign('./' + item.page + '.html')
+    },
   )
   if (r?.kind === 'Goal') {
     const bar = make('progress', null, label)
@@ -239,7 +260,7 @@ function browse(scope = 'Search') {
   update()
   query.focus()
 }
-function edit(r) {
+function edit(r, preset = 'Goal', prefill = '', initialDate = today) {
   modal(r ? 'Edit record' : 'Add record')
   const form = make('form', null, content)
   function field(caption, type, value) {
@@ -254,18 +275,54 @@ function edit(r) {
   }
   const kind = field('Type', 'select')
   kinds.forEach((k) => make('option', k, kind))
-  kind.value = r?.kind || 'Goal'
-  const title = field('Title', 'text', r?.title || '')
+  kind.value = r?.kind || preset
+  const title = field('Title', 'text', r?.title || prefill)
   title.maxLength = 100
-  const date = field('Date or deadline', 'date', r?.date || today)
-  const value = field('Progress (%)', 'number', r?.value ?? 0)
-  value.min = 0
-  value.step = 0.01
+  const category = field('Expense category', 'select')
+  for (const name of categories) make('option', name, category)
+  if (r?.kind === 'Budget') category.value = r.title
+  const date = field('Date', 'date', r?.date || initialDate)
+  const value = field(
+    'Value',
+    'number',
+    r?.value ?? (kind.value === 'Goal' ? 0 : ''),
+  )
+  const stage = field('Stage', 'select')
+  for (const name of stages) make('option', name, stage)
+  if (r?.kind === 'Application') stage.selectedIndex = r.value
+  function visibility(el, visible) {
+    el.disabled = el.parentNode.hidden = !visible
+  }
   kind.onchange = () => {
-    value.parentNode.firstChild.textContent =
-      kind.value === 'Goal' ? 'Progress (%)' : 'Outstanding balance (₹)'
-    value.max = kind.value === 'Goal' ? 100 : 9999999999999
-    value.disabled = value.parentNode.hidden = kind.value === 'Event'
+    const type = kind.value,
+      [name, when, unit] = types[type]
+    const oldDate = date.value || today
+    title.parentNode.firstChild.textContent = name
+    date.parentNode.firstChild.textContent = when
+    date.type = type === 'Budget' ? 'month' : 'date'
+    date.value =
+      type === 'Budget'
+        ? oldDate.slice(0, 7)
+        : oldDate.length === 7
+          ? oldDate + '-01'
+          : oldDate
+    date.max = recorded.includes(type) ? today : '9999-12-31'
+    if (type === 'Budget') date.max = '9999-12'
+    visibility(title, type !== 'Budget')
+    visibility(category, type === 'Budget')
+    visibility(stage, type === 'Application')
+    visibility(value, !!unit && type !== 'Application')
+    value.parentNode.firstChild.textContent = unit || 'Value'
+    value.min = ['Goal', 'Liability', 'Cash balance', 'Bank balance'].includes(
+      type,
+    )
+      ? 0
+      : minuteKinds.includes(type)
+        ? 1
+        : 0.01
+    value.step = minuteKinds.includes(type) ? 1 : 0.01
+    value.max =
+      type === 'Goal' ? 100 : minuteKinds.includes(type) ? 1440 : 9999999999999
   }
   kind.onchange()
   const save = make('button', 'Save', form)
@@ -274,6 +331,11 @@ function edit(r) {
     try {
       data = await saveRecord(r?.id || crypto.randomUUID(), row)
       panel.close()
+      if (row)
+        spaces.show(
+          Object.keys(groups).find((g) => groups[g].includes(row.kind)),
+          row.date,
+        )
       render()
     } catch {
       $('#error').textContent =
@@ -282,20 +344,57 @@ function edit(r) {
   }
   form.onsubmit = (e) => {
     e.preventDefault()
-    commit({
-      title: title.value.trim(),
+    const row = {
+      title: title.disabled ? category.value : title.value.trim(),
       kind: kind.value,
-      date: date.value,
-      value: value.disabled ? 0 : value.valueAsNumber,
-    })
+      date: kind.value === 'Budget' ? date.value + '-01' : date.value,
+      value:
+        kind.value === 'Application'
+          ? stage.selectedIndex
+          : value.disabled
+            ? 0
+            : value.valueAsNumber,
+    }
+    if (!row.title) {
+      $('#error').textContent = 'Enter a name.'
+      return
+    }
+    if (
+      ['Bank balance', 'Cash balance'].includes(row.kind) &&
+      data.records.some(
+        (x) =>
+          x.id !== r?.id &&
+          x.kind === row.kind &&
+          x.title.trim().toLowerCase() === row.title.toLowerCase() &&
+          x.date === row.date,
+      )
+    ) {
+      $('#error').textContent = 'Edit the existing balance for this date.'
+      return
+    }
+    if (
+      row.kind === 'Check-in' &&
+      data.records.some(
+        (x) =>
+          x.id !== r?.id &&
+          x.kind === row.kind &&
+          x.title.trim().toLowerCase() === row.title.toLowerCase() &&
+          x.date === row.date,
+      )
+    ) {
+      $('#error').textContent = 'Already checked in for that day.'
+      return
+    }
+    commit(row)
   }
   if (r)
     button(form, 'Delete', () => {
       if (confirm('Delete this record?')) commit(null)
     })
-  title.focus()
+  ;(title.disabled ? category : title).focus()
 }
 function render() {
+  spaces.render()
   const { net, cash, assets, debt, months } = summarize(data)
   $('#net').textContent = money(net)
   $('#net').classList.toggle('wide', money(net).length > 9)
@@ -360,14 +459,15 @@ function render() {
     [
       'upcoming',
       items
-        .filter(
-          (i) =>
-            i.record &&
-            (i.record.kind === 'Event'
-              ? i.date >= today
-              : i.record.kind === 'Goal'
-                ? i.record.value < 100
-                : i.record.value > 0),
+        .filter((i) => i.record)
+        .map((i) => ({ ...i, date: renewal(i.record, today) }))
+        .filter((i) =>
+          appointments.includes(i.record.kind) ||
+          i.record.kind.endsWith('subscription')
+            ? i.date >= today
+            : i.record.kind === 'Goal'
+              ? i.record.value < 100
+              : i.record.kind === 'Liability' && i.record.value > 0,
         )
         .sort(byDate),
       'No upcoming events or open plans.',
@@ -394,7 +494,7 @@ $('#settings').onclick = () => {
     ['lh-lite', 'Performance mode'],
     ...widgets.map((w, i) => [
       'hide-' + w,
-      'Hide ' + ['cash flow', 'tasks', 'planner', 'timeline'][i],
+      'Hide ' + ['cash flow', 'tasks', 'planner', 'timeline', 'workspaces'][i],
     ]),
   ]) {
     const b = button(content, '', () => {
@@ -410,21 +510,80 @@ $('#settings').onclick = () => {
     b.className = 'line'
     update()
   }
+  if (!data.records) {
+    make('p', 'Backups require access to all records.', content)
+    return
+  }
   make(
     'p',
-    'Backup files contain private information in plain text. Store them securely.',
+    'Use a unique passphrase of at least 12 characters. Keep it safe. Lost passphrases cannot be recovered.',
     content,
   )
-  const download = button(content, 'Export JSON backup', () => {
-    const link = document.createElement('a')
-    link.download = 'lifehub-' + today + '.json'
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(backup())], { type: 'application/json' }),
+  function secret(label) {
+    const input = make('input', null, make('label', label, content))
+    input.type = 'password'
+    input.autocomplete = 'new-password'
+    input.maxLength = 256
+    panel.addEventListener(
+      'close',
+      () => {
+        input.value = ''
+      },
+      { once: true },
     )
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
-  })
-  download.disabled = !data.records
+    return input
+  }
+  const pass = secret('Backup or restore passphrase')
+  const repeat = secret('Repeat for encrypted export')
+  async function download(secure) {
+    $('#error').textContent = ''
+    if (secure && (pass.value.length < 12 || pass.value !== repeat.value)) {
+      $('#error').textContent =
+        'Enter the same passphrase twice, at least 12 characters.'
+      return
+    }
+    if (
+      !secure &&
+      !confirm(
+        'Export private records in plain text? Anyone with this file can read it.',
+      )
+    )
+      return
+    try {
+      const snapshot = backup()
+      const body = secure
+        ? await encryptBackup(snapshot, pass.value)
+        : JSON.stringify(snapshot)
+      if (
+        !panel.open ||
+        !content.contains(pass) ||
+        backup().owner !== snapshot.owner
+      )
+        return
+      const link = document.createElement('a')
+      link.download = 'lifehub-' + today + (secure ? '.lhb' : '.json')
+      link.href = URL.createObjectURL(
+        new Blob([body], {
+          type: secure ? 'application/octet-stream' : 'application/json',
+        }),
+      )
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    } catch {
+      $('#error').textContent =
+        'Export unavailable. Check the connection and reload.'
+    } finally {
+      pass.value = repeat.value = ''
+    }
+  }
+  button(content, 'Encrypted backup', () => download(true)).className =
+    'primary'
+  button(content, 'Export JSON backup', () => download(false))
+  make(
+    'p',
+    'Restore a .lhb file with its passphrase, or leave the passphrase blank for an older JSON file.',
+    content,
+  )
   if (data.records) {
     const input = make(
       'input',
@@ -436,13 +595,21 @@ $('#settings').onclick = () => {
       ),
     )
     input.type = 'file'
-    input.accept = '.json'
+    input.accept = '.json,.lhb'
     input.onchange = async () => {
       try {
-        await restore(JSON.parse(await input.files[0].text()))
+        const file = input.files[0]
+        if (!file || file.size > 32 * 1024 * 1024) throw Error('Invalid size')
+        const payload = await decodeBackup(
+          new Uint8Array(await file.arrayBuffer()),
+          pass.value,
+        )
+        if (panel.open && content.contains(input)) await restore(payload)
       } catch {
         $('#error').textContent =
-          'Check backup version, account and connectivity. Restore needs an empty workspace. Cloud restores accept up to 400 planner records.'
+          'Check passphrase, file format, account and connection. Restore needs an empty workspace. Cloud restores accept up to 400 planner records.'
+      } finally {
+        input.value = pass.value = repeat.value = ''
       }
     }
   }

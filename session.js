@@ -1,3 +1,4 @@
+import { validateBackup } from './backup.js'
 import { sections, valid, same } from './model.js'
 const flag = 'lh-demo-tab-v3',
   demoKey = 'lh-sandbox-v3'
@@ -152,24 +153,7 @@ export function backup() {
 }
 export async function restore(file) {
   check()
-  if (
-    file.version !== 3 ||
-    file.owner !== owner ||
-    !Array.isArray(file.data?.records) ||
-    !file.data.records.every(valid)
-  )
-    throw Error('Invalid backup')
-  for (const [key, field] of Object.entries(sections))
-    if (key in file.data && !Array.isArray(file.data[key]?.[field]))
-      throw Error('Invalid section')
-  const rows = file.data.records
-  if (
-    rows.some(
-      (r) => !/^[-a-zA-Z0-9_]{1,80}$/.test(r.id) || Object.keys(r).length !== 5,
-    ) ||
-    new Set(rows.map((r) => r.id)).size !== rows.length
-  )
-    throw Error('Invalid IDs')
+  const { records: rows } = validateBackup(file, owner)
   if (!isDemoMode()) {
     if (rows.length > 400 || !baseline.records || baseline.records.length)
       throw Error('Invalid destination')

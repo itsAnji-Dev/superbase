@@ -44,6 +44,28 @@ try {
   await assertSucceeds(getDocs(collection(a, path + '/records')))
   await assertFails(updateDoc(doc(a, record), { value: 101 }))
   await assertFails(updateDoc(doc(a, record), { extra: true }))
+  const { types, minuteKinds } = await import('../../modules.js')
+  for (const kind of Object.keys(types)) {
+    const value = types[kind][2] ? 1 : 0
+    await assertSucceeds(
+      setDoc(doc(a, record), {
+        ...goal,
+        kind,
+        title: kind === 'Budget' ? 'Food' : 'Test',
+        value,
+      }),
+    )
+    await assertFails(updateDoc(doc(a, record), { value: -1 }))
+    if (minuteKinds.includes(kind))
+      await assertFails(updateDoc(doc(a, record), { value: 1441 }))
+  }
+  await assertFails(setDoc(doc(a, record), { ...goal, title: '   ' }))
+  await assertFails(
+    setDoc(doc(a, record), { ...goal, kind: 'Application', value: 5 }),
+  )
+  await assertFails(
+    setDoc(doc(a, record), { ...goal, kind: 'Budget', title: 'Unlisted' }),
+  )
   for (const db of [b, anon]) {
     for (const target of [record, path]) {
       await assertFails(getDoc(doc(db, target)))

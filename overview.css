@@ -505,3 +505,78 @@ dialog::backdrop {
 .hero:has(.wide) canvas {
   opacity: 0.18;
 }
+
+#workspace {
+  grid-column: span 6;
+}
+.workspace-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+}
+#workspace .stats {
+  margin: 0;
+  justify-content: space-between;
+}
+#workspace select,
+#workspace input {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-size: 14px;
+  padding: 9px;
+}
+#workspace #area {
+  font-size: 20px;
+  font-weight: 600;
+  background-color: transparent;
+  color: var(--accent);
+  border-color: var(--line);
+}
+#workspace #query {
+  flex: 1 1 110px;
+}
+#workspace #period {
+  margin-right: auto;
+}
+#workspace .row {
+  gap: 7px;
+}
+#workspace p,
+#details > div,
+#results > .row {
+  margin-top: 14px;
+}
+#workspace #details {
+  font-size: 14px;
+  max-height: 230px;
+  overflow: auto;
+}
+#workspace .over {
+  color: var(--warm);
+}
+#workspace .over progress {
+  accent-color: var(--warm);
+}
+#workspace #results .line {
+  padding: 10px 0;
+}
+@media (max-width: 960px) {
+  .workspace-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+@media (max-width: 720px) {
+  #workspace select,
+  #workspace input {
+    font-size: 16px;
+  }
+  #workspace #area {
+    width: 100%;
+  }
+  #workspace #period {
+    max-width: 54%;
+  }
+}
