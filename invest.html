@@ -13,13 +13,13 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="has-signal-bg">
-  <!-- Full-Viewport Interactive Signal Map Canvas -->
+  <!-- Full-Viewport Interactive 3D Signal Map Canvas -->
   <div class="signal-bg-layer" aria-hidden="true">
     <canvas id="signal-bg-canvas"></canvas>
   </div>
   <div id="signal-tooltip" class="signal-tooltip" hidden>
     <strong id="sig-tip-label">Signal</strong>
-    <span id="sig-tip-val">0.00</span>
+    <span id="sig-tip-val">LIVE</span>
   </div>
 
   <!-- Floating Capsule Navigation -->
@@ -148,12 +148,14 @@
 
   <script type="module" src="./liquid-glass.js"></script>
   <script type="module" src="./hub-shell.js"></script>
-  <script type="module" src="./signal-map.js"></script>
 
   <script type="module">
+    import { initSignalMap } from './signal-map.js';
+    initSignalMap();
+
     const STORAGE_KEY = 'myhub_invest_earnings_v1';
     const DEFAULT_FX = 92.25;
-    const OPENING_COUNT_MS = 1650; // 1.65s opening count-up animation
+    const OPENING_COUNT_MS = 1650;
 
     let state = {
       usd: 0,
@@ -163,15 +165,14 @@
       logs: []
     };
 
-    let activeCurrency = 'USD'; // 'USD' | 'INR'
-    let activeMode = 'delta';   // 'delta' | 'exact'
+    let activeCurrency = 'USD';
+    let activeMode = 'delta';
     let displayedTotalInr = 0;
     let displayedUsd = 0;
     let displayedInr = 0;
     let animFrameId = null;
     let isAnimating = false;
 
-    // Load saved local state
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -180,7 +181,6 @@
       }
     } catch (_) {}
 
-    // Optional hook into firebase-sync.js if available
     let fbSync = null;
     try {
       fbSync = await import('./firebase-sync.js');
@@ -204,7 +204,6 @@
       }
     }
 
-    // Fetch live USD -> INR rate if user hasn't locked a custom rate
     async function refreshLiveFxRate() {
       if (state.customFx) return;
       try {
@@ -215,7 +214,6 @@
         if (rate && rate > 50 && rate < 200) {
           state.fxRate = Number(rate.toFixed(2));
           persistState();
-          // If opening count-up is currently running, let it seamlessly track the updated rate
           if (!isAnimating) renderNumbers(false);
         }
       } catch (_) {}
@@ -289,7 +287,6 @@
       function tick(now) {
         const elapsed = now - startTime;
         const t = Math.min(1, elapsed / duration);
-        // Smooth quartic ease-out: fast initial climb, refined deceleration into exact numbers
         const ease = 1 - Math.pow(1 - t, 4);
 
         const liveTargetTotalInr = targetInr + targetUsd * state.fxRate;
@@ -328,7 +325,6 @@
       renderNumbers(true, OPENING_COUNT_MS);
     }
 
-    // Modal controls
     const updateModal = document.getElementById('update-modal');
     const historyModal = document.getElementById('history-modal');
     const amountInput = document.getElementById('earning-amount');
@@ -414,7 +410,6 @@
       await persistState();
     });
 
-    // History & FX Modal
     function renderHistoryList() {
       const listEl = document.getElementById('history-list');
       document.getElementById('fx-rate-input').value = state.fxRate;
@@ -502,19 +497,16 @@
       await persistState();
     });
 
-    // Close modals on backdrop click
     [updateModal, historyModal].forEach((backdrop) => {
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) backdrop.hidden = true;
       });
     });
 
-    // Replay 1.65s count-up if restored from browser back/forward cache
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) playOpeningCountUp();
     });
 
-    // Start 1.65s opening count-up immediately when Investments opens
     playOpeningCountUp();
     refreshLiveFxRate();
   </script>
