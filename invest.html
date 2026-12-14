@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#08080a" />
+  <meta name="theme-color" content="#05070c" />
   <title>Investments • My Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,9 +11,31 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
+  <style>
+    /* Soft contrast halo so hero numbers stay crisp over sunlit continents */
+    .invest-hero-backdrop {
+      position: relative;
+      padding: 28px 40px;
+      border-radius: 999px;
+      background: radial-gradient(
+        ellipse 62% 58% at 50% 50%,
+        rgba(5, 7, 12, 0.68) 0%,
+        rgba(5, 7, 12, 0.34) 55%,
+        rgba(5, 7, 12, 0) 100%
+      );
+    }
+    .invest-hero-backdrop .invest-eyebrow {
+      color: rgba(243, 245, 248, 0.82);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+    .invest-hero-backdrop .mute {
+      color: rgba(226, 232, 240, 0.84);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+  </style>
 </head>
 <body class="has-signal-bg">
-  <!-- Full-Viewport Interactive 3D Signal Map Canvas -->
+  <!-- Full-Viewport Interactive 3D Earth & Cosmos Canvas -->
   <div class="signal-bg-layer" aria-hidden="true">
     <canvas id="signal-bg-canvas"></canvas>
   </div>
@@ -46,24 +68,26 @@
   <!-- Borderless Earnings Stage -->
   <main class="invest-stage">
     <section class="invest-hero-numbers" aria-label="Investing Earnings Summary">
-      <div>
-        <div class="invest-eyebrow">Total Investing Earnings (INR)</div>
-        <div id="hero-total-inr" class="invest-mega-num">₹0</div>
-      </div>
-
-      <div class="invest-secondary-row">
-        <div>
-          <div class="invest-eyebrow">US Markets • USD</div>
-          <div id="hero-usd" class="invest-sub-num">$0.00</div>
-          <div id="hero-usd-inr-sub" class="mute" style="margin-top:4px;">≈ ₹0 @ ₹92.25/$</div>
+      <div class="invest-hero-backdrop">
+        <div style="margin-bottom:26px;">
+          <div class="invest-eyebrow">Total Investing Earnings (INR)</div>
+          <div id="hero-total-inr" class="invest-mega-num">₹0</div>
         </div>
 
-        <div class="invest-sep" aria-hidden="true"></div>
+        <div class="invest-secondary-row">
+          <div>
+            <div class="invest-eyebrow">US Markets • USD</div>
+            <div id="hero-usd" class="invest-sub-num">$0.00</div>
+            <div id="hero-usd-inr-sub" class="mute" style="margin-top:4px;">≈ ₹0 @ ₹92.25/$</div>
+          </div>
 
-        <div>
-          <div class="invest-eyebrow">Indian Markets • INR</div>
-          <div id="hero-inr" class="invest-sub-num">₹0</div>
-          <div id="hero-entries-sub" class="mute" style="margin-top:4px;">0 updates logged</div>
+          <div class="invest-sep" aria-hidden="true"></div>
+
+          <div>
+            <div class="invest-eyebrow">Indian Markets • INR</div>
+            <div id="hero-inr" class="invest-sub-num">₹0</div>
+            <div id="hero-entries-sub" class="mute" style="margin-top:4px;">0 updates logged</div>
+          </div>
         </div>
       </div>
     </section>
