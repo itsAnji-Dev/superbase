@@ -127,9 +127,8 @@ export function cycleAutomatonMode() {
 }
 
 export function initAutomatonStage() {
-  if (initialized) return;
   const canvas = document.getElementById('automaton-canvas');
-  if (!canvas) return;
+  if (!canvas || initialized) return;
   initialized = true;
 
   const ctx = canvas.getContext('2d');
