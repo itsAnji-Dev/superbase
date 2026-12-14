@@ -45,6 +45,13 @@ const SECTION_TO_STORAGE = {
   portfolio: 'myhub_portfolio_v1'
 };
 
+// Never automatically upload unverified legacy browser data to a new account.
+const OWNER_KEY = 'myhub_cache_owner_v2';
+function isolateCache(owner) {
+  if (localStorage.getItem(OWNER_KEY) === owner) return;
+  for (const key of Object.values(SECTION_TO_STORAGE)) localStorage.removeItem(key);
+  localStorage.setItem(OWNER_KEY, owner);
+}
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -130,12 +137,14 @@ export async function createAccountWithEmail(email, password) {
   localStorage.removeItem(DEMO_FLAG_KEY);
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   if (cred?.user) {
-    await pushLocalToCloud(cred.user.uid);
+    await pullCloudToLocal(cred.user.uid);
   }
   return cred.user;
 }
 
 export function launchDemoMode() {
+  if (auth.currentUser) throw new Error('Sign out before entering demo mode.');
+  isolateCache('demo');
   localStorage.setItem(DEMO_FLAG_KEY, '1');
 }
 
@@ -147,7 +156,8 @@ export async function signOutUser() {
   localStorage.removeItem(DEMO_FLAG_KEY);
   try {
     await signOut(auth);
-  } catch (_) {}
+  } catch (err) { throw err; }
+  isolateCache('signed-out');
 }
 
 export function onAuthUpdate(callback) {
@@ -155,12 +165,16 @@ export function onAuthUpdate(callback) {
     if (user) {
       await pullCloudToLocal(user.uid);
     }
+    if (!user && !isDemoMode()) isolateCache('signed-out');
     callback(user);
   });
 }
 
 // Writes directly to /users/{uid} to match: match /users/{userId}
 export async function saveSection(sectionName, data) {
+  if (!Object.hasOwn(SECTION_TO_STORAGE, sectionName)) throw new Error('Unknown section');
+  const owner = auth.currentUser?.uid || (isDemoMode() ? 'demo' : null);
+  if (!owner || localStorage.getItem(OWNER_KEY) !== owner) throw new Error('Account cache not ready');
   const storageKey = SECTION_TO_STORAGE[sectionName];
   if (storageKey) {
     try {
@@ -217,14 +231,13 @@ export async function syncState(partialObj) {
 }
 
 export async function pullCloudToLocal(uid) {
-  if (!uid) return;
+  if (!uid || auth.currentUser?.uid !== uid) return;
+  isolateCache(uid);
   try {
     const userDocRef = doc(db, 'users', uid);
     const snap = await getDoc(userDocRef);
-    if (!snap.exists()) {
-      await pushLocalToCloud(uid);
-      return;
-    }
+    if (auth.currentUser?.uid !== uid || localStorage.getItem(OWNER_KEY) !== uid) return;
+    if (!snap.exists()) return;
     const cloudData = snap.data() || {};
     for (const [section, storageKey] of Object.entries(SECTION_TO_STORAGE)) {
       if (cloudData[section] !== undefined) {
@@ -239,7 +252,7 @@ export async function pullCloudToLocal(uid) {
 }
 
 export async function pushLocalToCloud(uid) {
-  if (!uid) return;
+  if (!uid || auth.currentUser?.uid !== uid || localStorage.getItem(OWNER_KEY) !== uid) return;
   const payload = { updatedAt: serverTimestamp() };
   let hasData = false;
 
