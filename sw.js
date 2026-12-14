@@ -1,4 +1,4 @@
-const CACHE = 'myhub-v34';
+const CACHE = 'myhub-v35';
 const FILES = [
   './',
   './index.html',
