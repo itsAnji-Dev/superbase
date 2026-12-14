@@ -938,8 +938,9 @@ html.has-lg-refract .optical-scan-card {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: 12px;
+  justify-content: space-between;
+  padding-top: 24px;
+  padding-bottom: 14px;
   pointer-events: none;
   max-width: 1320px;
   width: 100%;
@@ -960,17 +961,17 @@ html.has-lg-refract .optical-scan-card {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
-/* Positioned over lower collar/chest so face and glowing eyes stay 100% unobstructed */
+/* Positioned cleanly in upper sky above the hat so face & armor stay 100% unobstructed */
 .editorial-display {
-  font-size: clamp(22px, 3.4vw, 44px);
+  font-size: clamp(24px, 3.8vw, 48px);
   font-weight: 200;
   letter-spacing: 0.44em;
   padding-left: 0.44em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.44);
   text-align: center;
-  margin: 0 0 12px;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+  margin: 0 auto;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
   user-select: none;
 }
 
@@ -980,6 +981,7 @@ html.has-lg-refract .optical-scan-card {
   justify-content: center;
   gap: 10px;
   pointer-events: auto;
+  margin-top: auto;
 }
 
 .mini-stat-pill {
