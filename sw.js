@@ -1,4 +1,4 @@
-const CACHE = 'myhub-v31';
+const CACHE = 'myhub-v32';
 const FILES = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const FILES = [
   './tasks.html',
   './money.html',
   './invest.html',
+  './assets.html',
   './collections.html',
   './portfolio.html',
   './manifest.json',
