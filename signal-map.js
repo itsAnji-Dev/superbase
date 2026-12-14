@@ -1,6 +1,72 @@
 /* ==========================================================================
-   3D ORBITAL PARTICLE SPHERE — Volumetric 3D Lattice + Dual Orbital Rings
+   PHOTOREALISTIC 3D EARTH & COSMOS — Three.js WebGL Background Stage
    ========================================================================== */
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const PLANET_TEX_BASE = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/textures/planets/';
+
+const MARKET_HUBS = [
+  { name: 'New York',  lat: 40.71, lon: -74.01 },
+  { name: 'London',    lat: 51.51, lon: -0.13  },
+  { name: 'Dubai',     lat: 25.20, lon: 55.27  },
+  { name: 'Mumbai',    lat: 19.08, lon: 72.88  },
+  { name: 'Bengaluru', lat: 12.97, lon: 77.59  },
+  { name: 'Singapore', lat: 1.35,  lon: 103.82 },
+  { name: 'Tokyo',     lat: 35.68, lon: 139.69 }
+];
+
+const MARKET_ARCS = [
+  [0, 1], // NYC -> London
+  [1, 2], // London -> Dubai
+  [2, 3], // Dubai -> Mumbai
+  [3, 4], // Mumbai -> Bengaluru
+  [4, 5], // Bengaluru -> Singapore
+  [5, 6], // Singapore -> Tokyo
+  [0, 3]  // NYC -> Mumbai
+];
+
+function latLonToVec3(lat, lon, radius) {
+  const phi = (90 - lat) * (Math.PI / 180);
+  const theta = (lon + 180) * (Math.PI / 180);
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+// Instant procedural fallback texture while high-res NASA textures stream in
+function createFallbackEarthTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#0c2340');
+  grad.addColorStop(0.5, '#123c69');
+  grad.addColorStop(1, '#0a1d36');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Soft radial sprite texture for stars & cosmic nebula clouds
+function createRadialGlowTexture(stops) {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [offset, color] of stops) g.addColorStop(offset, color);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 let booted = false;
 
@@ -9,316 +75,384 @@ export function initSignalMap() {
   if (!canvas || booted) return;
   booted = true;
 
-  const ctx = canvas.getContext('2d');
   const tooltip = document.getElementById('signal-tooltip');
   if (tooltip) tooltip.hidden = true;
 
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
+  // 1. WebGL Renderer
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
+  // 2. Scene & Perspective Camera
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#05070c');
+
+  const camera = new THREE.PerspectiveCamera(
+    42,
+    window.innerWidth / Math.max(1, window.innerHeight),
+    0.1,
+    100
+  );
+  camera.position.set(0, 0.08, 3.35);
+
+  // 3. Cinematic Space Lighting (Sunlit Africa/Europe/India + Soft Space Fill)
+  const ambientLight = new THREE.AmbientLight(0x2a3b5c, 0.42);
+  scene.add(ambientLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff6ea, 2.75);
+  sunLight.position.set(-3.4, 1.45, 2.6);
+  scene.add(sunLight);
+
+  const rimBackLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+  rimBackLight.position.set(2.8, -1.2, -2.5);
+  scene.add(rimBackLight);
+
+  // 4. Deep-Space Starfield (Multi-depth crisp stars)
+  const starCount = 2600;
+  const starPositions = new Float32Array(starCount * 3);
+  const starColors = new Float32Array(starCount * 3);
+  const starPalette = [
+    new THREE.Color('#ffffff'),
+    new THREE.Color('#dbeafe'),
+    new THREE.Color('#fef3c7'),
+    new THREE.Color('#c7d2fe')
+  ];
+
+  for (let i = 0; i < starCount; i++) {
+    const r = 16 + Math.random() * 34;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    starPositions[i * 3 + 1] = r * Math.cos(phi);
+    starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+    const col = starPalette[i % starPalette.length];
+    const brightness = 0.45 + Math.random() * 0.55;
+    starColors[i * 3] = col.r * brightness;
+    starColors[i * 3 + 1] = col.g * brightness;
+    starColors[i * 3 + 2] = col.b * brightness;
+  }
+
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+  const starTex = createRadialGlowTexture([
+    [0, 'rgba(255,255,255,1)'],
+    [0.35, 'rgba(224,242,254,0.65)'],
+    [1, 'rgba(255,255,255,0)']
+  ]);
+
+  const starMat = new THREE.PointsMaterial({
+    size: 0.14,
+    map: starTex,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const starField = new THREE.Points(starGeo, starMat);
+  scene.add(starField);
+
+  // 5. Subtle Cosmic Nebula Clouds behind the Earth
+  const nebulaGroup = new THREE.Group();
+  const nebulaTex = createRadialGlowTexture([
+    [0, 'rgba(96, 165, 250, 0.18)'],
+    [0.45, 'rgba(59, 130, 246, 0.07)'],
+    [1, 'rgba(5, 7, 12, 0)']
+  ]);
+  const nebulaCoords = [
+    [-3.8, 1.4, -7.5, 8.5],
+    [3.6, -1.1, -8.2, 9.2],
+    [-1.2, -2.2, -9.0, 7.8],
+    [2.1, 2.3, -8.6, 8.0]
+  ];
+  for (const [nx, ny, nz, scale] of nebulaCoords) {
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: nebulaTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    sprite.position.set(nx, ny, nz);
+    sprite.scale.set(scale, scale * 0.72, 1);
+    nebulaGroup.add(sprite);
+  }
+  scene.add(nebulaGroup);
+
+  // 6. Photorealistic 3D Earth Group (Axial Tilt 23.4°)
+  const earthTiltGroup = new THREE.Group();
+  earthTiltGroup.rotation.z = THREE.MathUtils.degToRad(14);
+  earthTiltGroup.rotation.x = THREE.MathUtils.degToRad(10);
+  scene.add(earthTiltGroup);
+
+  const earthSpinGroup = new THREE.Group();
+  // Orient initial view toward Africa, Middle East, and India
+  earthSpinGroup.rotation.y = THREE.MathUtils.degToRad(-112);
+  earthTiltGroup.add(earthSpinGroup);
+
+  const EARTH_RADIUS = 1.04;
+  const sphereGeo = new THREE.SphereGeometry(EARTH_RADIUS, 72, 72);
+
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: createFallbackEarthTexture(),
+    bumpScale: 0.018,
+    specular: new THREE.Color(0x2b4c7e),
+    shininess: 22
+  });
+
+  const earthMesh = new THREE.Mesh(sphereGeo, earthMat);
+  earthSpinGroup.add(earthMesh);
+
+  // Independent 3D Cloud Sphere
+  const cloudGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.015, 64, 64);
+  const cloudMat = new THREE.MeshPhongMaterial({
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false
+  });
+  const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+  earthSpinGroup.add(cloudMesh);
+
+  // Stream Real High-Res Planet Textures from jsDelivr CDN
+  const texLoader = new THREE.TextureLoader();
+  texLoader.setCrossOrigin('anonymous');
+
+  texLoader.load(`${PLANET_TEX_BASE}earth_atmos_2048.jpg`, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    earthMat.map = tex;
+    earthMat.needsUpdate = true;
+  });
+
+  texLoader.load(`${PLANET_TEX_BASE}earth_normal_2048.jpg`, (tex) => {
+    earthMat.normalMap = tex;
+    earthMat.normalScale = new THREE.Vector2(0.85, 0.85);
+    earthMat.needsUpdate = true;
+  });
+
+  texLoader.load(`${PLANET_TEX_BASE}earth_specular_2048.jpg`, (tex) => {
+    earthMat.specularMap = tex;
+    earthMat.needsUpdate = true;
+  });
+
+  texLoader.load(`${PLANET_TEX_BASE}earth_clouds_1024.png`, (tex) => {
+    cloudMat.map = tex;
+    cloudMat.needsUpdate = true;
+  });
+
+  // 7. Custom GLSL Fresnel Atmospheric Glow (Rayleigh Blue Limb Halo)
+  const atmoGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.11, 64, 64);
+  const atmoMat = new THREE.ShaderMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      sunDirection: { value: new THREE.Vector3(-3.4, 1.45, 2.6).normalize() }
+    },
+    vertexShader: `
+      varying vec3 vNormalWorld;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vNormalWorld = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - worldPos.xyz);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 sunDirection;
+      varying vec3 vNormalWorld;
+      varying vec3 vViewDir;
+      void main() {
+        float viewDot = dot(vNormalWorld, vViewDir);
+        float rim = pow(clamp(0.68 + viewDot, 0.0, 1.0), 3.4);
+        float sunSide = smoothstep(-0.35, 0.75, dot(-vNormalWorld, sunDirection));
+        float intensity = rim * (0.35 + 0.85 * sunSide);
+        vec3 col = mix(vec3(0.14, 0.45, 0.92), vec3(0.56, 0.86, 1.0), sunSide);
+        gl_FragColor = vec4(col * intensity, intensity * 0.9);
+      }
+    `
+  });
+  const atmosphereMesh = new THREE.Mesh(atmoGeo, atmoMat);
+  earthTiltGroup.add(atmosphereMesh);
+
+  // Subtle Inner Surface Rim Scatter
+  const innerRimGeo = new THREE.SphereGeometry(EARTH_RADIUS * 1.018, 64, 64);
+  const innerRimMat = new THREE.ShaderMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - worldPos.xyz);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 4.2);
+        gl_FragColor = vec4(vec3(0.38, 0.76, 1.0) * fresnel * 0.55, fresnel * 0.55);
+      }
+    `
+  });
+  earthTiltGroup.add(new THREE.Mesh(innerRimGeo, innerRimMat));
+
+  // 8. Subtle 3D Global Market Hub Pins & Parabolic Orbital Arcs on the Globe
+  const hubVectors = MARKET_HUBS.map((h) => latLonToVec3(h.lat, h.lon, EARTH_RADIUS * 1.016));
+  const pinGeo = new THREE.SphereGeometry(0.011, 12, 12);
+  const pinMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+
+  for (const vec of hubVectors) {
+    const pin = new THREE.Mesh(pinGeo, pinMat);
+    pin.position.copy(vec);
+    earthSpinGroup.add(pin);
+  }
+
+  const arcTrails = [];
+  for (let i = 0; i < MARKET_ARCS.length; i++) {
+    const [aIdx, bIdx] = MARKET_ARCS[i];
+    const start = hubVectors[aIdx];
+    const end = hubVectors[bIdx];
+    const dist = start.distanceTo(end);
+    const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(EARTH_RADIUS * (1.06 + dist * 0.14));
+
+    const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+    const points = curve.getPoints(48);
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.24
+    });
+    earthSpinGroup.add(new THREE.Line(lineGeo, lineMat));
+
+    const pulseMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.013, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    earthSpinGroup.add(pulseMesh);
+
+    arcTrails.push({
+      curve,
+      pulseMesh,
+      t: (i * 0.16) % 1,
+      speed: 0.16 + (i % 3) * 0.04
+    });
+  }
+
+  // 9. Interactive Cursor Parallax & Drag-to-Spin Inertia
   let targetMouseX = 0;
   let targetMouseY = 0;
   let smoothMouseX = 0;
   let smoothMouseY = 0;
-
-  // Build uniform 3D Fibonacci Sphere points
-  const POINT_COUNT = 1350;
-  const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-  const spherePoints = [];
-
-  for (let i = 0; i < POINT_COUNT; i++) {
-    const y = 1 - (i / (POINT_COUNT - 1)) * 2; // +1 (top) to -1 (bottom)
-    const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = GOLDEN_ANGLE * i;
-
-    const x = Math.cos(theta) * radiusAtY;
-    const z = Math.sin(theta) * radiusAtY;
-
-    // Highlight subtle equatorial & meridian bands for structured 3D depth
-    const isBand = Math.abs(y) < 0.045 || Math.abs(Math.sin(theta * 3)) > 0.985;
-
-    spherePoints.push({
-      bx: x,
-      by: y,
-      bz: z,
-      phase: i * 0.13,
-      isBand
-    });
-  }
-
-  // Two 3D tilted orbital rings wrapping around the sphere
-  const ORBITS = [
-    {
-      radiusMult: 1.34,
-      tiltX: 0.44,
-      tiltZ: -0.32,
-      speed: 0.55,
-      color: '167, 139, 250', // Soft Violet
-      pulseOffset: 0.0
-    },
-    {
-      radiusMult: 1.52,
-      tiltX: -0.36,
-      tiltZ: 0.42,
-      speed: -0.40,
-      color: '148, 163, 184', // Cool Silver
-      pulseOffset: 2.4
-    }
-  ];
-
-  function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  resize();
-  window.addEventListener('resize', resize);
+  let isDragging = false;
+  let lastDragX = 0;
+  let lastDragY = 0;
+  let spinVelocityY = 0.055;
+  let userTiltX = 0;
 
   window.addEventListener(
     'pointermove',
     (e) => {
-      targetMouseX = (e.clientX / Math.max(1, width) - 0.5) * 2;
-      targetMouseY = (e.clientY / Math.max(1, height) - 0.5) * 2;
+      if (isDragging) {
+        const dx = e.clientX - lastDragX;
+        const dy = e.clientY - lastDragY;
+        lastDragX = e.clientX;
+        lastDragY = e.clientY;
+        earthSpinGroup.rotation.y += dx * 0.0055;
+        spinVelocityY = dx * 0.25;
+        userTiltX = Math.max(-0.45, Math.min(0.45, userTiltX + dy * 0.004));
+        return;
+      }
+      targetMouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      targetMouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
     },
     { passive: true }
   );
 
-  // 3D rotation + perspective projection (+X right, +Y up, +Z toward viewer)
-  function project3D(x, y, z, yaw, pitch, fov, camDist, centerY) {
-    // Rotate around Y (yaw)
-    const cosY = Math.cos(yaw);
-    const sinY = Math.sin(yaw);
-    const x1 = x * cosY + z * sinY;
-    const z1 = -x * sinY + z * cosY;
+  window.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a, input, .invest-modal-card, .hud-capsule')) return;
+    isDragging = true;
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+  });
 
-    // Rotate around X (pitch)
-    const cosP = Math.cos(pitch);
-    const sinP = Math.sin(pitch);
-    const y2 = y * cosP - z1 * sinP;
-    const z2 = y * sinP + z1 * cosP;
+  window.addEventListener('pointerup', () => {
+    isDragging = false;
+  });
 
-    const depth = Math.max(180, camDist - z2);
-    const scale = fov / depth;
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
 
-    return {
-      x: width * 0.5 + x1 * scale,
-      y: centerY - y2 * scale,
-      z: z2,
-      scale
-    };
-  }
+  // 10. 60fps Animation Loop
+  let lastTime = performance.now();
 
-  // Compute a 3D point on a tilted orbital ring
-  function getOrbitPoint3D(angle, radius, tiltX, tiltZ) {
-    // Start in XZ horizontal plane
-    let x = Math.cos(angle) * radius;
-    let y = 0;
-    let z = Math.sin(angle) * radius;
-
-    // Tilt around X
-    const cosX = Math.cos(tiltX);
-    const sinX = Math.sin(tiltX);
-    const y1 = y * cosX - z * sinX;
-    const z1 = y * sinX + z * cosX;
-
-    // Tilt around Z
-    const cosZ = Math.cos(tiltZ);
-    const sinZ = Math.sin(tiltZ);
-    const x2 = x * cosZ - y1 * sinZ;
-    const y2 = x * sinZ + y1 * cosZ;
-
-    return { x: x2, y: y2, z: z1 };
-  }
-
-  // Render either the back half (z < 0) or front half (z >= 0) of the 3D orbital rings
-  function drawOrbits(timeSec, sphereRadius, yaw, pitch, fov, camDist, centerY, frontPass) {
-    const SEGMENTS = 120;
-
-    for (let o = 0; o < ORBITS.length; o++) {
-      const orbit = ORBITS[o];
-      const r = sphereRadius * orbit.radiusMult;
-
-      ctx.lineWidth = frontPass ? 1.15 : 0.8;
-      ctx.beginPath();
-      let penDown = false;
-
-      for (let s = 0; s <= SEGMENTS; s++) {
-        const angle = (s / SEGMENTS) * Math.PI * 2;
-        const p3 = getOrbitPoint3D(angle, r, orbit.tiltX, orbit.tiltZ);
-        const proj = project3D(p3.x, p3.y, p3.z, yaw, pitch, fov, camDist, centerY);
-
-        const isFront = proj.z >= 0;
-        if (isFront === frontPass) {
-          if (!penDown) {
-            ctx.moveTo(proj.x, proj.y);
-            penDown = true;
-          } else {
-            ctx.lineTo(proj.x, proj.y);
-          }
-        } else {
-          penDown = false;
-        }
-      }
-
-      ctx.strokeStyle = frontPass
-        ? `rgba(${orbit.color}, 0.22)`
-        : `rgba(${orbit.color}, 0.06)`;
-      ctx.stroke();
-
-      // Traveling luminous satellite node along the orbit
-      const pulseAngle = timeSec * orbit.speed + orbit.pulseOffset;
-      const p3 = getOrbitPoint3D(pulseAngle, r, orbit.tiltX, orbit.tiltZ);
-      const proj = project3D(p3.x, p3.y, p3.z, yaw, pitch, fov, camDist, centerY);
-
-      if ((proj.z >= 0) === frontPass) {
-        const glowRadius = (frontPass ? 9 : 5) * proj.scale;
-        const grad = ctx.createRadialGradient(proj.x, proj.y, 0.5, proj.x, proj.y, glowRadius);
-        grad.addColorStop(0, frontPass ? 'rgba(248, 250, 252, 0.95)' : 'rgba(167, 139, 250, 0.35)');
-        grad.addColorStop(0.45, `rgba(${orbit.color}, ${frontPass ? 0.42 : 0.12})`);
-        grad.addColorStop(1, `rgba(${orbit.color}, 0)`);
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, glowRadius, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  function animate(now) {
+    if (!document.body.contains(canvas)) {
+      renderer.dispose();
+      return;
     }
-  }
+    requestAnimationFrame(animate);
 
-  // Subtle receding 3D perspective floor grid to ground the floating sphere in 3D space
-  function drawPerspectiveFloor(yaw, pitch, fov, camDist, centerY, sphereRadius) {
-    const floorY = -sphereRadius * 1.48;
-    const gridExtent = sphereRadius * 3.4;
-    const step = sphereRadius * 0.42;
-
-    ctx.lineWidth = 1;
-
-    for (let gx = -gridExtent; gx <= gridExtent; gx += step) {
-      const pStart = project3D(gx, floorY, -gridExtent, yaw, pitch, fov, camDist, centerY);
-      const pEnd = project3D(gx, floorY, gridExtent, yaw, pitch, fov, camDist, centerY);
-
-      const distFade = Math.max(0, 1 - Math.abs(gx) / (gridExtent * 1.05));
-      ctx.strokeStyle = `rgba(167, 139, 250, ${0.045 * distFade})`;
-      ctx.beginPath();
-      ctx.moveTo(pStart.x, pStart.y);
-      ctx.lineTo(pEnd.x, pEnd.y);
-      ctx.stroke();
-    }
-
-    for (let gz = -gridExtent; gz <= gridExtent; gz += step) {
-      const pStart = project3D(-gridExtent, floorY, gz, yaw, pitch, fov, camDist, centerY);
-      const pEnd = project3D(gridExtent, floorY, gz, yaw, pitch, fov, camDist, centerY);
-
-      const depthFade = Math.max(0, (gz + gridExtent) / (gridExtent * 2));
-      ctx.strokeStyle = `rgba(167, 139, 250, ${0.05 * depthFade})`;
-      ctx.beginPath();
-      ctx.moveTo(pStart.x, pStart.y);
-      ctx.lineTo(pEnd.x, pEnd.y);
-      ctx.stroke();
-    }
-  }
-
-  function frame(now) {
-    if (!document.body.contains(canvas)) return;
-    requestAnimationFrame(frame);
-
-    const timeSec = now * 0.001;
+    const dt = Math.min(0.05, (now - lastTime) * 0.001);
+    lastTime = now;
 
     smoothMouseX += (targetMouseX - smoothMouseX) * 0.045;
     smoothMouseY += (targetMouseY - smoothMouseY) * 0.045;
 
-    // Responsive 3D sphere sizing
-    const minDim = Math.min(width, height);
-    const sphereRadius = Math.max(155, Math.min(310, minDim * 0.34));
-    const camDist = 860;
-    const fov = 860;
-    const centerY = height * 0.49;
-
-    // Continuous smooth rotation + gentle cursor parallax tilt
-    const spinYaw = timeSec * 0.14 + smoothMouseX * 0.38;
-    const tiltPitch = 0.16 + smoothMouseY * 0.24;
-
-    // 1. Deep Obsidian Base Fill
-    ctx.fillStyle = '#08080a';
-    ctx.fillRect(0, 0, width, height);
-
-    // 2. Soft Volumetric Core Halo behind the Sphere
-    const coreGlow = ctx.createRadialGradient(
-      width * 0.5,
-      centerY,
-      sphereRadius * 0.1,
-      width * 0.5,
-      centerY,
-      sphereRadius * 1.85
-    );
-    coreGlow.addColorStop(0, 'rgba(139, 92, 246, 0.085)');
-    coreGlow.addColorStop(0.5, 'rgba(56, 189, 248, 0.022)');
-    coreGlow.addColorStop(1, 'rgba(8, 8, 10, 0)');
-    ctx.fillStyle = coreGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    // 3. Subtle 3D Perspective Floor Grid
-    drawPerspectiveFloor(smoothMouseX * 0.22, tiltPitch, fov, camDist, centerY, sphereRadius);
-
-    // 4. Back Halves of 3D Orbital Rings (behind the sphere)
-    drawOrbits(timeSec, sphereRadius, smoothMouseX * 0.28, tiltPitch, fov, camDist, centerY, false);
-
-    // 5. Project & Z-Sort 3D Sphere Particles
-    const projected = new Array(POINT_COUNT);
-
-    for (let i = 0; i < POINT_COUNT; i++) {
-      const pt = spherePoints[i];
-      // Subtle organic 3D surface breathing wave
-      const wave = 1 + 0.028 * Math.sin(timeSec * 1.6 + pt.by * 5.0 + pt.phase * 0.25);
-      const r = sphereRadius * wave;
-
-      const p = project3D(
-        pt.bx * r,
-        pt.by * r,
-        pt.bz * r,
-        spinYaw,
-        tiltPitch,
-        fov,
-        camDist,
-        centerY
-      );
-      p.isBand = pt.isBand;
-      projected[i] = p;
+    // Smooth auto-rotation + drag inertia damping back to steady orbit speed
+    if (!isDragging) {
+      earthSpinGroup.rotation.y += spinVelocityY * dt;
+      spinVelocityY += (0.055 - spinVelocityY) * 0.03;
     }
 
-    // Painter's algorithm: draw farthest particles first, nearest last
-    projected.sort((a, b) => a.z - b.z);
+    // Independent cloud drift
+    cloudMesh.rotation.y += 0.018 * dt;
 
-    for (let i = 0; i < POINT_COUNT; i++) {
-      const p = projected[i];
-      // Normalize z from [-sphereRadius, +sphereRadius] to [0, 1]
-      const depthNorm = Math.max(0, Math.min(1, (p.z + sphereRadius) / (sphereRadius * 2)));
+    // Subtle 3D axial & camera parallax response
+    earthTiltGroup.rotation.x = THREE.MathUtils.degToRad(10) + userTiltX + smoothMouseY * 0.14;
+    earthTiltGroup.rotation.y = smoothMouseX * 0.22;
 
-      // Back hemisphere fades softly so center foreground numbers stay ultra-legible
-      const alpha = 0.05 + Math.pow(depthNorm, 1.75) * (p.isBand ? 0.46 : 0.32);
-      const dotRadius = (0.75 + depthNorm * (p.isBand ? 1.55 : 1.15)) * p.scale;
+    // Gentle deep-space starfield & nebula parallax drift
+    starField.rotation.y = now * 0.000012 + smoothMouseX * 0.05;
+    starField.rotation.x = smoothMouseY * 0.04;
+    nebulaGroup.position.x = -smoothMouseX * 0.35;
+    nebulaGroup.position.y = smoothMouseY * 0.25;
 
-      if (p.isBand && depthNorm > 0.55) {
-        ctx.fillStyle = `rgba(196, 181, 253, ${alpha})`;
-      } else {
-        ctx.fillStyle = `rgba(203, 213, 225, ${alpha})`;
-      }
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
-      ctx.fill();
+    // Update market signal pulses along 3D globe arcs
+    for (const arc of arcTrails) {
+      arc.t += arc.speed * dt;
+      if (arc.t > 1) arc.t -= 1;
+      const pos = arc.curve.getPointAt(arc.t);
+      arc.pulseMesh.position.copy(pos);
     }
 
-    // 6. Front Halves of 3D Orbital Rings (wrapping in front of the sphere)
-    drawOrbits(timeSec, sphereRadius, smoothMouseX * 0.28, tiltPitch, fov, camDist, centerY, true);
+    renderer.render(scene, camera);
   }
 
-  requestAnimationFrame(frame);
+  requestAnimationFrame(animate);
 }
 
 export default initSignalMap;
