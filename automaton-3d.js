@@ -2,10 +2,15 @@
    AUTOMATON 3D STAGE — Layered Terrane Canyon Backdrop + Sculpted Head
    ========================================================================== */
 
-const MODES = [
-  {
+export const ENV_CONFIG = {
+  terrane: {
     id: 'terrane',
+    key: 'terrane',
     label: 'Terrane • Dusk',
+    name: 'Terrane • Dusk',
+    title: 'Terrane • Dusk',
+    icon: '🌄',
+    stageClass: 'mode-dusk',
     sky: ['#0c0d14', '#261b22', '#6e3d2c', '#c97a47', '#eeb476'],
     haze: 'rgba(238, 180, 118, 0.24)',
     ridgeColors: ['#3d2724', '#332120', '#291b1c', '#201518', '#171014'],
@@ -17,9 +22,14 @@ const MODES = [
     rain: false,
     dust: true
   },
-  {
+  rain: {
     id: 'rain',
+    key: 'rain',
     label: 'Afternoon • Rain',
+    name: 'Afternoon • Rain',
+    title: 'Afternoon • Rain',
+    icon: '☁️',
+    stageClass: '',
     sky: ['#090b10', '#121620', '#1c2230', '#293244', '#384459'],
     haze: 'rgba(148, 163, 184, 0.14)',
     ridgeColors: ['#1e2533', '#191f2b', '#141923', '#10141c', '#0b0e14'],
@@ -31,9 +41,14 @@ const MODES = [
     rain: true,
     dust: false
   },
-  {
-    id: 'obsidian',
-    label: 'Obsidian • Rift',
+  noir: {
+    id: 'noir',
+    key: 'noir',
+    label: 'Obsidian • Noir',
+    name: 'Obsidian • Noir',
+    title: 'Obsidian • Noir',
+    icon: '🌑',
+    stageClass: 'mode-noir',
     sky: ['#050508', '#0d0b16', '#1e1533', '#3b2363', '#6d3fa8'],
     haze: 'rgba(167, 139, 250, 0.2)',
     ridgeColors: ['#1c142e', '#161024', '#110c1c', '#0c0914', '#08060d'],
@@ -44,8 +59,29 @@ const MODES = [
     grassTip: '#7c65b8',
     rain: false,
     dust: true
+  },
+  dusk: {
+    id: 'dusk',
+    key: 'dusk',
+    label: 'Golden • Dusk',
+    name: 'Golden • Dusk',
+    title: 'Golden • Dusk',
+    icon: '🌅',
+    stageClass: 'mode-dusk',
+    sky: ['#120d14', '#2e1c24', '#7c3f2c', '#d4824a', '#f2bd7e'],
+    haze: 'rgba(242, 189, 126, 0.26)',
+    ridgeColors: ['#422925', '#362220', '#2b1b1c', '#211518', '#171014'],
+    rimColor: 'rgba(253, 210, 150, 0.45)',
+    riverTop: 'rgba(250, 204, 148, 0.56)',
+    riverBot: 'rgba(145, 90, 68, 0.38)',
+    grassColor: '#787148',
+    grassTip: '#c4b278',
+    rain: false,
+    dust: true
   }
-];
+};
+
+const MODE_LIST = [ENV_CONFIG.terrane, ENV_CONFIG.rain, ENV_CONFIG.noir, ENV_CONFIG.dusk];
 
 let initialized = false;
 let currentModeIdx = 0;
@@ -61,20 +97,30 @@ function seededNoise(x, seed) {
 
 export function setAutomatonMode(modeIdOrIndex) {
   if (typeof modeIdOrIndex === 'number') {
-    currentModeIdx = ((modeIdOrIndex % MODES.length) + MODES.length) % MODES.length;
-  } else {
-    const idx = MODES.findIndex(m => m.id === modeIdOrIndex);
+    currentModeIdx = ((modeIdOrIndex % MODE_LIST.length) + MODE_LIST.length) % MODE_LIST.length;
+  } else if (typeof modeIdOrIndex === 'string') {
+    const idx = MODE_LIST.findIndex(m => m.id === modeIdOrIndex);
     if (idx !== -1) currentModeIdx = idx;
   }
-  const mode = MODES[currentModeIdx];
+  const mode = MODE_LIST[currentModeIdx];
+
+  const stage = document.querySelector('.automaton-stage');
+  if (stage) {
+    stage.classList.remove('mode-noir', 'mode-dusk');
+    if (mode.stageClass) stage.classList.add(mode.stageClass);
+  }
+
   const envBtn = document.getElementById('env-btn') || document.querySelector('.env-pill, [data-env-toggle]');
   if (envBtn) {
     const labelSpan = envBtn.querySelector('span') || envBtn;
-    labelSpan.textContent = `${mode.label} ⌄`;
+    labelSpan.textContent = `${mode.icon} ${mode.label} ⌄`;
   }
+
   window.dispatchEvent(new CustomEvent('hub:mode-changed', { detail: mode }));
   return mode;
 }
+
+export const setAutomatonEnv = setAutomatonMode;
 
 export function cycleAutomatonMode() {
   return setAutomatonMode(currentModeIdx + 1);
@@ -96,7 +142,6 @@ export function initAutomatonStage() {
   let dragStartX = 0;
   let dragStartAz = 10;
 
-  // Particles (atmospheric dust motes & rain)
   const particles = Array.from({ length: 95 }, () => ({
     x: Math.random(),
     y: Math.random(),
@@ -105,7 +150,6 @@ export function initAutomatonStage() {
     size: 0.8 + Math.random() * 1.8
   }));
 
-  // Foreground procedural grass tufts & stones along left/right canyon banks
   const grassTufts = Array.from({ length: 78 }, (_, i) => {
     const side = i % 2 === 0 ? -1 : 1;
     const spread = 0.14 + Math.random() * 0.38;
@@ -129,7 +173,6 @@ export function initAutomatonStage() {
     };
   });
 
-  // Build Optical Scan ticks if present
   const ticksEl = document.getElementById('azimuth-ticks') || document.querySelector('.azimuth-ticks');
   if (ticksEl && !ticksEl.children.length) {
     for (let i = 0; i < 19; i++) {
@@ -150,7 +193,6 @@ export function initAutomatonStage() {
   resize();
   window.addEventListener('resize', resize);
 
-  // Interactive mouse & reticle controls
   window.addEventListener('pointermove', (e) => {
     if (isDragging) {
       const dx = e.clientX - dragStartX;
@@ -174,11 +216,13 @@ export function initAutomatonStage() {
   window.addEventListener('pointerup', () => { isDragging = false; });
 
   const envBtn = document.getElementById('env-btn') || document.querySelector('.env-pill, [data-env-toggle]');
-  if (envBtn) {
+  if (envBtn && !envBtn.dataset.boundTerrane) {
+    envBtn.dataset.boundTerrane = '1';
     envBtn.addEventListener('click', (e) => {
       e.preventDefault();
+      e.stopImmediatePropagation();
       cycleAutomatonMode();
-    });
+    }, true);
   }
   setAutomatonMode(0);
 
@@ -201,7 +245,6 @@ export function initAutomatonStage() {
   function drawTerraneBackdrop(now, px, py, mode) {
     const horizonY = height * 0.62 + py * 0.35;
 
-    // 1. Atmospheric Sky Gradient
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + height * 0.14);
     skyGrad.addColorStop(0.0, mode.sky[0]);
     skyGrad.addColorStop(0.32, mode.sky[1]);
@@ -211,7 +254,6 @@ export function initAutomatonStage() {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Horizon Sun / Atmospheric Bloom
     const sunX = width * 0.5 - px * 0.45;
     const sunGlow = ctx.createRadialGradient(sunX, horizonY, 10, sunX, horizonY, width * 0.58);
     sunGlow.addColorStop(0, mode.haze);
@@ -220,10 +262,9 @@ export function initAutomatonStage() {
     ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, width, height);
 
-    // 3. Layered 3D Geological Mountain & Canyon Ridges (Back to Front)
     const layerCount = mode.ridgeColors.length;
     for (let l = 0; l < layerCount; l++) {
-      const depth = (l + 1) / layerCount; // 0.2 -> 1.0
+      const depth = (l + 1) / layerCount;
       const baseY = horizonY - 18 + Math.pow(depth, 1.35) * (height * 0.26) + py * (0.25 + depth * 0.55);
       const parallaxX = -px * (0.35 + depth * 1.15);
       const amp = 26 + depth * 44;
@@ -235,8 +276,7 @@ export function initAutomatonStage() {
       const step = 18;
       const ridgePts = [];
       for (let x = -40; x <= width + 40; x += step) {
-        const nx = (x - width * 0.5) / (width * 0.5); // -1 to 1
-        // Carve a central valley/canyon channel so the landscape frames the character
+        const nx = (x - width * 0.5) / (width * 0.5);
         const valley = 1 - Math.exp(-(nx * nx) / 0.14) * (0.58 * canyonDip);
         const n = seededNoise(x + parallaxX, l * 4.7 + 1.3);
         const y = baseY - (Math.abs(n) * amp + 14 * depth) * valley;
@@ -247,11 +287,9 @@ export function initAutomatonStage() {
       ctx.lineTo(width + 40, height + 20);
       ctx.closePath();
 
-      // Fill ridge body
       ctx.fillStyle = mode.ridgeColors[l];
       ctx.fill();
 
-      // Warm sunlit rim highlight along top ridge crest
       ctx.strokeStyle = mode.rimColor;
       ctx.lineWidth = 1 + depth * 0.7;
       ctx.beginPath();
@@ -261,7 +299,6 @@ export function initAutomatonStage() {
       }
       ctx.stroke();
 
-      // Subtle atmospheric mist band between distant layers
       if (l < layerCount - 1) {
         const mistGrad = ctx.createLinearGradient(0, baseY - 24, 0, baseY + 34);
         mistGrad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -272,7 +309,6 @@ export function initAutomatonStage() {
       }
     }
 
-    // 4. Foreground Canyon Floor & Winding Reflective River Path
     const floorTop = horizonY + height * 0.13 + py * 0.85;
     const floorGrad = ctx.createLinearGradient(0, floorTop, 0, height);
     floorGrad.addColorStop(0, mode.ridgeColors[3]);
@@ -280,7 +316,6 @@ export function initAutomatonStage() {
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, floorTop, width, height - floorTop);
 
-    // Winding S-bend River receding toward horizon
     const riverStartX = width * 0.5 - px * 0.55;
     const riverEndX = width * 0.48 - px * 1.45;
     const riverGrad = ctx.createLinearGradient(0, floorTop, 0, height);
@@ -304,7 +339,6 @@ export function initAutomatonStage() {
     ctx.closePath();
     ctx.fill();
 
-    // 5. Foreground Stones & Wind-Swaying Grass Tufts (Terrane Detail)
     ctx.fillStyle = 'rgba(15, 14, 18, 0.72)';
     for (let i = 0; i < stones.length; i++) {
       const s = stones[i];
@@ -352,7 +386,6 @@ export function initAutomatonStage() {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Subtle warm bounce ambient glow behind the automaton silhouette
     const backHalo = ctx.createRadialGradient(0, 10, rBase * 0.2, 0, 10, rBase * 1.65);
     backHalo.addColorStop(0, mode.haze);
     backHalo.addColorStop(1, 'rgba(0,0,0,0)');
@@ -361,7 +394,6 @@ export function initAutomatonStage() {
     ctx.arc(0, 10, rBase * 1.65, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lower Pedestal Concentric Rings
     for (let i = 0; i < 5; i++) {
       const ry = rBase * (0.98 + i * 0.13);
       const rx = rBase * (1.15 + i * 0.22);
@@ -372,7 +404,6 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // Main Sculpted Obsidian Core Head
     const headGrad = ctx.createRadialGradient(-rBase * 0.22, -rBase * 0.2, 10, 0, 0, rBase * 0.92);
     headGrad.addColorStop(0, '#2c313d');
     headGrad.addColorStop(0.55, '#12151c');
@@ -382,12 +413,10 @@ export function initAutomatonStage() {
     ctx.ellipse(0, rBase * 0.14, rBase * 0.66, rBase * 0.78, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rim highlight on core head
     ctx.strokeStyle = mode.rimColor;
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Glowing Crimson Optical Visor Slit (tracks azimuth)
     const visorShift = (currentAzimuth / 45) * (rBase * 0.18);
     const visorGlow = ctx.createRadialGradient(visorShift, rBase * 0.12, 2, visorShift, rBase * 0.12, rBase * 0.42);
     visorGlow.addColorStop(0, 'rgba(255, 68, 58, 0.75)');
@@ -403,10 +432,9 @@ export function initAutomatonStage() {
     ctx.roundRect(visorShift - rBase * 0.22, rBase * 0.09, rBase * 0.44, 4.5, 3);
     ctx.fill();
 
-    // Signature Wide Layered Conical Crown / Hat Discs (Ash Veil)
     const crownLayers = 9;
     for (let i = crownLayers; i >= 0; i--) {
-      const t = i / crownLayers; // 1 (bottom wide brim) -> 0 (top peak)
+      const t = i / crownLayers;
       const discY = -rBase * 0.14 - (1 - t) * (rBase * 0.44);
       const discRx = rBase * (0.22 + t * 1.42);
       const discRy = discRx * (0.11 + (1 - t) * 0.04);
@@ -470,7 +498,7 @@ export function initAutomatonStage() {
     currentPitch += (targetPitch - currentPitch) * 0.08;
     updateHUD();
 
-    const mode = MODES[currentModeIdx];
+    const mode = MODE_LIST[currentModeIdx];
     const px = currentAzimuth * 2.1;
     const py = currentPitch * 1.4;
 
