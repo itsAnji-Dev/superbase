@@ -1,380 +1,494 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
+/* ==========================================================================
+   AUTOMATON 3D STAGE — Layered Terrane Canyon Backdrop + Sculpted Head
+   ========================================================================== */
 
-/* --- 1. NEON REVEAL OPENING CURTAIN --- */
-let neonTimers = [];
-
-export function hideNeonReveal(immediate = false) {
-  neonTimers.forEach(clearTimeout);
-  neonTimers = [];
-  const overlay = document.getElementById('neon-reveal');
-  if (!overlay) return;
-  if (immediate) {
-    overlay.hidden = true;
-    overlay.classList.remove('is-active', 'is-fading');
-    return;
+const MODES = [
+  {
+    id: 'terrane',
+    label: 'Terrane • Dusk',
+    sky: ['#0c0d14', '#261b22', '#6e3d2c', '#c97a47', '#eeb476'],
+    haze: 'rgba(238, 180, 118, 0.24)',
+    ridgeColors: ['#3d2724', '#332120', '#291b1c', '#201518', '#171014'],
+    rimColor: 'rgba(248, 196, 134, 0.42)',
+    riverTop: 'rgba(245, 194, 138, 0.55)',
+    riverBot: 'rgba(138, 86, 66, 0.38)',
+    grassColor: '#6f6b46',
+    grassTip: '#b8a872',
+    rain: false,
+    dust: true
+  },
+  {
+    id: 'rain',
+    label: 'Afternoon • Rain',
+    sky: ['#090b10', '#121620', '#1c2230', '#293244', '#384459'],
+    haze: 'rgba(148, 163, 184, 0.14)',
+    ridgeColors: ['#1e2533', '#191f2b', '#141923', '#10141c', '#0b0e14'],
+    rimColor: 'rgba(186, 230, 253, 0.24)',
+    riverTop: 'rgba(148, 163, 184, 0.32)',
+    riverBot: 'rgba(30, 41, 59, 0.45)',
+    grassColor: '#334155',
+    grassTip: '#64748b',
+    rain: true,
+    dust: false
+  },
+  {
+    id: 'obsidian',
+    label: 'Obsidian • Rift',
+    sky: ['#050508', '#0d0b16', '#1e1533', '#3b2363', '#6d3fa8'],
+    haze: 'rgba(167, 139, 250, 0.2)',
+    ridgeColors: ['#1c142e', '#161024', '#110c1c', '#0c0914', '#08060d'],
+    rimColor: 'rgba(196, 181, 253, 0.34)',
+    riverTop: 'rgba(196, 181, 253, 0.42)',
+    riverBot: 'rgba(49, 27, 84, 0.42)',
+    grassColor: '#2e2447',
+    grassTip: '#7c65b8',
+    rain: false,
+    dust: true
   }
-  overlay.classList.add('is-fading');
-  neonTimers.push(setTimeout(() => {
-    overlay.hidden = true;
-    overlay.classList.remove('is-active', 'is-fading');
-  }, 820));
+];
+
+let initialized = false;
+let currentModeIdx = 0;
+
+function seededNoise(x, seed) {
+  return (
+    Math.sin(x * 0.0055 + seed) * 0.52 +
+    Math.sin(x * 0.013 + seed * 2.1) * 0.28 +
+    Math.cos(x * 0.029 + seed * 0.7) * 0.14 +
+    Math.sin(x * 0.065 + seed * 3.4) * 0.06
+  );
 }
 
-export function playNeonReveal(titleText) {
-  neonTimers.forEach(clearTimeout);
-  neonTimers = [];
-  const overlay = document.getElementById('neon-reveal');
-  const wordmark = document.getElementById('neon-wordmark');
-  if (!overlay) return;
-
-  if (wordmark) wordmark.textContent = (titleText || 'MY HUB').toUpperCase();
-  overlay.classList.remove('is-active', 'is-fading');
-  overlay.hidden = false;
-  void overlay.offsetWidth;
-  overlay.classList.add('is-active');
-
-  overlay.onclick = () => hideNeonReveal(false);
-  neonTimers.push(setTimeout(() => hideNeonReveal(false), 1850));
-}
-
-/* --- 2. LANDING 3D PORTAL --- */
-let landingRaf = null;
-
-export function stopLandingPortal() {
-  if (landingRaf) {
-    cancelAnimationFrame(landingRaf);
-    landingRaf = null;
+export function setAutomatonMode(modeIdOrIndex) {
+  if (typeof modeIdOrIndex === 'number') {
+    currentModeIdx = ((modeIdOrIndex % MODES.length) + MODES.length) % MODES.length;
+  } else {
+    const idx = MODES.findIndex(m => m.id === modeIdOrIndex);
+    if (idx !== -1) currentModeIdx = idx;
   }
-}
-
-export function initLandingPortal(canvasId = 'bg3d') {
-  stopLandingPortal();
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-
-  try {
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.z = 6.2;
-
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-    const hubGroup = new THREE.Group();
-    hubGroup.position.x = window.innerWidth > 860 ? -1.35 : 0;
-    scene.add(hubGroup);
-
-    const coreMesh = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.15, 1),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.22, metalness: 0.9, flatShading: true })
-    );
-    hubGroup.add(coreMesh);
-
-    const wireMesh = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.52, 1),
-      new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.28 })
-    );
-    hubGroup.add(wireMesh);
-
-    const ring1 = new THREE.Mesh(
-      new THREE.TorusGeometry(2.15, 0.014, 16, 100),
-      new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7 })
-    );
-    ring1.rotation.set(Math.PI / 3, 0.2, 0);
-    hubGroup.add(ring1);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const light1 = new THREE.PointLight(0x38bdf8, 20, 20);
-    light1.position.set(4, 4, 5);
-    scene.add(light1);
-
-    let mouseX = 0, mouseY = 0;
-    window.addEventListener('pointermove', (e) => {
-      mouseX = (e.clientX / window.innerWidth - 0.5) * 0.9;
-      mouseY = (e.clientY / window.innerHeight - 0.5) * 0.9;
-    }, { passive: true });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      hubGroup.position.x = window.innerWidth > 860 ? -1.35 : 0;
-    });
-
-    const clock = new THREE.Clock();
-    function animate() {
-      landingRaf = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      coreMesh.rotation.y = t * 0.25;
-      wireMesh.rotation.y = -t * 0.16;
-      ring1.rotation.z = t * 0.35;
-      hubGroup.position.y = Math.sin(t * 1.4) * 0.12;
-      hubGroup.rotation.y += (mouseX - hubGroup.rotation.y) * 0.05;
-      hubGroup.rotation.x += (mouseY - hubGroup.rotation.x) * 0.05;
-      renderer.render(scene, camera);
-    }
-    animate();
-  } catch (err) {
-    console.warn('Landing 3D skipped:', err);
+  const mode = MODES[currentModeIdx];
+  const envBtn = document.getElementById('env-btn') || document.querySelector('.env-pill, [data-env-toggle]');
+  if (envBtn) {
+    const labelSpan = envBtn.querySelector('span') || envBtn;
+    labelSpan.textContent = `${mode.label} ⌄`;
   }
+  window.dispatchEvent(new CustomEvent('hub:mode-changed', { detail: mode }));
+  return mode;
 }
 
-/* --- 3. DASHBOARD 3D AUTOMATON STAGE --- */
-export const ENV_CONFIG = {
-  rain: { label: 'Afternoon • Rain', visor: 0xff3b30, rim1: 0xdbeafe, rim2: 0x64748b, rain: true },
-  noir: { label: 'Midnight • Clear', visor: 0x38bdf8, rim1: 0x38bdf8, rim2: 0x1e293b, rain: false },
-  dusk: { label: 'Solar • Dusk',     visor: 0xf2a900, rim1: 0xfde68a, rim2: 0x78350f, rain: true }
-};
-
-let stageRaf = null;
-let currentEnv = 'rain';
-
-export function cycleEnvironment() {
-  const order = ['rain', 'noir', 'dusk'];
-  currentEnv = order[(order.indexOf(currentEnv) + 1) % order.length];
-  return currentEnv;
+export function cycleAutomatonMode() {
+  return setAutomatonMode(currentModeIdx + 1);
 }
 
-export function getEnvironment() {
-  return currentEnv;
-}
-
-export function stopAutomatonStage() {
-  if (stageRaf) {
-    cancelAnimationFrame(stageRaf);
-    stageRaf = null;
-  }
-}
-
-export function startAutomatonStage() {
-  stopAutomatonStage();
+export function initAutomatonStage() {
+  if (initialized) return;
   const canvas = document.getElementById('automaton-canvas');
-  const scanCanvas = document.getElementById('scan-canvas');
-  const reticle = document.getElementById('scan-reticle');
   if (!canvas) return;
+  initialized = true;
 
-  let manualScanYaw = 0;
-  let isDraggingScan = false;
-  let lastScanDragX = 0;
+  const ctx = canvas.getContext('2d');
+  let width = 0, height = 0, dpr = 1;
+  let targetAzimuth = 10;
+  let currentAzimuth = 10;
+  let targetPitch = 0;
+  let currentPitch = 0;
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartAz = 10;
 
-  if (reticle) {
-    reticle.onpointerdown = (e) => {
-      isDraggingScan = true;
-      lastScanDragX = e.clientX;
+  // Particles (atmospheric dust motes & rain)
+  const particles = Array.from({ length: 95 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    z: 0.3 + Math.random() * 0.7,
+    speed: 0.15 + Math.random() * 0.45,
+    size: 0.8 + Math.random() * 1.8
+  }));
+
+  // Foreground procedural grass tufts & stones along left/right canyon banks
+  const grassTufts = Array.from({ length: 78 }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const spread = 0.14 + Math.random() * 0.38;
+    return {
+      u: 0.5 + side * spread,
+      v: 0.74 + Math.random() * 0.25,
+      blades: 3 + Math.floor(Math.random() * 4),
+      height: 12 + Math.random() * 20,
+      phase: Math.random() * Math.PI * 2
     };
-  }
-  window.addEventListener('pointerup', () => { isDraggingScan = false; });
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 0.15, 5.4);
-
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  const lacquerMat = new THREE.MeshStandardMaterial({ color: 0x12151c, metalness: 0.88, roughness: 0.18 });
-  const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x262c38, metalness: 0.82, roughness: 0.32 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, metalness: 0.65, roughness: 0.35, side: THREE.DoubleSide });
-  const collarMat = new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.2, roughness: 0.78 });
-  const visorMat = new THREE.MeshBasicMaterial({ color: ENV_CONFIG[currentEnv].visor });
-
-  const characterRoot = new THREE.Group();
-  characterRoot.position.y = -0.18;
-  scene.add(characterRoot);
-
-  // Pleated Collar
-  const collarGroup = new THREE.Group();
-  collarGroup.position.y = -1.25;
-  characterRoot.add(collarGroup);
-
-  for (let i = 0; i < 14; i++) {
-    const t = i / 13;
-    const radius = 0.72 + Math.pow(t, 1.35) * 0.62;
-    const pleat = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.055, 12, 64), collarMat);
-    pleat.rotation.x = Math.PI / 2;
-    pleat.scale.set(1.12, 0.86, 1);
-    pleat.position.y = -0.55 + i * 0.075;
-    collarGroup.add(pleat);
-  }
-
-  // Head Group
-  const headGroup = new THREE.Group();
-  headGroup.position.y = 0.08;
-  characterRoot.add(headGroup);
-
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), lacquerMat);
-  cranium.scale.set(0.92, 1.08, 1.02);
-  headGroup.add(cranium);
-
-  const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.71, 0.24, 32, 1, false, -1.2, 2.4), gunmetalMat);
-  brow.position.set(0, 0.18, 0.05);
-  headGroup.add(brow);
-
-  const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.36, 0.68, 24), lacquerMat);
-  jaw.position.set(0, -0.34, 0.08);
-  jaw.scale.set(0.95, 1, 1.05);
-  headGroup.add(jaw);
-
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.055, 0.22), visorMat);
-  visor.position.set(0, 0.02, 0.62);
-  headGroup.add(visor);
-
-  const visorGlow = new THREE.PointLight(ENV_CONFIG[currentEnv].visor, 3.5, 2.5);
-  visorGlow.position.set(0, 0.02, 0.95);
-  headGroup.add(visorGlow);
-
-  [-1, 1].forEach((side) => {
-    const earOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 28), gunmetalMat);
-    earOuter.rotation.z = Math.PI / 2;
-    earOuter.position.set(side * 0.66, 0.02, -0.02);
-    headGroup.add(earOuter);
-
-    const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 12, 28), lacquerMat);
-    earRing.rotation.y = Math.PI / 2;
-    earRing.position.set(side * 0.73, 0.02, -0.02);
-    headGroup.add(earRing);
   });
 
-  // Conical Kasa Hat
-  const hatGroup = new THREE.Group();
-  hatGroup.position.set(0, 0.66, -0.02);
-  hatGroup.rotation.x = 0.08;
-  headGroup.add(hatGroup);
+  const stones = Array.from({ length: 34 }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    return {
+      u: 0.5 + side * (0.12 + Math.random() * 0.38),
+      v: 0.75 + Math.random() * 0.23,
+      rx: 3 + Math.random() * 7,
+      ry: 1.8 + Math.random() * 3.5,
+      rot: (Math.random() - 0.5) * 0.4
+    };
+  });
 
-  hatGroup.add(new THREE.Mesh(new THREE.ConeGeometry(2.35, 0.68, 72, 1, true), hatMat));
-
-  for (let r = 1; r <= 7; r++) {
-    const frac = r / 7.3;
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(2.35 * frac, 0.012, 8, 72), gunmetalMat);
-    rib.rotation.x = Math.PI / 2;
-    rib.position.y = 0.34 - 0.68 * frac;
-    hatGroup.add(rib);
-  }
-
-  // Rain Streaks
-  const rainCount = 320;
-  const rainPositions = new Float32Array(rainCount * 6);
-  for (let i = 0; i < rainCount; i++) {
-    const x = (Math.random() - 0.5) * 11;
-    const y = (Math.random() - 0.5) * 8;
-    const z = (Math.random() - 0.5) * 7;
-    const len = 0.22 + Math.random() * 0.18;
-    rainPositions[i * 6] = x;
-    rainPositions[i * 6 + 1] = y;
-    rainPositions[i * 6 + 2] = z;
-    rainPositions[i * 6 + 3] = x - 0.03;
-    rainPositions[i * 6 + 4] = y - len;
-    rainPositions[i * 6 + 5] = z;
-  }
-  const rainGeo = new THREE.BufferGeometry();
-  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-  const rainLines = new THREE.LineSegments(
-    rainGeo,
-    new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.26 })
-  );
-  rainLines.visible = ENV_CONFIG[currentEnv].rain;
-  scene.add(rainLines);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-  const rimLight1 = new THREE.DirectionalLight(ENV_CONFIG[currentEnv].rim1, 2.8);
-  rimLight1.position.set(3.5, 4.5, 3);
-  scene.add(rimLight1);
-  const rimLight2 = new THREE.DirectionalLight(ENV_CONFIG[currentEnv].rim2, 1.8);
-  rimLight2.position.set(-4, 2, -2);
-  scene.add(rimLight2);
-
-  let targetYaw = 0, targetPitch = 0;
-  window.addEventListener('pointermove', (e) => {
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = (e.clientY / window.innerHeight) * 2 - 1;
-    targetYaw = nx * 0.52;
-    targetPitch = ny * 0.26;
-    if (isDraggingScan) {
-      manualScanYaw += (e.clientX - lastScanDragX) * 0.015;
-      lastScanDragX = e.clientX;
+  // Build Optical Scan ticks if present
+  const ticksEl = document.getElementById('azimuth-ticks') || document.querySelector('.azimuth-ticks');
+  if (ticksEl && !ticksEl.children.length) {
+    for (let i = 0; i < 19; i++) {
+      const sp = document.createElement('span');
+      if (i === 9) sp.className = 'mid';
+      ticksEl.appendChild(sp);
     }
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Interactive mouse & reticle controls
+  window.addEventListener('pointermove', (e) => {
+    if (isDragging) {
+      const dx = e.clientX - dragStartX;
+      targetAzimuth = Math.max(-45, Math.min(45, Math.round(dragStartAz + dx * 0.35)));
+      return;
+    }
+    const nx = (e.clientX / Math.max(1, width) - 0.5) * 2;
+    const ny = (e.clientY / Math.max(1, height) - 0.5) * 2;
+    targetAzimuth = nx * 24;
+    targetPitch = ny * 12;
   }, { passive: true });
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  const reticle = document.getElementById('scan-reticle') || document.querySelector('.scan-reticle');
+  if (reticle) {
+    reticle.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartAz = currentAzimuth;
+    });
+  }
+  window.addEventListener('pointerup', () => { isDragging = false; });
 
-  const scanCtx = scanCanvas ? scanCanvas.getContext('2d') : null;
-  function drawWireframeHead(angleRad) {
-    if (!scanCtx) return;
-    const w = 96, h = 96;
-    scanCtx.clearRect(0, 0, w, h);
+  const envBtn = document.getElementById('env-btn') || document.querySelector('.env-pill, [data-env-toggle]');
+  if (envBtn) {
+    envBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      cycleAutomatonMode();
+    });
+  }
+  setAutomatonMode(0);
 
-    scanCtx.strokeStyle = 'rgba(255,255,255,0.35)';
-    scanCtx.lineWidth = 1.2;
-    const b = 8, p = 8;
-    scanCtx.beginPath();
-    scanCtx.moveTo(p, p + b); scanCtx.lineTo(p, p); scanCtx.lineTo(p + b, p);
-    scanCtx.moveTo(w - p - b, p); scanCtx.lineTo(w - p, p); scanCtx.lineTo(w - p, p + b);
-    scanCtx.moveTo(p, h - p - b); scanCtx.lineTo(p, h - p); scanCtx.lineTo(p + b, h - p);
-    scanCtx.moveTo(w - p - b, h - p); scanCtx.lineTo(w - p, h - p); scanCtx.lineTo(w - p, h - p - b);
-    scanCtx.stroke();
-
-    const cx = w / 2, cy = h / 2 + 2;
-    const slices = 13;
-    for (let i = 0; i < slices; i++) {
-      const t = (i / (slices - 1)) * 2 - 1;
-      const y = cy + t * 28;
-      const taper = t > 0 ? (1 - t * 0.42) : Math.sqrt(Math.max(0.05, 1 - t * t));
-      const rx = 22 * taper;
-      const ry = 4.2 * taper;
-      const shiftX = Math.sin(angleRad) * (1 - Math.abs(t) * 0.4) * 7;
-
-      scanCtx.strokeStyle = i === 5 ? 'rgba(255, 59, 48, 0.9)' : 'rgba(186, 230, 253, 0.42)';
-      scanCtx.lineWidth = i === 5 ? 1.6 : 1;
-      scanCtx.beginPath();
-      scanCtx.ellipse(cx + shiftX, y, Math.max(2, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
-      scanCtx.stroke();
+  function updateHUD() {
+    const azEl = document.getElementById('azimuth-val') || document.querySelector('.azimuth-val');
+    if (azEl) {
+      const deg = Math.round(currentAzimuth);
+      azEl.textContent = `${deg >= 0 ? '+' : ''}${deg}°`;
+    }
+    if (ticksEl && ticksEl.children.length) {
+      const activeIdx = Math.round(((currentAzimuth + 45) / 90) * (ticksEl.children.length - 1));
+      Array.from(ticksEl.children).forEach((bar, idx) => {
+        const dist = Math.abs(idx - activeIdx);
+        bar.style.height = dist === 0 ? '15px' : dist === 1 ? '11px' : '7px';
+        bar.style.background = dist === 0 ? '#ff3b30' : 'rgba(255,255,255,0.28)';
+      });
     }
   }
 
-  const azEl = document.getElementById('azimuth-readout');
-  const clock = new THREE.Clock();
+  function drawTerraneBackdrop(now, px, py, mode) {
+    const horizonY = height * 0.62 + py * 0.35;
 
-  function animate() {
-    stageRaf = requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-    const cfg = ENV_CONFIG[currentEnv];
-    visorMat.color.setHex(cfg.visor);
-    visorGlow.color.setHex(cfg.visor);
-    rimLight1.color.setHex(cfg.rim1);
-    rimLight2.color.setHex(cfg.rim2);
-    rainLines.visible = cfg.rain;
+    // 1. Atmospheric Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + height * 0.14);
+    skyGrad.addColorStop(0.0, mode.sky[0]);
+    skyGrad.addColorStop(0.32, mode.sky[1]);
+    skyGrad.addColorStop(0.62, mode.sky[2]);
+    skyGrad.addColorStop(0.84, mode.sky[3]);
+    skyGrad.addColorStop(1.0, mode.sky[4]);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
 
-    const combinedYaw = targetYaw + manualScanYaw;
-    headGroup.rotation.y += (combinedYaw - headGroup.rotation.y) * 0.08;
-    headGroup.rotation.x += (targetPitch - headGroup.rotation.x) * 0.08;
-    headGroup.position.y = 0.08 + Math.sin(t * 1.6) * 0.025;
-    collarGroup.rotation.y = headGroup.rotation.y * 0.25;
+    // 2. Horizon Sun / Atmospheric Bloom
+    const sunX = width * 0.5 - px * 0.45;
+    const sunGlow = ctx.createRadialGradient(sunX, horizonY, 10, sunX, horizonY, width * 0.58);
+    sunGlow.addColorStop(0, mode.haze);
+    sunGlow.addColorStop(0.55, 'rgba(255, 210, 160, 0.06)');
+    sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(0, 0, width, height);
 
-    const deg = Math.round((headGroup.rotation.y * 180) / Math.PI);
-    if (azEl) azEl.textContent = (deg >= 0 ? `+${deg}°` : `${deg}°`);
+    // 3. Layered 3D Geological Mountain & Canyon Ridges (Back to Front)
+    const layerCount = mode.ridgeColors.length;
+    for (let l = 0; l < layerCount; l++) {
+      const depth = (l + 1) / layerCount; // 0.2 -> 1.0
+      const baseY = horizonY - 18 + Math.pow(depth, 1.35) * (height * 0.26) + py * (0.25 + depth * 0.55);
+      const parallaxX = -px * (0.35 + depth * 1.15);
+      const amp = 26 + depth * 44;
+      const canyonDip = Math.max(0.25, 1 - depth * 0.55);
 
-    if (rainLines.visible) {
-      const pos = rainGeo.attributes.position.array;
-      for (let i = 0; i < rainCount; i++) {
-        pos[i * 6 + 1] -= 0.16;
-        pos[i * 6 + 4] -= 0.16;
-        if (pos[i * 6 + 1] < -4) {
-          pos[i * 6 + 1] = 4;
-          pos[i * 6 + 4] = 3.72;
-        }
+      ctx.beginPath();
+      ctx.moveTo(-40, height + 20);
+
+      const step = 18;
+      const ridgePts = [];
+      for (let x = -40; x <= width + 40; x += step) {
+        const nx = (x - width * 0.5) / (width * 0.5); // -1 to 1
+        // Carve a central valley/canyon channel so the landscape frames the character
+        const valley = 1 - Math.exp(-(nx * nx) / 0.14) * (0.58 * canyonDip);
+        const n = seededNoise(x + parallaxX, l * 4.7 + 1.3);
+        const y = baseY - (Math.abs(n) * amp + 14 * depth) * valley;
+        ridgePts.push({ x, y });
+        ctx.lineTo(x, y);
       }
-      rainGeo.attributes.position.needsUpdate = true;
+
+      ctx.lineTo(width + 40, height + 20);
+      ctx.closePath();
+
+      // Fill ridge body
+      ctx.fillStyle = mode.ridgeColors[l];
+      ctx.fill();
+
+      // Warm sunlit rim highlight along top ridge crest
+      ctx.strokeStyle = mode.rimColor;
+      ctx.lineWidth = 1 + depth * 0.7;
+      ctx.beginPath();
+      for (let i = 0; i < ridgePts.length; i++) {
+        if (i === 0) ctx.moveTo(ridgePts[i].x, ridgePts[i].y);
+        else ctx.lineTo(ridgePts[i].x, ridgePts[i].y);
+      }
+      ctx.stroke();
+
+      // Subtle atmospheric mist band between distant layers
+      if (l < layerCount - 1) {
+        const mistGrad = ctx.createLinearGradient(0, baseY - 24, 0, baseY + 34);
+        mistGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        mistGrad.addColorStop(0.5, mode.haze);
+        mistGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, baseY - 24, width, 58);
+      }
     }
 
-    drawWireframeHead(headGroup.rotation.y + t * 0.6);
-    renderer.render(scene, camera);
+    // 4. Foreground Canyon Floor & Winding Reflective River Path
+    const floorTop = horizonY + height * 0.13 + py * 0.85;
+    const floorGrad = ctx.createLinearGradient(0, floorTop, 0, height);
+    floorGrad.addColorStop(0, mode.ridgeColors[3]);
+    floorGrad.addColorStop(1, '#07070a');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorTop, width, height - floorTop);
+
+    // Winding S-bend River receding toward horizon
+    const riverStartX = width * 0.5 - px * 0.55;
+    const riverEndX = width * 0.48 - px * 1.45;
+    const riverGrad = ctx.createLinearGradient(0, floorTop, 0, height);
+    riverGrad.addColorStop(0, mode.riverTop);
+    riverGrad.addColorStop(1, mode.riverBot);
+
+    ctx.fillStyle = riverGrad;
+    ctx.beginPath();
+    ctx.moveTo(riverStartX - 18, floorTop);
+    ctx.bezierCurveTo(
+      riverStartX + 75, floorTop + (height - floorTop) * 0.34,
+      riverEndX - 110, floorTop + (height - floorTop) * 0.68,
+      riverEndX - 95, height
+    );
+    ctx.lineTo(riverEndX + 115, height);
+    ctx.bezierCurveTo(
+      riverEndX + 90, floorTop + (height - floorTop) * 0.68,
+      riverStartX + 105, floorTop + (height - floorTop) * 0.34,
+      riverStartX + 18, floorTop
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    // 5. Foreground Stones & Wind-Swaying Grass Tufts (Terrane Detail)
+    ctx.fillStyle = 'rgba(15, 14, 18, 0.72)';
+    for (let i = 0; i < stones.length; i++) {
+      const s = stones[i];
+      const sx = s.u * width - px * (0.9 + (s.v - 0.7) * 1.6);
+      const sy = s.v * height + py * 0.85;
+      if (sy < floorTop + 8) continue;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(s.rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const wind = Math.sin(now * 0.0018) * 4.5;
+    for (let i = 0; i < grassTufts.length; i++) {
+      const g = grassTufts[i];
+      const gx = g.u * width - px * (0.95 + (g.v - 0.7) * 1.7);
+      const gy = g.v * height + py * 0.85;
+      if (gy < floorTop + 10) continue;
+
+      for (let b = 0; b < g.blades; b++) {
+        const spread = (b - (g.blades - 1) / 2) * 3.2;
+        const sway = wind + Math.sin(now * 0.0024 + g.phase + b) * 2.4;
+        const grad = ctx.createLinearGradient(gx, gy, gx + spread + sway, gy - g.height);
+        grad.addColorStop(0, mode.grassColor);
+        grad.addColorStop(1, mode.grassTip);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(gx + spread * 0.35, gy);
+        ctx.quadraticCurveTo(gx + spread * 0.7, gy - g.height * 0.55, gx + spread + sway, gy - g.height);
+        ctx.stroke();
+      }
+    }
   }
 
-  animate();
+  function drawAutomatonCharacter(now, px, py, mode) {
+    const cx = width * 0.5 + px * 0.32;
+    const cy = height * 0.49 + Math.sin(now * 0.0016) * 5 + py * 0.25;
+    const scale = Math.min(width, height) / 860;
+    const rBase = Math.max(115, 168 * scale);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Subtle warm bounce ambient glow behind the automaton silhouette
+    const backHalo = ctx.createRadialGradient(0, 10, rBase * 0.2, 0, 10, rBase * 1.65);
+    backHalo.addColorStop(0, mode.haze);
+    backHalo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = backHalo;
+    ctx.beginPath();
+    ctx.arc(0, 10, rBase * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lower Pedestal Concentric Rings
+    for (let i = 0; i < 5; i++) {
+      const ry = rBase * (0.98 + i * 0.13);
+      const rx = rBase * (1.15 + i * 0.22);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.14 - i * 0.022})`;
+      ctx.lineWidth = 2.2 - i * 0.25;
+      ctx.beginPath();
+      ctx.ellipse(0, ry, rx, rx * 0.17, 0, 0, Math.PI);
+      ctx.stroke();
+    }
+
+    // Main Sculpted Obsidian Core Head
+    const headGrad = ctx.createRadialGradient(-rBase * 0.22, -rBase * 0.2, 10, 0, 0, rBase * 0.92);
+    headGrad.addColorStop(0, '#2c313d');
+    headGrad.addColorStop(0.55, '#12151c');
+    headGrad.addColorStop(1, '#07080c');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, rBase * 0.14, rBase * 0.66, rBase * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rim highlight on core head
+    ctx.strokeStyle = mode.rimColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Glowing Crimson Optical Visor Slit (tracks azimuth)
+    const visorShift = (currentAzimuth / 45) * (rBase * 0.18);
+    const visorGlow = ctx.createRadialGradient(visorShift, rBase * 0.12, 2, visorShift, rBase * 0.12, rBase * 0.42);
+    visorGlow.addColorStop(0, 'rgba(255, 68, 58, 0.75)');
+    visorGlow.addColorStop(0.5, 'rgba(255, 59, 48, 0.22)');
+    visorGlow.addColorStop(1, 'rgba(255, 59, 48, 0)');
+    ctx.fillStyle = visorGlow;
+    ctx.beginPath();
+    ctx.arc(visorShift, rBase * 0.12, rBase * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff453a';
+    ctx.beginPath();
+    ctx.roundRect(visorShift - rBase * 0.22, rBase * 0.09, rBase * 0.44, 4.5, 3);
+    ctx.fill();
+
+    // Signature Wide Layered Conical Crown / Hat Discs (Ash Veil)
+    const crownLayers = 9;
+    for (let i = crownLayers; i >= 0; i--) {
+      const t = i / crownLayers; // 1 (bottom wide brim) -> 0 (top peak)
+      const discY = -rBase * 0.14 - (1 - t) * (rBase * 0.44);
+      const discRx = rBase * (0.22 + t * 1.42);
+      const discRy = discRx * (0.11 + (1 - t) * 0.04);
+
+      const discGrad = ctx.createLinearGradient(-discRx, discY, discRx, discY);
+      discGrad.addColorStop(0, '#0a0c10');
+      discGrad.addColorStop(0.35, '#252a36');
+      discGrad.addColorStop(0.65, '#151821');
+      discGrad.addColorStop(1, '#08090d');
+
+      ctx.fillStyle = discGrad;
+      ctx.beginPath();
+      ctx.ellipse(visorShift * 0.25, discY, discRx, discRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = i === crownLayers ? mode.rimColor : 'rgba(255, 255, 255, 0.15)';
+      ctx.lineWidth = i === crownLayers ? 1.4 : 0.9;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawAtmosphereParticles(now, mode) {
+    if (mode.rain) {
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.y += p.speed * 0.032;
+        p.x -= p.speed * 0.004;
+        if (p.y > 1) { p.y = -0.05; p.x = Math.random(); }
+        if (p.x < 0) p.x += 1;
+        const rx = p.x * width;
+        const ry = p.y * height;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 3, ry + 18 * p.z);
+        ctx.stroke();
+      }
+    } else if (mode.dust) {
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += Math.sin(now * 0.0005 + i) * 0.00035 + 0.0002 * p.speed;
+        p.y -= 0.00025 * p.speed;
+        if (p.x > 1) p.x -= 1;
+        if (p.y < 0) p.y += 1;
+        ctx.fillStyle = `rgba(255, 232, 198, ${0.14 * p.z})`;
+        ctx.beginPath();
+        ctx.arc(p.x * width, p.y * height, p.size * p.z, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function frame(now) {
+    if (!document.body.contains(canvas)) return;
+    requestAnimationFrame(frame);
+
+    currentAzimuth += (targetAzimuth - currentAzimuth) * 0.08;
+    currentPitch += (targetPitch - currentPitch) * 0.08;
+    updateHUD();
+
+    const mode = MODES[currentModeIdx];
+    const px = currentAzimuth * 2.1;
+    const py = currentPitch * 1.4;
+
+    ctx.clearRect(0, 0, width, height);
+    drawTerraneBackdrop(now, px, py, mode);
+    drawAutomatonCharacter(now, px, py, mode);
+    drawAtmosphereParticles(now, mode);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+export const initAutomaton = initAutomatonStage;
+export const mountAutomaton = initAutomatonStage;
+export default initAutomatonStage;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAutomatonStage);
+} else {
+  initAutomatonStage();
 }
