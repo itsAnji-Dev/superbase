@@ -7,10 +7,144 @@
   <title>Overview • My Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
+  <style>
+    /* Premium Real-Time Clock & Editorial Date HUD (Bottom-Right Corner) */
+    .realtime-chrono-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      gap: 4px;
+      padding: 12px 16px;
+      border-radius: 22px;
+      background: radial-gradient(
+        120% 120% at 100% 100%,
+        rgba(8, 11, 18, 0.72) 0%,
+        rgba(8, 11, 18, 0.28) 70%,
+        rgba(8, 11, 18, 0) 100%
+      );
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      user-select: none;
+    }
+
+    .chrono-meta-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.75);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .chrono-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.7);
+      animation: chronoPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes chronoPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .chrono-time-row {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    .chrono-time-row:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .chrono-time-main {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(32px, 4.4vw, 54px);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 15%, rgba(226, 232, 240, 0.78) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.85));
+    }
+
+    .chrono-time-sec {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(14px, 1.6vw, 20px);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #7dd3fc;
+      text-shadow: 0 2px 14px rgba(56, 189, 248, 0.45);
+    }
+
+    .chrono-ampm {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: rgba(243, 245, 248, 0.72);
+      margin-left: 2px;
+    }
+
+    .chrono-date-line {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(20px, 2.2vw, 27px);
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92);
+    }
+
+    .chrono-date-line em {
+      font-style: italic;
+      color: #bae6fd;
+    }
+
+    .chrono-bottom-chips {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 720px) {
+      .automaton-hud-bottom {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        bottom: 16px;
+        left: 16px;
+        right: 16px;
+      }
+      .realtime-chrono-hud {
+        align-items: flex-start;
+        text-align: left;
+        padding: 8px 10px;
+      }
+      .chrono-bottom-chips {
+        justify-content: flex-start;
+      }
+    }
+  </style>
 </head>
 <body class="has-automaton-stage">
   <!-- Full-Viewport Interactive 3D Hat Guy & Canyon Stage -->
@@ -52,8 +186,27 @@
       <div class="automaton-hero-label">Command Center</div>
     </div>
 
-    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <div id="ov-account-chip" class="launch-chip">SYNCED</div>
+    <!-- Real-Time Date, Live Clock & Atmospheric Telemetry -->
+    <div class="realtime-chrono-hud" aria-label="Real-time Date and Clock">
+      <div class="chrono-meta-row">
+        <span class="chrono-live-dot"></span>
+        <span id="chrono-tz-label">IST • LIVE</span>
+        <span id="chrono-weather-label" hidden>• --°C</span>
+      </div>
+
+      <div id="chrono-time-toggle" class="chrono-time-row" title="Click to switch 12H / 24H format">
+        <span id="chrono-hm" class="chrono-time-main">00:00</span>
+        <span id="chrono-sec" class="chrono-time-sec">:00</span>
+        <span id="chrono-ampm" class="chrono-ampm">PM</span>
+      </div>
+
+      <div id="chrono-date-text" class="chrono-date-line">
+        <em>Loading</em>, 00 Month 2026
+      </div>
+
+      <div class="chrono-bottom-chips">
+        <div id="ov-account-chip" class="launch-chip">SYNCED</div>
+      </div>
     </div>
   </footer>
 
@@ -130,7 +283,99 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Boot 3D Hat Guy & Canyon Backdrop
+    // ======================================================================
+    // REAL-TIME CLOCK, EDITORIAL DATE & NETWORK TELEMETRY API
+    // ======================================================================
+    const hmEl = document.getElementById('chrono-hm');
+    const secEl = document.getElementById('chrono-sec');
+    const ampmEl = document.getElementById('chrono-ampm');
+    const dateEl = document.getElementById('chrono-date-text');
+    const tzEl = document.getElementById('chrono-tz-label');
+    const weatherEl = document.getElementById('chrono-weather-label');
+
+    let use24Hour = localStorage.getItem('myhub_clock_24h') === '1';
+    let networkTimeOffsetMs = 0;
+
+    document.getElementById('chrono-time-toggle').addEventListener('click', () => {
+      use24Hour = !use24Hour;
+      localStorage.setItem('myhub_clock_24h', use24Hour ? '1' : '0');
+      updateChronoDisplay();
+    });
+
+    function updateChronoDisplay() {
+      const now = new Date(Date.now() + networkTimeOffsetMs);
+
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+
+      if (use24Hour) {
+        hmEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}`;
+        ampmEl.textContent = '24H';
+      } else {
+        const period = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        hmEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}`;
+        ampmEl.textContent = period;
+      }
+      secEl.textContent = `:${seconds}`;
+
+      const weekday = now.toLocaleDateString('en-IN', { weekday: 'long' });
+      const dayNum = now.toLocaleDateString('en-IN', { day: '2-digit' });
+      const monthName = now.toLocaleDateString('en-IN', { month: 'long' });
+      const yearNum = now.getFullYear();
+
+      dateEl.innerHTML = `<em>${weekday}</em>, ${dayNum} ${monthName} ${yearNum}`;
+
+      try {
+        const tzParts = Intl.DateTimeFormat('en-IN', { timeZoneName: 'short' }).formatToParts(now);
+        const tzName = tzParts.find((p) => p.type === 'timeZoneName')?.value || 'IST';
+        tzEl.textContent = `${tzName} • REAL-TIME`;
+      } catch (_) {
+        tzEl.textContent = 'IST • REAL-TIME';
+      }
+    }
+
+    updateChronoDisplay();
+    setInterval(updateChronoDisplay, 250);
+
+    // Sync atomic time offset via WorldTimeAPI & live local temperature via Open-Meteo
+    async function syncLiveTelemetryAPIs() {
+      try {
+        const t0 = performance.now();
+        const res = await fetch('https://worldtimeapi.org/api/ip', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const rtt = (performance.now() - t0) / 2;
+          if (data?.unixtime) {
+            networkTimeOffsetMs = data.unixtime * 1000 + rtt - Date.now();
+            updateChronoDisplay();
+          }
+        }
+      } catch (_) {}
+
+      try {
+        // Default coordinates (Hyderabad / Bengaluru region) with keyless Open-Meteo API
+        const wRes = await fetch(
+          'https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,weather_code',
+          { cache: 'no-store' }
+        );
+        if (wRes.ok) {
+          const wData = await wRes.json();
+          const temp = wData?.current?.temperature_2m;
+          if (typeof temp === 'number') {
+            weatherEl.textContent = `• ${Math.round(temp)}°C`;
+            weatherEl.hidden = false;
+          }
+        }
+      } catch (_) {}
+    }
+
+    syncLiveTelemetryAPIs();
+
+    // ======================================================================
+    // BOOT 3D HAT GUY & CANYON BACKDROP
+    // ======================================================================
     const boot3D =
       AutomatonMod.initAutomatonStage ||
       AutomatonMod.initAutomaton3D ||
