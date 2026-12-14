@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MY HUB — LIQUID GLASS DESIGN SYSTEM (Optical Refraction + Zoom Transitions)
+   MY HUB — LIQUID GLASS DESIGN SYSTEM (Optical Refraction + Frosted Transitions)
    ========================================================================== */
 @view-transition {
   navigation: auto;
@@ -51,19 +51,21 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease, filter 0.38s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.28s ease;
 }
 
+/* Soft frosted blur arrival — keeps page visible without flashing black */
 body.is-zoom-arriving {
-  opacity: 0;
-  transform: scale(1.035);
-  filter: blur(8px);
+  opacity: 0.94;
+  transform: scale(1.015);
+  filter: blur(12px) brightness(1.06);
 }
 
+/* Smooth glass-blur zoom out when leaving a tab */
 body.is-zoom-leaving {
-  opacity: 0.15;
-  transform: scale(0.955);
-  filter: blur(10px);
+  opacity: 0.88;
+  transform: scale(0.982);
+  filter: blur(14px) brightness(1.05);
   pointer-events: none;
 }
 
@@ -77,75 +79,24 @@ button, input, select {
 }
 
 /* ==========================================================================
-   CINEMATIC ZOOM-IN / ZOOM-OUT PAGE TRANSITION VEIL
+   TRANSLUCENT FROSTED BLUR TRANSITION VEIL (Replaces Full Black Screen)
    ========================================================================== */
 .hub-zoom-veil {
   position: fixed;
   inset: 0;
   z-index: 220;
-  display: grid;
-  place-items: center;
-  background: rgba(6, 8, 13, 0.72);
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
   opacity: 0;
   visibility: hidden;
-  transform: scale(1.08);
   pointer-events: none;
-  transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 
 .hub-zoom-veil.is-active {
   opacity: 1;
   visibility: visible;
-  transform: scale(1);
-}
-
-.hub-zoom-lens {
-  text-align: center;
-  padding: 28px 42px;
-  border-radius: 28px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: var(--liquid-shadow);
-}
-
-.hub-zoom-kicker {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.26em;
-  color: var(--mute);
-}
-
-.hub-zoom-title {
-  margin-top: 6px;
-  font-size: clamp(24px, 4vw, 38px);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #ffffff;
-}
-
-.hub-zoom-bar {
-  margin: 14px auto 0;
-  width: 140px;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.hub-zoom-bar span {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(90deg, #38bdf8, #a78bfa, #f59e0b);
-  transform-origin: left;
-  animation: hubZoomProgress 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes hubZoomProgress {
-  0%   { transform: scaleX(0.05); }
-  100% { transform: scaleX(1); }
 }
 
 /* ==========================================================================
@@ -961,7 +912,6 @@ html.has-lg-refract .optical-scan-card {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
-/* Positioned cleanly in upper sky above the hat so face & armor stay 100% unobstructed */
 .editorial-display {
   font-size: clamp(24px, 3.8vw, 48px);
   font-weight: 200;
