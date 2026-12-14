@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HUB SHELL — Unified Settings Popover, Zoom Page Transitions & Scroll Nav
+   HUB SHELL — Unified Settings Popover & Smooth Zoom Page Transitions
    ========================================================================== */
 
 const PAGES = [
@@ -45,7 +45,7 @@ export function navigateWithZoom(href, label = '') {
     titleEl.textContent = (label || matched?.label || 'WORKSPACE').toUpperCase();
   }
 
-  // Prefetch destination HTML in background while zoom animation runs
+  // Prefetch destination HTML in background while zoom transition plays
   fetch(targetUrl.href, { credentials: 'same-origin' }).catch(() => {});
 
   document.body.classList.add('is-zoom-leaving');
@@ -162,79 +162,9 @@ function mountSettingsHub() {
   });
 }
 
-function mountScrollSectionSwitcher() {
-  const stage = document.querySelector('.automaton-stage');
-  if (!stage || document.querySelector('.scroll-section-dock')) return;
-
-  let activeIdx = 0;
-  let scrollAccum = 0;
-  let launchCooldown = false;
-
-  const dock = document.createElement('div');
-  dock.className = 'scroll-section-dock';
-  dock.innerHTML = `
-    <div class="scroll-dock-hint">SCROLL OR CLICK TO SWITCH SECTION</div>
-    <div class="hud-capsule scroll-dock-pills">
-      ${PAGES.map((p, i) => `
-        <button type="button" class="hud-pill-btn ${i === 0 ? 'active' : ''}" data-sec-idx="${i}" data-href="${p.href}">
-          ${p.label}
-        </button>
-      `).join('')}
-    </div>
-    <div class="scroll-progress-track"><div class="scroll-progress-fill" id="scroll-sec-fill"></div></div>
-  `;
-  stage.appendChild(dock);
-
-  const pillBtns = Array.from(dock.querySelectorAll('[data-sec-idx]'));
-  const fillEl = dock.querySelector('#scroll-sec-fill');
-
-  function highlightTab(idx) {
-    activeIdx = ((idx % PAGES.length) + PAGES.length) % PAGES.length;
-    pillBtns.forEach((btn, i) => btn.classList.toggle('active', i === activeIdx));
-  }
-
-  pillBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.secIdx);
-      highlightTab(idx);
-      if (idx !== 0) {
-        navigateWithZoom(btn.dataset.href, PAGES[idx].label);
-      }
-    });
-  });
-
-  window.addEventListener('wheel', (e) => {
-    const pop1 = document.getElementById('hub-settings-popover');
-    const pop2 = document.getElementById('home-settings-popover');
-    if ((pop1 && !pop1.hidden) || (pop2 && !pop2.hidden) || isTransitioning || launchCooldown) return;
-    if (Math.abs(e.deltaY) < 8) return;
-
-    scrollAccum += e.deltaY;
-    const pct = Math.min(100, Math.abs(scrollAccum) / 3.2);
-    if (fillEl) fillEl.style.width = `${pct}%`;
-
-    if (Math.abs(scrollAccum) >= 320) {
-      const dir = scrollAccum > 0 ? 1 : -1;
-      scrollAccum = 0;
-      if (fillEl) fillEl.style.width = '0%';
-
-      const nextIdx = activeIdx + dir;
-      if (nextIdx >= 1 && nextIdx < PAGES.length) {
-        highlightTab(nextIdx);
-        launchCooldown = true;
-        setTimeout(() => { launchCooldown = false; }, 700);
-        navigateWithZoom(PAGES[nextIdx].href, PAGES[nextIdx].label);
-      } else {
-        highlightTab(0);
-      }
-    }
-  }, { passive: true });
-}
-
 function initHubShell() {
   bindZoomNavigation();
   mountSettingsHub();
-  mountScrollSectionSwitcher();
 
   const nav = document.getElementById('nav');
   if (nav) {
