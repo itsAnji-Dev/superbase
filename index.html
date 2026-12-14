@@ -12,195 +12,85 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
-  <!-- Interactive 3D Automaton / Ambient Grid Backdrop -->
-  <div class="signal-bg-layer" aria-hidden="true">
-    <canvas id="hero-3d-canvas"></canvas>
+<body class="has-automaton-stage">
+  <!-- Full-Viewport Interactive 3D Hat Guy & Canyon Stage -->
+  <div id="automaton-stage" class="automaton-stage">
+    <canvas id="automaton-canvas"></canvas>
+    <div id="scan-reticle" class="scan-reticle" aria-hidden="true"></div>
   </div>
 
-  <!-- ======================================================================
-       VIEW A: SIGN-IN / LANDING GATE (Shown only when signed out)
-       ====================================================================== -->
-  <div id="auth-gate-view">
-    <header class="landing-topbar">
-      <div class="brand-lockup">
-        <div class="brand-badge">H</div>
-        <span class="brand-title">My Hub</span>
-      </div>
+  <!-- Top Floating Capsule Navigation & Unified Settings Hub -->
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn active" href="./index.html">Overview</a>
+      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn" href="./money.html">Money</a>
+      <a class="hud-pill-btn" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn" href="./assets.html">Assets</a>
+      <a class="hud-pill-btn" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+    </nav>
 
-      <div class="landing-top-actions">
-        <div class="hud-capsule hud-pill-btn" style="pointer-events:none;">
+    <div class="header-right">
+      <button id="env-btn" class="hud-capsule hud-pill-btn" type="button" title="Switch Sky & Weather">
+        ⛅ Dusk
+      </button>
+
+      <div id="home-settings-btn" class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
           <span class="sync-dot"></span>
-          <span>Cloud Synced OS</span>
-        </div>
-        <button id="btn-install-app" class="hud-capsule hud-pill-btn" type="button">
-          Install App ↓
+          <span>Settings ⚙</span>
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="landing-stage">
-      <section class="landing-hero-copy">
-        <div class="landing-eyebrow-pill">PERSONAL COMMAND CENTER</div>
+  <!-- Minimal Borderless Corner HUD (Leaves 3D Hat Guy Center Unobstructed) -->
+  <footer class="automaton-hud-bottom">
+    <div class="automaton-title-block">
+      <div class="invest-eyebrow" style="margin-bottom:4px;">MY HUB • OVERVIEW STAGE</div>
+      <div class="automaton-hero-label">Command Center</div>
+    </div>
 
-        <h1 class="landing-headline">
-          Your life, wealth &amp;<br />
-          <strong>projects</strong> in one space.
-        </h1>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div id="ov-account-chip" class="launch-chip">SYNCED</div>
+    </div>
+  </footer>
 
-        <p class="landing-subcopy">
-          Track ₹ cashflow, swing-trade portfolios, daily execution tasks,
-          real estate assets, and collectible shelves with instant multi-device cloud sync.
-        </p>
+  <!-- Sign-In Overlay (Hidden automatically once signed in or in Demo Mode) -->
+  <div id="auth-gate-overlay" class="invest-modal-backdrop" hidden>
+    <div class="auth-glass-card" style="width:100%; max-width:430px;">
+      <h2 class="auth-card-title">Enter My Hub</h2>
+      <p class="auth-card-sub">Sign in to sync across devices or launch local demo mode.</p>
 
-        <div class="landing-feature-pills">
-          <div class="mini-stat-pill">
-            <span class="k">FINANCE</span>
-            <span class="v">₹ Ledger &amp; Trends</span>
-          </div>
-          <div class="mini-stat-pill">
-            <span class="k">MARKETS</span>
-            <span class="v">Live P&amp;L Tracker</span>
-          </div>
-          <div class="mini-stat-pill">
-            <span class="k">NET WORTH</span>
-            <span class="v">3D Globe &amp; Assets</span>
-          </div>
+      <div id="auth-feedback" class="auth-feedback" hidden></div>
+
+      <button id="btn-google-signin" class="btn-google-white" type="button">
+        <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span id="google-btn-label">Continue with Google</span>
+      </button>
+
+      <div class="auth-divider"><span>or with email</span></div>
+
+      <form id="email-auth-form" class="auth-form">
+        <input id="auth-email" type="email" autocomplete="email" placeholder="Email address" required />
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" required />
+
+        <div class="auth-btn-pair">
+          <button id="btn-email-signin" type="submit">Sign in</button>
+          <button id="btn-email-signup" class="ghost" type="button">Create account</button>
         </div>
-      </section>
+      </form>
 
-      <aside class="landing-auth-wrap">
-        <div class="auth-glass-card">
-          <h2 class="auth-card-title">Enter My Hub</h2>
-          <p class="auth-card-sub">Sign in to sync across devices or launch instant demo mode.</p>
-
-          <div id="auth-feedback" class="auth-feedback" hidden></div>
-
-          <button id="btn-google-signin" class="btn-google-white" type="button">
-            <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-            </svg>
-            <span id="google-btn-label">Continue with Google</span>
-          </button>
-
-          <div class="auth-divider"><span>or with email</span></div>
-
-          <form id="email-auth-form" class="auth-form">
-            <input id="auth-email" type="email" autocomplete="email" placeholder="Email address" required />
-            <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" required />
-
-            <div class="auth-btn-pair">
-              <button id="btn-email-signin" type="submit">Sign in</button>
-              <button id="btn-email-signup" class="ghost" type="button">Create account</button>
-            </div>
-          </form>
-
-          <button id="btn-launch-demo" class="btn-demo-full" type="button">
-            Launch Demo Mode (Local)
-          </button>
-        </div>
-      </aside>
-    </main>
-  </div>
-
-  <!-- ======================================================================
-       VIEW B: OVERVIEW / HOME COMMAND CENTER (Shown when signed in or Demo)
-       ====================================================================== -->
-  <div id="overview-stage-view" hidden>
-    <header class="floating-header">
-      <nav class="hud-capsule" aria-label="Primary">
-        <a class="hud-pill-btn active" href="./index.html">Overview</a>
-        <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
-        <a class="hud-pill-btn" href="./money.html">Money</a>
-        <a class="hud-pill-btn" href="./invest.html">Investments</a>
-        <a class="hud-pill-btn" href="./assets.html">Assets</a>
-        <a class="hud-pill-btn" href="./collections.html">Collections</a>
-        <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
-      </nav>
-
-      <div class="header-right">
-        <div class="settings-hub-wrap">
-          <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
-            <span class="sync-dot"></span>
-            <span>Settings ⚙</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <main class="hub-page-shell">
-      <div class="hub-page-header">
-        <div>
-          <div class="invest-eyebrow" id="ov-greeting-pill">COMMAND CENTER • OVERVIEW</div>
-          <h1 class="hub-page-title">Total Net Worth &amp; Overview</h1>
-        </div>
-
-        <div class="launch-chip" id="ov-account-chip">LOCAL DEMO</div>
-      </div>
-
-      <!-- Combined Net Worth Hero Banner -->
-      <section class="card" style="margin-bottom:18px; padding:28px 30px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px;">
-        <div>
-          <div class="invest-eyebrow">COMBINED NET WORTH (LIQUID + INVESTMENTS + ASSETS)</div>
-          <div id="ov-net-worth" style="font-size:clamp(38px,6vw,64px); font-weight:700; letter-spacing:-0.04em; line-height:1.05; font-variant-numeric:tabular-nums;">₹0</div>
-          <div class="mute" style="margin-top:6px;">Real-time rollup across Money, Investments, and Physical Assets</div>
-        </div>
-
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <a class="hud-pill-btn active" href="./assets.html">Open 3D Assets →</a>
-          <a class="hud-pill-btn" style="border:1px solid rgba(255,255,255,0.2);" href="./invest.html">Investments →</a>
-        </div>
-      </section>
-
-      <!-- 4 Core Pillar Tiles -->
-      <section class="overview-grid-4">
-        <a class="metric-glass-tile" href="./money.html">
-          <div class="invest-eyebrow" style="margin:0;">MONEY • LIQUID BALANCE</div>
-          <div id="ov-money-val" class="val">₹0</div>
-          <div id="ov-money-sub" class="mute">0 transactions logged</div>
-        </a>
-
-        <a class="metric-glass-tile" href="./invest.html">
-          <div class="invest-eyebrow" style="margin:0;">INVESTMENTS • PORTFOLIO</div>
-          <div id="ov-invest-val" class="val">₹0</div>
-          <div id="ov-invest-sub" class="mute">Appreciate • Groww • Paytm</div>
-        </a>
-
-        <a class="metric-glass-tile" href="./assets.html">
-          <div class="invest-eyebrow" style="margin:0;">ASSETS • HOUSE, LAND &amp; GOLD</div>
-          <div id="ov-assets-val" class="val">₹0</div>
-          <div id="ov-assets-sub" class="mute">0 properties &amp; holdings</div>
-        </a>
-
-        <a class="metric-glass-tile" href="./tasks.html">
-          <div class="invest-eyebrow" style="margin:0;">TASKS • EXECUTION</div>
-          <div id="ov-tasks-val" class="val">0 / 0</div>
-          <div id="ov-tasks-sub" class="mute">Pending focus items</div>
-        </a>
-      </section>
-
-      <!-- Bottom Quick Modules -->
-      <section class="overview-grid-2">
-        <div class="card">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-            <strong style="font-size:17px;">Recent Assets &amp; Holdings</strong>
-            <a class="mute" href="./assets.html" style="text-decoration:none; color:#7dd3fc;">View all →</a>
-          </div>
-          <div id="ov-recent-assets" class="list"></div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-            <strong style="font-size:17px;">Active Tasks &amp; Collections</strong>
-            <a class="mute" href="./tasks.html" style="text-decoration:none; color:#7dd3fc;">Open tasks →</a>
-          </div>
-          <div id="ov-recent-tasks" class="list"></div>
-        </div>
-      </section>
-    </main>
+      <button id="btn-launch-demo" class="btn-demo-full" type="button">
+        Launch Demo Mode (Local)
+      </button>
+    </div>
   </div>
 
   <!-- Install App Instructions Modal -->
@@ -224,6 +114,7 @@
   <script type="module" src="./hub-shell.js"></script>
 
   <script type="module">
+    import * as AutomatonMod from './automaton-3d.js';
     import {
       checkRedirectSignIn,
       signInWithGoogle,
@@ -239,183 +130,29 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Boot 3D Automaton if compatible, with ambient grid fallback
-    import('./automaton-3d.js')
-      .then((mod) => {
-        const fn = mod.default || mod.initAutomaton3D || mod.initAutomaton || mod.init;
-        if (typeof fn === 'function') fn();
-      })
-      .catch(() => {});
+    // Boot 3D Hat Guy & Canyon Backdrop
+    const boot3D =
+      AutomatonMod.initAutomatonStage ||
+      AutomatonMod.initAutomaton3D ||
+      AutomatonMod.initAutomaton ||
+      AutomatonMod.default;
+    if (typeof boot3D === 'function') {
+      boot3D();
+    }
 
-    (function initFallbackBackdrop() {
-      const canvas = document.getElementById('hero-3d-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return; // WebGL already claimed canvas via automaton-3d.js
-
-      let w = 0, h = 0, dpr = 1;
-      function resize() {
-        w = window.innerWidth;
-        h = window.innerHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      resize();
-      window.addEventListener('resize', resize);
-
-      function draw() {
-        if (!document.body.contains(canvas)) return;
-        requestAnimationFrame(draw);
-        ctx.fillStyle = '#08080c';
-        ctx.fillRect(0, 0, w, h);
-
-        const grad = ctx.createRadialGradient(w * 0.35, h * 0.35, 30, w * 0.35, h * 0.35, Math.max(w, h) * 0.6);
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0.11)');
-        grad.addColorStop(0.5, 'rgba(99, 102, 241, 0.05)');
-        grad.addColorStop(1, 'rgba(8, 8, 12, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 48) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-        for (let y = 0; y <= h; y += 48) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-        ctx.stroke();
-      }
-      requestAnimationFrame(draw);
-    })();
-
-    const authGateView = document.getElementById('auth-gate-view');
-    const overviewStageView = document.getElementById('overview-stage-view');
+    const authOverlay = document.getElementById('auth-gate-overlay');
     const feedbackEl = document.getElementById('auth-feedback');
     const googleBtn = document.getElementById('btn-google-signin');
     const googleLabel = document.getElementById('google-btn-label');
+    const accountChip = document.getElementById('ov-account-chip');
 
-    const fmtINR = (n) => {
-      const sign = n < 0 ? '-' : '';
-      return sign + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
-    };
-
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
+    function enterStage(user = null) {
+      authOverlay.hidden = true;
+      accountChip.textContent = user?.email ? user.email : 'DEMO MODE (LOCAL)';
     }
 
-    function renderOverviewDashboard(user) {
-      // 1. Money Balance
-      let moneyNet = 0;
-      let moneyCount = 0;
-      try {
-        const mRaw = JSON.parse(localStorage.getItem('myhub_money_v1') || '{}');
-        if (Array.isArray(mRaw.entries)) {
-          moneyCount = mRaw.entries.length;
-          for (const e of mRaw.entries) {
-            const amt = Number(e.amount) || 0;
-            moneyNet += e.type === 'income' ? amt : -amt;
-          }
-        } else {
-          moneyNet = Number(localStorage.getItem('myhub_money_balance_inr')) || 0;
-        }
-      } catch (_) {}
-
-      // 2. Investments Value
-      let investVal = 0;
-      try {
-        const iRaw = JSON.parse(localStorage.getItem('myhub_invest_earnings_v1') || '{}');
-        if (typeof iRaw.portfolioValue === 'number') {
-          investVal = iRaw.portfolioValue;
-        } else if (Array.isArray(iRaw.holdings)) {
-          investVal = iRaw.holdings.reduce((s, h) => s + (Number(h.currentValue || h.value || 0)), 0);
-        } else {
-          investVal = Number(localStorage.getItem('myhub_invest_total_inr')) || 0;
-        }
-      } catch (_) {}
-
-      // 3. Assets Value
-      let assetsList = [];
-      let assetsVal = 0;
-      try {
-        const aRaw = JSON.parse(localStorage.getItem('myhub_assets_v1') || '{}');
-        if (Array.isArray(aRaw.assets)) {
-          assetsList = aRaw.assets;
-          assetsVal = assetsList.reduce((s, a) => s + (Number(a.predictedValue) || 0), 0);
-        } else {
-          assetsVal = Number(localStorage.getItem('myhub_assets_total_inr')) || 0;
-        }
-      } catch (_) {}
-
-      // 4. Tasks
-      let tasksList = [];
-      try {
-        const tRaw = JSON.parse(localStorage.getItem('myhub_tasks_v1') || '{}');
-        if (Array.isArray(tRaw.tasks)) tasksList = tRaw.tasks;
-      } catch (_) {}
-
-      const doneTasks = tasksList.filter((t) => t.done).length;
-      const combinedNetWorth = moneyNet + investVal + assetsVal;
-
-      document.getElementById('ov-net-worth').textContent = fmtINR(combinedNetWorth);
-      document.getElementById('ov-money-val').textContent = fmtINR(moneyNet);
-      document.getElementById('ov-money-sub').textContent = `${moneyCount} transactions logged`;
-      document.getElementById('ov-invest-val').textContent = fmtINR(investVal);
-      document.getElementById('ov-assets-val').textContent = fmtINR(assetsVal);
-      document.getElementById('ov-assets-sub').textContent = `${assetsList.length} ${assetsList.length === 1 ? 'asset' : 'assets'} recorded`;
-      document.getElementById('ov-tasks-val').textContent = `${doneTasks} / ${tasksList.length}`;
-      document.getElementById('ov-tasks-sub').textContent = `${tasksList.length - doneTasks} pending items`;
-
-      const chip = document.getElementById('ov-account-chip');
-      if (user) {
-        chip.textContent = user.email || 'GOOGLE SYNCED';
-      } else {
-        chip.textContent = 'DEMO MODE (LOCAL)';
-      }
-
-      // Recent Assets list
-      const assetsBox = document.getElementById('ov-recent-assets');
-      if (!assetsList.length) {
-        assetsBox.innerHTML = '<div class="mute" style="padding:12px 0;">No assets added yet. Click Assets to add House, Land, or Gold.</div>';
-      } else {
-        assetsBox.innerHTML = assetsList.slice(0, 3).map((a) => `
-          <div class="li">
-            <div class="g">
-              <div style="font-weight:600;">${escapeHtml(a.title)}</div>
-              <div class="mute">${escapeHtml(a.category)} • ${escapeHtml(a.location)}</div>
-            </div>
-            <div style="font-weight:700;">${fmtINR(a.predictedValue)}</div>
-          </div>
-        `).join('');
-      }
-
-      // Recent Tasks list
-      const tasksBox = document.getElementById('ov-recent-tasks');
-      if (!tasksList.length) {
-        tasksBox.innerHTML = '<div class="mute" style="padding:12px 0;">No tasks logged yet. Open Tasks to plan your day.</div>';
-      } else {
-        tasksBox.innerHTML = tasksList.slice(0, 3).map((t) => `
-          <div class="li">
-            <div class="g">
-              <div style="font-weight:600; ${t.done ? 'text-decoration:line-through; opacity:0.55;' : ''}">${escapeHtml(t.title)}</div>
-              <div class="mute">${escapeHtml(t.priority || 'Normal')}</div>
-            </div>
-            <span class="mute">${t.done ? '✓ Done' : 'Pending'}</span>
-          </div>
-        `).join('');
-      }
-    }
-
-    function showOverviewStage(user = null) {
-      authGateView.hidden = true;
-      overviewStageView.hidden = false;
-      renderOverviewDashboard(user);
-    }
-
-    function showAuthGate() {
-      overviewStageView.hidden = true;
-      authGateView.hidden = false;
+    function requireAuth() {
+      authOverlay.hidden = false;
     }
 
     function showFeedback(message, type = 'info') {
@@ -424,14 +161,13 @@
       feedbackEl.textContent = message;
     }
 
-    // Immediate check for Demo Mode so Overview loads without flicker
     if (isDemoMode()) {
-      showOverviewStage(null);
+      enterStage(null);
     }
 
     checkRedirectSignIn()
       .then((user) => {
-        if (user) showOverviewStage(user);
+        if (user) enterStage(user);
       })
       .catch((err) => {
         showFeedback(formatAuthError(err), 'error');
@@ -439,11 +175,11 @@
 
     onAuthUpdate((user) => {
       if (user) {
-        showOverviewStage(user);
+        enterStage(user);
       } else if (isDemoMode()) {
-        showOverviewStage(null);
+        enterStage(null);
       } else {
-        showAuthGate();
+        requireAuth();
       }
     });
 
@@ -451,10 +187,9 @@
       googleBtn.disabled = true;
       googleLabel.textContent = 'Opening Google Sign-In...';
       showFeedback('Connecting to Google Authentication...', 'info');
-
       try {
         const user = await signInWithGoogle();
-        if (user) showOverviewStage(user);
+        if (user) enterStage(user);
       } catch (err) {
         showFeedback(formatAuthError(err), 'error');
       } finally {
@@ -475,7 +210,7 @@
       showFeedback('Signing in...', 'info');
       try {
         const user = await signInWithEmail(email, pass);
-        if (user) showOverviewStage(user);
+        if (user) enterStage(user);
       } catch (err) {
         showFeedback(formatAuthError(err), 'error');
       }
@@ -492,7 +227,7 @@
       showFeedback('Creating your cloud account...', 'info');
       try {
         const user = await createAccountWithEmail(email, pass);
-        if (user) showOverviewStage(user);
+        if (user) enterStage(user);
       } catch (err) {
         showFeedback(formatAuthError(err), 'error');
       }
@@ -500,13 +235,12 @@
 
     document.getElementById('btn-launch-demo').addEventListener('click', () => {
       launchDemoMode();
-      showOverviewStage(null);
+      enterStage(null);
     });
 
     const installModal = document.getElementById('install-modal');
-    document.getElementById('btn-install-app').addEventListener('click', () => { installModal.hidden = false; });
-    document.getElementById('close-install-modal').addEventListener('click', () => { installModal.hidden = true; });
-    document.getElementById('done-install-btn').addEventListener('click', () => { installModal.hidden = true; });
+    document.getElementById('close-install-modal')?.addEventListener('click', () => { installModal.hidden = true; });
+    document.getElementById('done-install-btn')?.addEventListener('click', () => { installModal.hidden = true; });
   </script>
 </body>
 </html>
