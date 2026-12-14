@@ -1,4 +1,4 @@
-const CACHE = 'myhub-v30';
+const CACHE = 'myhub-v31';
 const FILES = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const FILES = [
   './hub-shell.js',
   './automaton-3d.js',
   './signal-map.js',
+  './money-3d.js',
   './tasks.html',
   './money.html',
   './invest.html',
