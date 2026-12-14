@@ -98,7 +98,7 @@
   </section>
 
   <!-- ======================================================================
-       MAIN AUTHENTICATED DASHBOARD (3D TERRANE + AUTOMATON STAGE)
+       MAIN AUTHENTICATED DASHBOARD (3D INTERACTIVE WORLD + HAT AUTOMATON)
        ====================================================================== -->
   <div id="app" hidden>
     <header id="nav" class="floating-header">
@@ -128,7 +128,7 @@
             <div class="settings-pop-list">
               <button type="button" class="settings-row-btn" id="env-settings-btn">
                 <span class="s-ico">🌄</span>
-                <span class="s-lbl" id="env-settings-lbl">Backdrop: Terrane • Dusk</span>
+                <span class="s-lbl" id="env-settings-lbl">Weather: Golden • Dusk</span>
               </button>
               <button type="button" class="settings-row-btn" id="install-btn">
                 <span class="s-ico">📲</span>
@@ -151,6 +151,9 @@
     <main class="automaton-stage">
       <canvas id="automaton-canvas"></canvas>
       <div class="stage-guides"></div>
+
+      <!-- Hidden compatibility node for firebase-sync task counter -->
+      <span id="chip-tasks" hidden>Tasks (0)</span>
 
       <div class="stage-middle">
         <div class="editorial-kicker">A COMMAND STUDY OF WEALTH, FOCUS &amp; EXECUTION.</div>
@@ -178,33 +181,24 @@
 
       <div class="stage-bottom">
         <div class="bottom-left-dock">
-          <div class="inside-launch-bar">
-            <a class="launch-chip" id="chip-tasks" href="./tasks.html">Tasks (0) ↗</a>
-            <a class="launch-chip" href="./money.html">Money Ledger ↗</a>
-            <a class="launch-chip" href="./invest.html">Investments ↗</a>
-            <a class="launch-chip" href="./collections.html">Collections ↗</a>
-            <a class="launch-chip" href="./portfolio.html">Portfolio ↗</a>
-          </div>
-          <div>
-            <button type="button" id="env-btn" class="launch-chip">
-              <span>🌄 Terrane • Dusk ⌄</span>
-            </button>
-          </div>
+          <button type="button" id="env-btn" class="launch-chip" title="Switch Weather & Sky">
+            <span>🌄 Golden • Dusk ⌄</span>
+          </button>
         </div>
 
         <div class="bottom-right-dock">
           <div class="optical-scan-card">
             <div class="scan-meta">
               <div class="scan-tag">OPTICAL SCAN</div>
-              <div class="scan-title" id="scan-env-title">TERRANE VEIL</div>
-              <div class="scan-sub">Move pointer or drag reticle</div>
+              <div class="scan-title" id="scan-env-title">GOLDEN DUSK</div>
+              <div class="scan-sub">Move cursor to look &amp; tilt 3D</div>
               <div class="azimuth-row">
-                <div class="azimuth-val" id="azimuth-val">+10°</div>
+                <div class="azimuth-val" id="azimuth-val">0°</div>
                 <div class="azimuth-ticks" id="azimuth-ticks"></div>
               </div>
             </div>
 
-            <div class="scan-reticle" id="scan-reticle" title="Drag horizontally to rotate camera">
+            <div class="scan-reticle" id="scan-reticle" title="Drag horizontally to rotate 3D view">
               <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                 <path d="M8 18V8H18M46 8H56V18M56 46V56H46M18 56H8V46" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
                 <ellipse cx="32" cy="24" rx="18" ry="4" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
@@ -214,11 +208,6 @@
               </svg>
             </div>
           </div>
-
-          <a class="primary-open-pill" href="./tasks.html">
-            <span>Open Workspace</span>
-            <span class="arrow-circle">↗</span>
-          </a>
         </div>
       </div>
     </main>
@@ -248,19 +237,23 @@
   <!-- Firebase & App Logic -->
   <script type="module" src="./firebase-sync.js"></script>
 
-  <!-- Resilient Stage, Settings & Demo Fallback Controller -->
+  <!-- Resilient Stage, Settings & Smooth Neon Curtain Controller -->
   <script type="module">
     import { initAutomatonStage, cycleAutomatonMode } from './automaton-3d.js';
 
-    // 1. Fade out Neon Curtain smoothly
+    // 1. Let Neon Curtain complete its full ignition before fading smoothly
     const curtain = document.getElementById('neon-curtain');
     if (curtain) {
-      const hideCurtain = () => curtain.classList.add('is-fading');
-      setTimeout(hideCurtain, 950);
+      const hideCurtain = () => {
+        if (curtain.classList.contains('is-fading')) return;
+        curtain.classList.add('is-fading');
+        setTimeout(() => { curtain.style.display = 'none'; }, 750);
+      };
+      setTimeout(hideCurtain, 1750);
       curtain.addEventListener('click', hideCurtain);
     }
 
-    // 2. Initialize 3D Terrane & Automaton Stage
+    // 2. Initialize 3D Landscape & Interactive Hat Automaton
     initAutomatonStage();
 
     // 3. Settings Popover Toggle
@@ -282,14 +275,14 @@
       });
     }
 
-    // 4. Switch 3D Backdrop from Settings or Bottom Dock
+    // 4. Switch Weather / Sky Mode from Settings or Bottom Pill
     const envSettingsBtn = document.getElementById('env-settings-btn');
     const envSettingsLbl = document.getElementById('env-settings-lbl');
     const scanEnvTitle = document.getElementById('scan-env-title');
 
     window.addEventListener('hub:mode-changed', (e) => {
       const mode = e.detail;
-      if (envSettingsLbl && mode) envSettingsLbl.textContent = `Backdrop: ${mode.label}`;
+      if (envSettingsLbl && mode) envSettingsLbl.textContent = `Weather: ${mode.label}`;
       if (scanEnvTitle && mode) scanEnvTitle.textContent = mode.label.replace('•', '').toUpperCase();
     });
 
@@ -297,7 +290,7 @@
       envSettingsBtn.addEventListener('click', () => cycleAutomatonMode());
     }
 
-    // 5. Fallback Demo Mode & Install Modal Handlers (active even offline)
+    // 5. Fallback Demo Mode & Install Modal Handlers
     const demoBtn = document.getElementById('demo-btn');
     const landing = document.getElementById('landing');
     const app = document.getElementById('app');
