@@ -415,7 +415,7 @@ html.has-lg-refract .optical-scan-card {
 }
 
 /* ==========================================================================
-   SMOOTH 60FPS NEON REVEAL OPENING CURTAIN (Zero GPU Blur Lag)
+   SMOOTH 60FPS NEON REVEAL OPENING CURTAIN
    ========================================================================== */
 .neon-reveal-overlay {
   position: fixed;
@@ -939,7 +939,7 @@ html.has-lg-refract .optical-scan-card {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding-bottom: 18px;
+  padding-bottom: 12px;
   pointer-events: none;
   max-width: 1320px;
   width: 100%;
@@ -960,17 +960,17 @@ html.has-lg-refract .optical-scan-card {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
-/* Exuvia-Style Ultra-Thin Semi-Transparent Display Name across Collar */
+/* Positioned over lower collar/chest so face and glowing eyes stay 100% unobstructed */
 .editorial-display {
-  font-size: clamp(26px, 4.2vw, 54px);
+  font-size: clamp(22px, 3.4vw, 44px);
   font-weight: 200;
-  letter-spacing: 0.42em;
-  padding-left: 0.42em;
+  letter-spacing: 0.44em;
+  padding-left: 0.44em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(255, 255, 255, 0.42);
   text-align: center;
-  margin: 0 0 18px;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
+  margin: 0 0 12px;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
   user-select: none;
 }
 
@@ -1155,6 +1155,10 @@ html.has-lg-refract .optical-scan-card {
   display: grid;
   place-items: center;
   cursor: grab;
+}
+
+.scan-reticle svg {
+  transition: transform 0.08s linear;
 }
 
 .scan-reticle:active {
