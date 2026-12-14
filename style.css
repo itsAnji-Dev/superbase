@@ -1,12 +1,12 @@
 /* ==========================================================================
-   MY HUB — Liquid Glass OS, Full-Span Neon Loader & 3D Viewport Theme
+   MY HUB — Liquid Glass OS, Full-Span 100% Neon Loader & 3D Viewport Theme
    ========================================================================== */
 :root {
   --bg: #08080c;
   --fg: #f3f5f8;
-  --mute: rgba(226, 232, 240, 0.62);
+  --mute: rgba(226, 232, 240, 0.64);
   --line: rgba(255, 255, 255, 0.14);
-  --glass: rgba(16, 20, 30, 0.64);
+  --glass: rgba(16, 20, 30, 0.68);
   --good: #34d399;
   --bad: #fb7185;
   --neon-cyan: #38bdf8;
@@ -17,6 +17,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Guarantee hidden attribute always hides modals, lightboxes & overlays */
+[hidden] {
+  display: none !important;
 }
 
 html,
@@ -32,163 +37,133 @@ body {
 }
 
 /* ==========================================================================
-   1. FULL-SPAN 100% NEON LIGHT LOADING BAR & MICROSLATS REVEAL
+   1. FULL-SPAN 100% NEON LIGHT LOADING SCREEN & MICROSLATS SHUTTER REVEAL
    ========================================================================== */
-.neon-top-loader {
+.neon-boot-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
-  height: 3.5px;
+  height: 100vh;
   z-index: 9999;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  transition: opacity 0.38s ease;
+}
+
+.neon-boot-overlay.is-done {
   opacity: 0;
-  transition: opacity 0.35s ease;
 }
 
-.neon-top-loader.is-active {
-  opacity: 1;
+/* Top 100% Full-Width Neon Plasma Bar */
+.neon-top-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  z-index: 4;
 }
 
-.neon-top-bar {
+.neon-top-fill {
   position: relative;
   height: 100%;
   width: 0%;
   background: linear-gradient(
     90deg,
-    #0ea5e9 0%,
-    #38bdf8 32%,
-    #818cf8 68%,
-    #d946ef 92%,
+    #0284c7 0%,
+    #38bdf8 30%,
+    #818cf8 65%,
+    #e879f9 90%,
     #ffffff 100%
   );
   box-shadow:
-    0 0 12px rgba(56, 189, 248, 0.9),
-    0 0 26px rgba(168, 85, 247, 0.75),
-    0 2px 36px rgba(56, 189, 248, 0.55);
-  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    0 0 14px rgba(56, 189, 248, 0.95),
+    0 0 30px rgba(168, 85, 247, 0.8),
+    0 2px 42px rgba(56, 189, 248, 0.6);
+  transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Luminous plasma tip at the leading edge of the full-width bar */
-.neon-top-bar::after {
+.neon-top-fill::after {
   content: '';
   position: absolute;
   top: 50%;
-  right: -4px;
-  width: 36px;
-  height: 10px;
+  right: -6px;
+  width: 48px;
+  height: 14px;
   transform: translateY(-50%);
   border-radius: 999px;
   background: radial-gradient(
     ellipse at right center,
     #ffffff 0%,
-    rgba(125, 211, 252, 0.85) 45%,
+    rgba(125, 211, 252, 0.9) 45%,
     rgba(168, 85, 247, 0) 100%
   );
-  filter: blur(2px);
+  filter: blur(2.5px);
 }
 
-.neon-top-loader.is-complete {
-  opacity: 0;
-}
-
-/* Full-Viewport Neon Scanline + MicroSlats Reveal Curtain */
-.neon-reveal-curtain {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 9990;
-  pointer-events: none;
-  overflow: hidden;
-  transition: opacity 0.45s ease;
-}
-
-.neon-scan-beam {
+/* Full-Viewport Horizontal Neon Scan Beam */
+.neon-sweep-beam {
   position: absolute;
   top: 0;
-  left: -20%;
-  width: 24%;
+  left: -30%;
+  width: 30%;
   height: 100%;
+  z-index: 3;
   background: linear-gradient(
     90deg,
     rgba(56, 189, 248, 0) 0%,
     rgba(56, 189, 248, 0.14) 55%,
-    rgba(255, 255, 255, 0.32) 85%,
-    rgba(168, 85, 247, 0) 100%
+    rgba(255, 255, 255, 0.34) 88%,
+    rgba(217, 70, 239, 0) 100%
   );
-  animation: fullSweepAcross 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: neonBeamFullSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes fullSweepAcross {
-  0%   { left: -24%; opacity: 0.9; }
-  100% { left: 104%; opacity: 0; }
+@keyframes neonBeamFullSweep {
+  0%   { left: -30%; opacity: 0.95; }
+  100% { left: 105%; opacity: 0; }
 }
 
+/* MicroSlats Shutters */
 .micro-slats-grid {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
 }
 
 .micro-slats-grid span {
   height: 100%;
-  background: rgba(8, 8, 12, 0.65);
-  border-right: 1px solid rgba(56, 189, 248, 0.08);
+  background: #07080d;
+  border-right: 1px solid rgba(56, 189, 248, 0.12);
   transform-origin: right center;
-  animation: slatOpen 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: microSlatReveal 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .micro-slats-grid span:nth-child(1) { animation-delay: 0.02s; }
-.micro-slats-grid span:nth-child(2) { animation-delay: 0.05s; }
-.micro-slats-grid span:nth-child(3) { animation-delay: 0.08s; }
-.micro-slats-grid span:nth-child(4) { animation-delay: 0.11s; }
-.micro-slats-grid span:nth-child(5) { animation-delay: 0.14s; }
-.micro-slats-grid span:nth-child(6) { animation-delay: 0.17s; }
-.micro-slats-grid span:nth-child(7) { animation-delay: 0.20s; }
-.micro-slats-grid span:nth-child(8) { animation-delay: 0.23s; }
+.micro-slats-grid span:nth-child(2) { animation-delay: 0.045s; }
+.micro-slats-grid span:nth-child(3) { animation-delay: 0.07s; }
+.micro-slats-grid span:nth-child(4) { animation-delay: 0.095s; }
+.micro-slats-grid span:nth-child(5) { animation-delay: 0.12s; }
+.micro-slats-grid span:nth-child(6) { animation-delay: 0.145s; }
+.micro-slats-grid span:nth-child(7) { animation-delay: 0.17s; }
+.micro-slats-grid span:nth-child(8) { animation-delay: 0.195s; }
 
-@keyframes slatOpen {
-  0%   { transform: scaleX(1); opacity: 0.85; }
+@keyframes microSlatReveal {
+  0%   { transform: scaleX(1); opacity: 0.92; }
   100% { transform: scaleX(0); opacity: 0; }
 }
 
-.neon-reveal-curtain.is-opened {
-  opacity: 0;
-}
-
-/* ==========================================================================
-   2. PAGE BLUR TRANSITIONS (hub-shell.js)
-   ========================================================================== */
 body.is-zoom-leaving {
   opacity: 0.35;
-  filter: blur(8px);
-  transition: opacity 0.2s ease, filter 0.2s ease;
-}
-
-body.is-zoom-arriving {
-  opacity: 0.6;
-  filter: blur(5px);
-}
-
-.hub-zoom-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  pointer-events: none;
-  opacity: 0;
-  backdrop-filter: blur(10px);
-  transition: opacity 0.2s ease;
-}
-
-.hub-zoom-veil.is-active {
-  opacity: 1;
+  filter: blur(6px);
+  transition: opacity 0.18s ease, filter 0.18s ease;
 }
 
 /* ==========================================================================
-   3. FULL-VIEWPORT 3D BACKGROUND CANVAS LAYER
+   2. FULL-VIEWPORT 3D BACKGROUND CANVAS LAYER
    ========================================================================== */
 .signal-bg-layer {
   position: fixed;
@@ -228,14 +203,14 @@ body.is-zoom-arriving {
 }
 
 /* ==========================================================================
-   4. FLOATING CAPSULE NAVIGATION & SETTINGS POPOVER
+   3. FLOATING CAPSULE NAVIGATION & SETTINGS POPOVER
    ========================================================================== */
 .floating-header {
   position: fixed;
   top: 18px;
   left: 22px;
   right: 22px;
-  z-index: 50;
+  z-index: 55;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -250,9 +225,9 @@ body.is-zoom-arriving {
   gap: 4px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(16, 20, 30, 0.68);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(16, 20, 30, 0.72);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   max-width: calc(100vw - 175px);
@@ -283,7 +258,7 @@ body.is-zoom-arriving {
 
 .hud-pill-btn:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .hud-pill-btn.active {
@@ -323,11 +298,11 @@ body.is-zoom-arriving {
   width: 235px;
   padding: 12px;
   border-radius: 20px;
-  background: rgba(14, 18, 28, 0.92);
+  background: rgba(14, 18, 28, 0.94);
   backdrop-filter: blur(24px);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
-  z-index: 80;
+  z-index: 90;
 }
 
 .settings-pop-head {
@@ -373,7 +348,7 @@ body.is-zoom-arriving {
 }
 
 /* ==========================================================================
-   5. LANDING & AUTH STAGE (index.html)
+   4. LANDING / AUTH STAGE & OVERVIEW DASHBOARD STAGE (index.html)
    ========================================================================== */
 .landing-topbar {
   position: relative;
@@ -475,7 +450,7 @@ body.is-zoom-arriving {
   padding: 14px 16px;
   border-radius: 18px;
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
@@ -486,7 +461,7 @@ body.is-zoom-arriving {
 .mini-stat-pill:hover {
   transform: translateY(-2px);
   border-color: rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.075);
+  background: rgba(255, 255, 255, 0.085);
 }
 
 .mini-stat-pill .k {
@@ -576,14 +551,6 @@ body.is-zoom-arriving {
   cursor: wait;
 }
 
-.firebase-config-drawer {
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
 .auth-divider {
   display: flex;
   align-items: center;
@@ -625,6 +592,75 @@ body.is-zoom-arriving {
 
 .btn-demo-full:hover {
   background: rgba(255, 255, 255, 0.11);
+}
+
+/* ==========================================================================
+   5. INNER TAB PAGE SHELL (Overview, Tasks, Collections, Portfolio)
+   ========================================================================== */
+.hub-page-shell {
+  position: relative;
+  z-index: 15;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 96px 24px 64px;
+}
+
+.hub-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.hub-page-title {
+  margin: 4px 0 0;
+  font-size: clamp(30px, 4.4vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.overview-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.overview-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.metric-glass-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 24px;
+  text-decoration: none;
+  color: var(--fg);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.08) 0%, rgba(14, 18, 28, 0.78) 100%);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.metric-glass-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.metric-glass-tile .val {
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
@@ -717,7 +753,7 @@ body.is-zoom-arriving {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  background: rgba(14, 18, 28, 0.72);
+  background: rgba(14, 18, 28, 0.74);
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: rgba(243, 245, 248, 0.88);
@@ -753,7 +789,7 @@ button:hover {
 }
 
 button.ghost {
-  background: rgba(16, 20, 30, 0.72);
+  background: rgba(16, 20, 30, 0.74);
   color: #f3f5f8;
   backdrop-filter: blur(14px);
 }
@@ -803,7 +839,7 @@ textarea:focus {
 .card {
   padding: 22px;
   border-radius: 24px;
-  background: rgba(16, 20, 30, 0.72);
+  background: rgba(16, 20, 30, 0.74);
   backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
@@ -840,10 +876,6 @@ textarea:focus {
   display: grid;
   place-items: center;
   padding: 20px;
-}
-
-.invest-modal-backdrop[hidden] {
-  display: none !important;
 }
 
 .invest-modal-card {
@@ -885,12 +917,18 @@ textarea:focus {
   gap: 10px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .landing-stage {
     grid-template-columns: 1fr;
     padding-top: 10px;
   }
   .landing-feature-pills {
+    grid-template-columns: 1fr;
+  }
+  .overview-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-grid-2 {
     grid-template-columns: 1fr;
   }
   .invest-form-grid {
@@ -899,5 +937,11 @@ textarea:focus {
   .invest-bottom-dock {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+@media (max-width: 540px) {
+  .overview-grid-4 {
+    grid-template-columns: 1fr;
   }
 }
