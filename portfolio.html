@@ -1,59 +1,203 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Portfolio — My Hub</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#08080c" />
+  <title>Portfolio • My Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .project-glass-card {
+      padding: 24px;
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(14, 18, 28, 0.82) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+    }
+  </style>
 </head>
 <body>
-<header id="nav" class="floating-header"></header>
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn" href="./index.html">Overview</a>
+      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn" href="./money.html">Money</a>
+      <a class="hud-pill-btn" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn" href="./assets.html">Assets</a>
+      <a class="hud-pill-btn" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn active" href="./portfolio.html">Portfolio</a>
+    </nav>
 
-<main class="inner-workspace">
-  <div class="page-header">
-    <h2>Portfolio</h2>
-    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+    <div class="header-right">
+      <div class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
+          <span class="sync-dot"></span>
+          <span>Settings ⚙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="hub-page-shell">
+    <div class="hub-page-header">
+      <div>
+        <div class="invest-eyebrow">BUILDER IDENTITY &amp; SHIPPED BUILDS</div>
+        <h1 class="hub-page-title">Portfolio</h1>
+      </div>
+      <button id="btn-open-proj-modal" type="button">+ Add Project</button>
+    </div>
+
+    <!-- Profile Identity Banner -->
+    <section class="card" style="margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px;">
+      <div>
+        <div style="font-size:24px; font-weight:700;">Anji Budhiredla</div>
+        <div class="mute" style="margin-top:4px; max-width:640px;">
+          Web App Builder, Cybersecurity Analyst &amp; Swing Trader • Building 3D interactive web apps, cloud-synced tools, and equity trackers.
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="hud-pill-btn" style="border:1px solid rgba(255,255,255,0.2);" href="https://github.com/itsAnji-Dev" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </section>
+
+    <!-- Projects Showcase Grid -->
+    <section id="projects-grid" class="projects-grid"></section>
+  </main>
+
+  <!-- Add Project Modal -->
+  <div id="proj-modal" class="invest-modal-backdrop" hidden>
+    <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="proj-modal-title">
+      <div class="invest-modal-head">
+        <h3 id="proj-modal-title">Add Portfolio Project</h3>
+        <button id="close-proj-modal" class="x" type="button">✕</button>
+      </div>
+      <form id="proj-form" class="invest-modal-form">
+        <input id="proj-title" type="text" maxlength="60" placeholder="Project Name (e.g. My Hub OS)" required />
+        <input id="proj-stack" type="text" maxlength="60" placeholder="Tech Stack (e.g. Three.js • Firebase • PWA)" required />
+        <input id="proj-url" type="url" placeholder="Live Link (https://...)" />
+        <textarea id="proj-desc" rows="3" maxlength="180" placeholder="Short summary of what this project does"></textarea>
+        <div class="row" style="margin-top:6px; margin-bottom:0;">
+          <button type="submit" style="flex:1;">Save Project</button>
+          <button id="cancel-proj-btn" class="ghost" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
   </div>
 
-  <form class="card list" id="prof-form" style="gap:10px">
-    <input name="name" id="prof-name-in" placeholder="Your display title (e.g. ANJI)">
-    <input name="bio" id="prof-bio-in" placeholder="Short bio">
-    <button type="submit" style="align-self:flex-start">Save profile</button>
-  </form>
+  <script type="module" src="./liquid-glass.js"></script>
+  <script type="module" src="./hub-shell.js"></script>
 
-  <div class="card" style="margin-top:14px">
-    <div class="big" id="prof-name-out">Your name</div>
-    <div class="mute" id="prof-bio-out">Your bio appears here.</div>
-  </div>
-</main>
+  <script type="module">
+    const STORAGE_KEY = 'myhub_portfolio_v1';
+    const DEFAULT_PROJECTS = [
+      {
+        id: 'p_myhub',
+        title: 'My Hub • Personal Command Center',
+        stack: 'Three.js • Firebase • Liquid Glass PWA',
+        url: 'https://itsanji-dev.github.io/superbase/',
+        desc: 'Multi-module personal wealth, real estate assets, cashflow, and task execution hub with 3D WebGL stages.'
+      },
+      {
+        id: 'p_firearena',
+        title: 'Fire Arena 3D',
+        stack: 'WebGL • Three.js • JavaScript',
+        url: 'https://github.com/itsAnji-Dev',
+        desc: 'Interactive 3D browser arena environment and asset engine.'
+      }
+    ];
 
-<script type="module">
-import { initHubSync, S, saveState } from "./firebase-sync.js";
+    let state = { projects: DEFAULT_PROJECTS };
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (Array.isArray(raw.projects) && raw.projects.length) state.projects = raw.projects;
+    } catch (_) {}
 
-function renderProfile() {
-  document.getElementById('prof-name-in').value = S.profile.name || '';
-  document.getElementById('prof-bio-in').value = S.profile.bio || '';
-  document.getElementById('prof-name-out').textContent = S.profile.name || 'Your name';
-  document.getElementById('prof-bio-out').textContent = S.profile.bio || 'Your bio appears here.';
-}
+    let fbSync = null;
+    try { fbSync = await import('./firebase-sync.js'); } catch (_) {}
 
-document.getElementById('prof-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  S.profile = { name: d.name, bio: d.bio };
-  renderProfile();
-  await saveState();
-});
+    async function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (fbSync?.saveSection) await fbSync.saveSection('portfolio', state);
+    }
 
-initHubSync({
-  activePage: 'me',
-  requireAuth: true,
-  onReady: renderProfile,
-  onUpdate: renderProfile
-});
-</script>
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderProjects() {
+      const grid = document.getElementById('projects-grid');
+      grid.innerHTML = state.projects.map((p) => `
+        <article class="project-glass-card">
+          <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <span class="tag-pill">${escapeHtml(p.stack)}</span>
+              <button type="button" class="x" data-del-id="${p.id}" title="Remove project">✕</button>
+            </div>
+            <h3 style="margin:0 0 8px; font-size:20px;">${escapeHtml(p.title)}</h3>
+            <p class="mute" style="margin:0; line-height:1.55;">${escapeHtml(p.desc || '')}</p>
+          </div>
+          ${p.url ? `<a class="hud-pill-btn" style="align-self:flex-start; border:1px solid rgba(255,255,255,0.2);" href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Launch Project ↗</a>` : ''}
+        </article>
+      `).join('');
+    }
+
+    const modal = document.getElementById('proj-modal');
+    document.getElementById('btn-open-proj-modal').addEventListener('click', () => { modal.hidden = false; });
+    document.getElementById('close-proj-modal').addEventListener('click', () => { modal.hidden = true; });
+    document.getElementById('cancel-proj-btn').addEventListener('click', () => { modal.hidden = true; });
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+
+    document.getElementById('proj-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('proj-title').value.trim();
+      const stack = document.getElementById('proj-stack').value.trim();
+      const url = document.getElementById('proj-url').value.trim();
+      const desc = document.getElementById('proj-desc').value.trim();
+      if (!title) return;
+
+      state.projects.unshift({ id: Date.now().toString(36), title, stack, url, desc });
+      modal.hidden = true;
+      e.target.reset();
+      renderProjects();
+      await persist();
+    });
+
+    document.getElementById('projects-grid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-id]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-del-id');
+      state.projects = state.projects.filter((x) => x.id !== id);
+      renderProjects();
+      await persist();
+    });
+
+    renderProjects();
+  </script>
 </body>
 </html>
