@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HUB SHELL — Frosted Tab Transitions, Back-Button Recovery, Nav & Settings
+   HUB SHELL — 100% Full-Span Neon Loader, Nav Capsule & Settings Popover
    ========================================================================== */
 
 let deferredInstallPrompt = null;
@@ -9,80 +9,101 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredInstallPrompt = e;
 });
 
+// Full-Viewport 100% Neon Light Loading Beam & MicroSlats Curtain
+export function playNeonLoader() {
+  const existing = document.getElementById('neon-boot-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'neon-boot-overlay';
+  overlay.className = 'neon-boot-overlay';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.innerHTML = `
+    <div class="neon-top-track">
+      <div class="neon-top-fill"></div>
+    </div>
+    <div class="neon-sweep-beam"></div>
+    <div class="micro-slats-grid">
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const fill = overlay.querySelector('.neon-top-fill');
+  requestAnimationFrame(() => {
+    if (fill) fill.style.width = '55%';
+    setTimeout(() => {
+      if (fill) fill.style.width = '100%';
+    }, 150);
+  });
+
+  setTimeout(() => {
+    overlay.classList.add('is-done');
+    setTimeout(() => overlay.remove(), 380);
+  }, 560);
+}
+
 function clearTransitionState() {
-  document.body.classList.remove('is-zoom-leaving', 'is-zoom-arriving');
+  document.body.classList.remove('is-zoom-leaving');
   document.body.style.opacity = '';
   document.body.style.filter = '';
-  document.body.style.transform = '';
   document.body.style.pointerEvents = '';
-
-  const veil = document.querySelector('.hub-zoom-veil');
-  if (veil) {
-    veil.classList.remove('is-active');
-  }
 }
 
-// Immediately clear any frozen transition classes when returning via Browser Back/Forward
 window.addEventListener('pageshow', clearTransitionState);
 window.addEventListener('popstate', clearTransitionState);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') clearTransitionState();
-});
 
-function ensureBlurVeil() {
-  let veil = document.querySelector('.hub-zoom-veil');
-  if (!veil) {
-    veil = document.createElement('div');
-    veil.className = 'hub-zoom-veil';
-    veil.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(veil);
-  }
-  return veil;
-}
-
-export function navigateWithBlur(url) {
+export function navigateWithNeon(url) {
   if (!url) return;
-  const veil = ensureBlurVeil();
   document.body.classList.add('is-zoom-leaving');
-  veil.classList.add('is-active');
+
+  const overlay = document.createElement('div');
+  overlay.className = 'neon-boot-overlay';
+  overlay.innerHTML = `
+    <div class="neon-top-track">
+      <div class="neon-top-fill" style="width:0%"></div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => {
+    const fill = overlay.querySelector('.neon-top-fill');
+    if (fill) fill.style.width = '100%';
+  });
 
   setTimeout(() => {
     window.location.href = url;
-  }, 210);
+  }, 190);
 }
 
-function initAssetsNavTab() {
+function normalizeNavTabs() {
+  const currentFile = location.pathname.split('/').pop() || 'index.html';
+
   document.querySelectorAll('nav.hud-capsule').forEach((nav) => {
-    if (nav.querySelector('a[href$="assets.html"]')) return;
-
-    const investLink = nav.querySelector('a[href$="invest.html"]');
-    const assetsLink = document.createElement('a');
-    assetsLink.className = 'hud-pill-btn';
-    assetsLink.href = './assets.html';
-    assetsLink.textContent = 'Assets';
-
-    if (location.pathname.endsWith('/assets.html')) {
-      assetsLink.classList.add('active');
+    // Ensure Assets link exists right after Investments
+    if (!nav.querySelector('a[href$="assets.html"]')) {
+      const investLink = nav.querySelector('a[href$="invest.html"]');
+      const assetsLink = document.createElement('a');
+      assetsLink.className = 'hud-pill-btn';
+      assetsLink.href = './assets.html';
+      assetsLink.textContent = 'Assets';
+      if (investLink && investLink.nextSibling) {
+        nav.insertBefore(assetsLink, investLink.nextSibling);
+      } else {
+        nav.appendChild(assetsLink);
+      }
     }
 
-    if (investLink && investLink.nextSibling) {
-      nav.insertBefore(assetsLink, investLink.nextSibling);
-    } else {
-      nav.appendChild(assetsLink);
-    }
+    // Highlight active tab cleanly
+    nav.querySelectorAll('a.hud-pill-btn').forEach((a) => {
+      const targetFile = (a.getAttribute('href') || '').split('/').pop() || 'index.html';
+      a.classList.toggle('active', targetFile === currentFile);
+    });
   });
 }
 
 function initTabNavigation() {
   clearTransitionState();
-
-  // Gentle frosted blur arrival on page load (no black screen)
-  document.body.classList.add('is-zoom-arriving');
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      document.body.classList.remove('is-zoom-arriving');
-    });
-  });
 
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href]');
@@ -94,21 +115,11 @@ function initTabNavigation() {
 
     const targetUrl = new URL(link.href, window.location.href);
     if (targetUrl.origin !== window.location.origin) return;
-    if (targetUrl.pathname === window.location.pathname && targetUrl.hash) return;
+    if (targetUrl.pathname === window.location.pathname && !targetUrl.search) return;
 
     e.preventDefault();
-    navigateWithBlur(targetUrl.href);
+    navigateWithNeon(targetUrl.href);
   });
-}
-
-function initGlassSpotlight() {
-  document.addEventListener('pointermove', (e) => {
-    const target = e.target.closest('.card, .mini-stat-pill, .launch-chip, .optical-scan-card');
-    if (!target) return;
-    const rect = target.getBoundingClientRect();
-    target.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    target.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  }, { passive: true });
 }
 
 function initSettingsPopover() {
@@ -124,20 +135,20 @@ function initSettingsPopover() {
     popover.innerHTML = `
       <div class="settings-pop-head">
         <span>Command Settings</span>
-        <span class="settings-sync-chip"><span class="sync-dot"></span> Active</span>
+        <span class="settings-sync-chip"><span class="sync-dot"></span> Synced</span>
       </div>
       <div class="settings-pop-list">
         <button type="button" class="settings-row-btn" data-action="home">
-          <span class="s-ico">🏠</span><span>Overview Stage</span>
+          <span>🏠</span><span>Overview Stage</span>
         </button>
         <button type="button" class="settings-row-btn" data-action="install">
-          <span class="s-ico">📲</span><span>Install App</span>
+          <span>📲</span><span>Install App</span>
         </button>
         <button type="button" class="settings-row-btn" data-action="refresh">
-          <span class="s-ico">🔄</span><span>Refresh Cache</span>
+          <span>🔄</span><span>Refresh Cache</span>
         </button>
         <button type="button" class="settings-row-btn" data-action="signout">
-          <span class="s-ico">🚪</span><span>Account / Sign Out</span>
+          <span>🚪</span><span>Sign Out</span>
         </button>
       </div>
     `;
@@ -160,7 +171,7 @@ function initSettingsPopover() {
     popover.hidden = true;
 
     if (action === 'home') {
-      navigateWithBlur('./index.html');
+      navigateWithNeon('./index.html');
     } else if (action === 'install') {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
@@ -181,15 +192,15 @@ function initSettingsPopover() {
         const fb = await import('./firebase-sync.js');
         if (typeof fb.signOutUser === 'function') await fb.signOutUser();
       } catch (_) {}
-      navigateWithBlur('./index.html');
+      navigateWithNeon('./index.html');
     }
   });
 }
 
 function bootHubShell() {
-  initAssetsNavTab();
+  playNeonLoader();
+  normalizeNavTabs();
   initTabNavigation();
-  initGlassSpotlight();
   initSettingsPopover();
 }
 
