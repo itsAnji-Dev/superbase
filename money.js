@@ -198,7 +198,7 @@ document.getElementById('tx-form').addEventListener('submit', async (e) => {
   const note = txNoteInput.value.trim() || selectedCategory
 
   state.entries.unshift({
-    id: Date.now().toString(36),
+    id: crypto.randomUUID(),
     type: activeTxType,
     amount,
     category: selectedCategory,

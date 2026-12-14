@@ -57,7 +57,7 @@ document.getElementById('task-form').addEventListener('submit', async (e) => {
   if (!title) return
 
   state.tasks.unshift({
-    id: Date.now().toString(36),
+    id: crypto.randomUUID(),
     title,
     priority,
     done: false,

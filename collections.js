@@ -55,7 +55,7 @@ document.getElementById('col-form').addEventListener('submit', async (e) => {
   const note = document.getElementById('col-note').value.trim()
   if (!name) return
 
-  state.items.unshift({ id: Date.now().toString(36), emoji, name, note })
+  state.items.unshift({ id: crypto.randomUUID(), emoji, name, note })
   document.getElementById('col-name').value = ''
   document.getElementById('col-note').value = ''
   renderShelf()

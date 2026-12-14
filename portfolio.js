@@ -63,7 +63,7 @@ document.getElementById('proj-form').addEventListener('submit', async (e) => {
   if (!title) return
 
   state.projects.unshift({
-    id: Date.now().toString(36),
+    id: crypto.randomUUID(),
     title,
     stack,
     url,

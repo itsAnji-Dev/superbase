@@ -68,11 +68,16 @@ export async function identify() {
   })
   return uid
 }
+import { rowStore } from './rows.js'
+const store = rowStore(
+  { doc, collection, getDocsFromServer, getDocFromServer, runTransaction },
+  db,
+  current,
+)
 const root = (uid) => doc(db, 'users', uid)
 const journal = (uid) => collection(root(uid), 'records')
 export async function load(uid, sectionsOnly) {
-  const snap = await getDocFromServer(root(uid))
-  const data = snap.data() || {}
+  const data = await store.read(uid, root(uid), sectionsOnly)
   delete data.records
   if (!sectionsOnly) {
     try {
@@ -85,6 +90,7 @@ export async function load(uid, sectionsOnly) {
   return data
 }
 export async function change(uid, key, before, after, id) {
+  if (!id && (await store.write(uid, key, before, after))) return
   const ref = id ? doc(journal(uid), id) : root(uid)
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref)

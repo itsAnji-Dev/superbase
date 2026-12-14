@@ -51,7 +51,12 @@ export async function openSession(modulePage = false) {
         }
         return null
       }
-      data = await cloud.load(owner, modulePage)
+      data = await cloud.load(
+        owner,
+        modulePage
+          ? location.pathname.split('/').pop().replace('.html', '')
+          : false,
+      )
     }
     check()
     for (const [key, field] of Object.entries(sections)) {

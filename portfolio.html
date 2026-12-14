@@ -89,7 +89,7 @@
       <form id="proj-form" class="invest-modal-form">
         <input id="proj-title" type="text" maxlength="60" placeholder="Project Name (e.g. My Hub OS)" required />
         <input id="proj-stack" type="text" maxlength="60" placeholder="Tech Stack (e.g. Three.js • Firebase • PWA)" required />
-        <input id="proj-url" type="url" placeholder="Live Link (https://...)" />
+        <input id="proj-url" maxlength="2048" pattern="https://.+" type="url" placeholder="Live Link (https://...)" />
         <textarea id="proj-desc" rows="3" maxlength="180" placeholder="Short summary of what this project does"></textarea>
         <div class="row" style="margin-top:6px; margin-bottom:0;">
           <button type="submit" style="flex:1;">Save Project</button>
