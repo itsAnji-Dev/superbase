@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, same, valid } from '../model.js'
+import { summarize, same, valid, workspaceData, taskSection } from '../model.js'
 test('year boundary and net worth exclude P&L', () => {
   const result = summarize(
     {
@@ -41,4 +41,27 @@ test('validate calendar dates, kind and quantities', () => {
     { kind: 'Task' },
   ])
     assert(!valid({ ...r, ...bad }))
+})
+
+test('task wrappers preserve legacy lists and concurrent edits', () => {
+  const tasks = [
+    { id: 'old', title: 'Existing', priority: 'Normal', done: false },
+  ]
+  for (const raw of [
+    tasks,
+    JSON.stringify(tasks),
+    { tasks },
+    JSON.stringify({ tasks }),
+  ]) {
+    const data = workspaceData({ tasks: raw })
+    assert.deepEqual(data.blocked, [])
+    assert.deepEqual(data.tasks, { tasks })
+    assert(same(taskSection(raw), data.tasks))
+    data.tasks.tasks[0].done = true
+    assert(!same(taskSection(raw), data.tasks))
+    assert(!tasks[0].done)
+  }
+  for (const tasks of [{ unrecognized: 1 }, [null], 'invalid'])
+    assert.deepEqual(workspaceData({ tasks }).blocked, ['tasks'])
+  assert.equal(taskSection(undefined), undefined)
 })

@@ -31,7 +31,7 @@ const firebaseConfig = {
   measurementId: 'G-Q9J6R7YCE8',
 }
 
-import { same } from './model.js'
+import { same, taskSection } from './model.js'
 const app = getApps()[0] || initializeApp(firebaseConfig)
 const auth = getAuth(app)
 const db = getFirestore(app)
@@ -94,16 +94,30 @@ export async function change(uid, key, before, after, id) {
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref)
     const remote = id ? snap.data() : snap.data()?.[key]
-    if (current() !== uid || !same(remote, before)) throw Error('Conflict')
+    if (
+      current() !== uid ||
+      !same(!id && key === 'tasks' ? taskSection(remote) : remote, before)
+    )
+      throw Error('Conflict')
     if (id) {
       if (after) tx.set(ref, after)
       else tx.delete(ref)
-    } else
-      tx.set(
-        ref,
-        { [key]: after, updatedAt: serverTimestamp() },
-        { mergeFields: [key, 'updatedAt'] },
-      )
+    } else {
+      const patch = { [key]: after, updatedAt: serverTimestamp() }
+      // Full-root validation requires a list wrapper on legacy accounts.
+      // Preserve the transaction's current list when another section is saved.
+      const tasks = snap.data()?.tasks
+      if (
+        key !== 'tasks' &&
+        tasks !== undefined &&
+        !Array.isArray(tasks?.tasks)
+      ) {
+        const wrapped = taskSection(tasks)
+        if (!Array.isArray(wrapped?.tasks)) throw Error('Unsupported tasks')
+        patch.tasks = wrapped
+      }
+      tx.set(ref, patch, { mergeFields: Object.keys(patch) })
+    }
   })
 }
 
