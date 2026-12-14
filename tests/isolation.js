@@ -11,6 +11,7 @@ export async function isolation(browser, base) {
     export const current=()=>uid
     export const identify=async()=>uid
     export async function load(){
+      if(location.hash==='#older')return {tasks:{tasks:[{id:'a',title:'Legacy',due:1735776000000}]},assets:{assets:[null]},money:{entries:[{ts:{seconds:1735776000},amount:125,type:'expense',note:'Legacy payment'}]},records:[]}
       if(location.hash==='#race')uid='beta'
       if(location.hash==='#blocked'&&!sessionStorage.getItem('retried')){
         sessionStorage.setItem('retried','1')
@@ -31,11 +32,16 @@ export async function isolation(browser, base) {
   assert(!(await p.isVisible('#google')))
   await p.click('#retry')
   await p.waitForSelector('#home')
-  await p.goto(base + 'index.html#race')
+  await p.goto(base + 'index.html#older')
+  await p.waitForSelector('#home')
+  assert.match(await p.textContent('#recent'), /Legacy payment/)
+  assert.match(await p.textContent('#warning'), /assets/)
+  assert.equal(await p.textContent('#net'), 'Unavailable')
+  await p.goto(base + '#race')
   await p.waitForSelector('#disconnect')
   assert(!(await p.isVisible('#home')))
   assert(!(await p.getByText('Account A').count()))
-  await p.goto(base)
+  await p.goto(base + 'index.html')
   await p.waitForSelector('#home')
   const result = await p.evaluate(async () => {
     const { restore, saveRecord } = await import('./session.js')

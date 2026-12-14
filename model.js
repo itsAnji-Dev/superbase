@@ -1,4 +1,4 @@
-import {types,validValue} from './modules.js'
+import { types, validValue } from './modules.js'
 export const sections = {
   tasks: 'tasks',
   money: 'entries',
@@ -59,19 +59,60 @@ export function summarize(data, now = new Date()) {
     const m = months.find((m) => m.key === monthKey(new Date(entry.ts)))
     if (m) m[entry.type] += n
   }
-  const assets = (data.assets?.assets || []).reduce(
-    (s, a) => s + (Number(a.predictedValue) || 0),
-    0,
-  )
+  const assets = data.blocked?.includes('assets')
+    ? null
+    : (data.assets?.assets || []).reduce(
+        (s, a) => s + (Number(a.predictedValue) || 0),
+        0,
+      )
   const debt = data.records?.reduce(
     (s, r) => s + (r.kind === 'Liability' ? r.value : 0),
     0,
   )
   return {
     months,
-    cash,
+    cash: data.blocked?.includes('money') ? null : cash,
     assets,
     debt,
-    net: debt == null ? null : cash + assets - debt,
+    net:
+      debt == null || assets == null || data.blocked?.includes('money')
+        ? null
+        : cash + assets - debt,
   }
+}
+
+// Older releases used epoch milliseconds or Firestore Timestamp values.
+// Derive a display date without changing the stored field or its type.
+export function displayDate(value) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value))
+    return value
+  let ms
+  if (typeof value === 'number') ms = value
+  else if (typeof value === 'string' && /^\d{10,13}$/.test(value))
+    ms = Number(value)
+  else if (Number.isFinite(value?.seconds)) ms = value.seconds * 1000
+  if (!Number.isFinite(ms)) return ''
+  const date = new Date(Math.abs(ms) < 1e11 ? ms * 1000 : ms)
+  return Number.isFinite(date.valueOf()) ? date.toISOString() : ''
+}
+export function workspaceData(source) {
+  const data = { records: source.records, blocked: [] }
+  for (const [name, field] of Object.entries(sections)) {
+    const section = source[name]
+    if (section === undefined) continue
+    const rows = section?.[field]
+    if (
+      !Array.isArray(rows) ||
+      rows.some((r) => !r || typeof r !== 'object' || Array.isArray(r))
+    ) {
+      data.blocked.push(name)
+      continue
+    }
+    try {
+      data[name] = structuredClone(section)
+    } catch {
+      data.blocked.push(name)
+    }
+  }
+  return data
 }

@@ -9,7 +9,7 @@ import {
   backup,
   restore,
 } from './session.js'
-import { summarize, kinds, monthKey } from './model.js'
+import { summarize, kinds, monthKey, displayDate } from './model.js'
 import { orbit } from './orbit.js'
 const $ = (s) => document.querySelector(s)
 const make = (tag, text, parent) => {
@@ -168,7 +168,12 @@ function list() {
   }))
   function add(items, page, name, date, detail) {
     for (const item of items || [])
-      all.push({ title: name(item), page, sub: detail(item), date: date(item) })
+      all.push({
+        title: name(item),
+        page,
+        sub: detail(item),
+        date: displayDate(date(item)),
+      })
   }
   add(
     data.tasks?.tasks,
@@ -436,7 +441,15 @@ function render() {
   const { net, cash, assets, debt, months } = summarize(data)
   $('#net').textContent = money(net)
   $('#net').classList.toggle('wide', money(net).length > 9)
-  $('#warning').hidden = !!data.records
+  $('#warning').hidden = !!data.records && !data.blocked.length
+  if (data.blocked.length) {
+    $('#warning').textContent =
+      'Older format detected in ' +
+      data.blocked.join(', ') +
+      '. Those sections and backups are paused. Your saved data has not changed.'
+  }
+  if (data.blocked.includes('money')) $('#flow').hidden = true
+  if (data.blocked.includes('tasks')) $('#focus').hidden = true
   $('#add').disabled = !data.records
   $('.stats').replaceChildren()
   for (const [name, value] of [
@@ -548,7 +561,7 @@ $('#settings').onclick = () => {
     b.className = 'line'
     update()
   }
-  if (!data.records) {
+  if (!data.records || data.blocked.length) {
     make('p', 'Backups require access to all records.', content)
     return
   }
@@ -705,6 +718,18 @@ async function start() {
     $('#gate').hidden = true
     $('#tools').hidden = $('#home').hidden = false
   } catch (error) {
+    const stage = data ? 'display' : signedIn ? 'records' : 'session'
+    const code = [
+      'TypeError',
+      'DataCloneError',
+      'RangeError',
+      'ReferenceError',
+    ].includes(error.name)
+      ? error.name
+      : 'load'
+    const line = String(error.stack || '').match(
+      /\/(overview|session|rows|model|workspaces|modules|firebase-sync)\.js:(\d+)/,
+    )
     finished = true
     data = null
     $('#retry').hidden = false
@@ -715,6 +740,14 @@ async function start() {
         : signedIn
           ? 'Signed in, but the workspace could not load. Retry the connection.'
           : 'Could not check your session. Retry the connection.')
+    if (!messages[error.code])
+      $('#status').textContent +=
+        ' (' +
+        stage +
+        ' · ' +
+        code +
+        (line ? ' · ' + line[1] + ' ' + line[2] : '') +
+        ')'
     $('#disconnect').hidden = isDemoMode()
     if (signedIn) {
       for (const selector of [

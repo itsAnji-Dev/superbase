@@ -1,5 +1,5 @@
 import { validateBackup } from './backup.js'
-import { sections, valid, same } from './model.js'
+import { sections, valid, same, workspaceData } from './model.js'
 const flag = 'lh-demo-tab-v3',
   demoKey = 'lh-sandbox-v3'
 export const isDemoMode = () => sessionStorage.getItem(flag) === 'yes'
@@ -61,17 +61,26 @@ export async function openSession(modulePage = false, onIdentified = () => {}) {
       )
     }
     check()
-    for (const [key, field] of Object.entries(sections)) {
-      if (data[key] !== undefined && !Array.isArray(data[key]?.[field]))
-        throw Error('Invalid section')
-    }
-    if (data.records && !data.records.every(valid)) data.records = null
+    data = workspaceData(data)
+    const page = location.pathname.split('/').pop().replace('.html', '')
+    if (
+      modulePage &&
+      data.blocked.includes(page === 'invest' ? 'investEarnings' : page)
+    )
+      throw Error('Unsupported section')
+    if (
+      data.records &&
+      (!Array.isArray(data.records) || !data.records.every(valid))
+    )
+      data.records = null
     baseline = structuredClone(data)
     return data
   } catch (e) {
     if (modulePage) {
       document.body.textContent =
-        'Cannot open workspace. Check your connection. '
+        e.message === 'Unsupported section'
+          ? 'This section uses an older format. No data was changed. '
+          : 'Cannot open workspace. Check your connection. '
       const a = document.createElement('a')
       a.href = './index.html'
       a.textContent = 'Return home'
@@ -124,7 +133,11 @@ async function write(key, next, id) {
 }
 export async function saveSection(key, data) {
   try {
-    if (!Object.hasOwn(sections, key) || !Array.isArray(data[sections[key]]))
+    if (
+      baseline?.blocked.includes(key) ||
+      !Object.hasOwn(sections, key) ||
+      !Array.isArray(data[sections[key]])
+    )
       throw Error('Invalid section')
     return await write(key, data)
   } catch (e) {
@@ -146,7 +159,7 @@ export async function saveRecord(id, row) {
 }
 export function backup() {
   check()
-  if (!baseline.records) throw Error('Incomplete')
+  if (!baseline.records || baseline.blocked.length) throw Error('Incomplete')
   const data = { records: baseline.records }
   for (const key of Object.keys(sections))
     if (baseline[key]) data[key] = baseline[key]
@@ -154,6 +167,7 @@ export function backup() {
 }
 export async function restore(file) {
   check()
+  if (baseline.blocked.length) throw Error('Incomplete')
   const { records: rows } = validateBackup(file, owner)
   if (!isDemoMode()) {
     if (rows.length > 400 || !baseline.records || baseline.records.length)
