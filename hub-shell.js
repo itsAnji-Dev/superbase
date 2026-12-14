@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HUB SHELL — Frosted Tab Transitions, Back-Button Recovery & Settings Popover
+   HUB SHELL — Frosted Tab Transitions, Back-Button Recovery, Nav & Settings
    ========================================================================== */
 
 let deferredInstallPrompt = null;
@@ -49,6 +49,28 @@ export function navigateWithBlur(url) {
   setTimeout(() => {
     window.location.href = url;
   }, 210);
+}
+
+function initAssetsNavTab() {
+  document.querySelectorAll('nav.hud-capsule').forEach((nav) => {
+    if (nav.querySelector('a[href$="assets.html"]')) return;
+
+    const investLink = nav.querySelector('a[href$="invest.html"]');
+    const assetsLink = document.createElement('a');
+    assetsLink.className = 'hud-pill-btn';
+    assetsLink.href = './assets.html';
+    assetsLink.textContent = 'Assets';
+
+    if (location.pathname.endsWith('/assets.html')) {
+      assetsLink.classList.add('active');
+    }
+
+    if (investLink && investLink.nextSibling) {
+      nav.insertBefore(assetsLink, investLink.nextSibling);
+    } else {
+      nav.appendChild(assetsLink);
+    }
+  });
 }
 
 function initTabNavigation() {
@@ -165,6 +187,7 @@ function initSettingsPopover() {
 }
 
 function bootHubShell() {
+  initAssetsNavTab();
   initTabNavigation();
   initGlassSpotlight();
   initSettingsPopover();
