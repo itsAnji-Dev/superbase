@@ -1,231 +1,358 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>My Hub — Personal Command Center</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#090b0f">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07090d" />
+  <title>My Hub — Personal Command Center</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-
-<!-- POST-LOGIN NEON REVEAL CURTAIN -->
-<div id="neon-reveal" class="neon-reveal-overlay" hidden title="Click to skip">
-  <div class="neon-tube-track"><div class="neon-tube-core"></div></div>
-  <div class="neon-light-beam"></div>
-  <div class="neon-reveal-center">
-    <div class="neon-reveal-wordmark" id="neon-wordmark">MY HUB</div>
-    <div class="neon-reveal-sub">SYSTEM AUTHENTICATED • ENTERING STAGE</div>
+  <!-- NEON REVEAL OPENING CURTAIN -->
+  <div id="neon-curtain" class="neon-reveal-overlay is-active" title="Click to enter">
+    <div class="neon-tube-track"><div class="neon-tube-core"></div></div>
+    <div class="neon-light-beam"></div>
+    <div class="neon-reveal-center">
+      <div class="neon-reveal-wordmark">MY HUB</div>
+      <div class="neon-reveal-sub">OPTICAL COMMAND INTERFACE</div>
+    </div>
   </div>
-</div>
 
-<!-- 3D LANDING GATEWAY -->
-<div id="landing">
-  <canvas id="bg3d"></canvas>
-  <div class="grid-overlay"></div>
+  <!-- ======================================================================
+       LANDING / SIGN-IN GATEWAY
+       ====================================================================== -->
+  <section id="landing">
+    <canvas id="bg3d"></canvas>
+    <div class="grid-overlay"></div>
 
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">H</span> My Hub</div>
-    <div style="display:flex;align-items:center;gap:8px">
-      <div class="hud-capsule" style="padding:6px 14px;font-size:12px">
-        <span class="sync-dot"></span>&nbsp;Cloud Synced OS
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">H</div>
+        <span>My Hub</span>
       </div>
-      <div class="hud-capsule">
-        <button type="button" class="hud-pill-btn install-pill" id="landing-install" data-install-btn>Install App ⬇</button>
-      </div>
-    </div>
-  </header>
-
-  <section class="hero">
-    <div class="hero-copy">
-      <div class="hud-capsule" style="padding:6px 14px;font-size:11.5px;letter-spacing:.08em">PERSONAL COMMAND CENTER</div>
-      <h1>Your life, wealth &amp; <strong>projects</strong> in one space.</h1>
-      <p>Track ₹ cashflow, swing-trade portfolios, daily execution tasks, and collectible shelves with instant multi-device cloud sync.</p>
-      <div class="bento-strip">
-        <div class="bento-mini"><div class="k">Finance</div><div class="v">₹ Ledger &amp; Trends</div></div>
-        <div class="bento-mini"><div class="k">Markets</div><div class="v">Live P&amp;L Tracker</div></div>
-        <div class="bento-mini"><div class="k">Workspace</div><div class="v">Tasks &amp; Vault</div></div>
-      </div>
-    </div>
-
-    <div class="auth-glass">
-      <h2>Enter My Hub</h2>
-      <div class="sub">Sign in to sync across devices or launch instant demo mode.</div>
-      <button id="g" class="btn-google" type="button">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        Continue with Google
-      </button>
-      <div class="divider">or with email</div>
-      <input id="em" type="email" placeholder="Email address" autocomplete="email">
-      <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
-      <div class="row" style="margin:0">
-        <button id="si" type="button" style="flex:1">Sign in</button>
-        <button class="ghost" id="su" type="button" style="flex:1">Create account</button>
-      </div>
-      <button class="ghost" id="demo" type="button">Launch Demo Mode (Local)</button>
-      <div id="msg"></div>
-    </div>
-  </section>
-</div>
-
-<!-- 3D AUTOMATON DASHBOARD -->
-<div id="app" hidden>
-  <header id="nav" class="floating-header"></header>
-
-  <section id="stage" class="automaton-stage mode-rain">
-    <canvas id="automaton-canvas"></canvas>
-    <div class="stage-guides"></div>
-
-    <div class="stage-middle">
-      <div class="editorial-kicker">A COMMAND STUDY OF WEALTH, FOCUS &amp; EXECUTION.</div>
-      <div class="editorial-display" id="stage-title">MY HUB</div>
-
-      <div class="stage-kpi-row">
-        <a href="./money.html" class="mini-stat-pill">
-          <div class="lbl">Net Worth</div>
-          <div class="val" id="kpi-networth">₹0</div>
-        </a>
-        <a href="./money.html" class="mini-stat-pill">
-          <div class="lbl">Cash Balance</div>
-          <div class="val" id="kpi-cash">₹0</div>
-        </a>
-        <a href="./invest.html" class="mini-stat-pill">
-          <div class="lbl">Market P&amp;L</div>
-          <div class="val" id="kpi-pl">₹0</div>
-        </a>
-        <a href="./tasks.html" class="mini-stat-pill">
-          <div class="lbl">Open Tasks</div>
-          <div class="val" id="kpi-tasks">0</div>
-        </a>
-      </div>
-    </div>
-
-    <div class="stage-bottom">
-      <div class="bottom-left-dock">
-        <div class="inside-launch-bar">
-          <a href="./tasks.html" class="launch-chip" id="chip-tasks">Tasks (0) ↗</a>
-          <a href="./money.html" class="launch-chip">Money Ledger ↗</a>
-          <a href="./invest.html" class="launch-chip">Investments ↗</a>
-          <a href="./collections.html" class="launch-chip">Collections ↗</a>
-          <a href="./portfolio.html" class="launch-chip">Portfolio ↗</a>
-        </div>
-
+      <div class="header-right">
         <div class="hud-capsule">
-          <button type="button" class="hud-pill-btn" id="btn-env">☁ Afternoon • Rain ⌄</button>
+          <span class="hud-pill-btn"><i class="sync-dot"></i> Cloud Synced OS</span>
+        </div>
+        <button id="landing-install-btn" type="button" class="ghost">Install App ↓</button>
+      </div>
+    </header>
+
+    <main class="hero">
+      <div class="hero-copy">
+        <div class="hud-capsule">
+          <span class="hud-pill-btn" style="font-size:11px;letter-spacing:.14em;font-weight:700;">PERSONAL COMMAND CENTER</span>
+        </div>
+        <h1>Your life, wealth &amp; <strong>projects</strong> in one space.</h1>
+        <p>Track ₹ cashflow, swing-trade portfolios, daily execution tasks, and collectible shelves with instant multi-device cloud sync.</p>
+
+        <div class="bento-strip">
+          <div class="bento-mini">
+            <div class="k">FINANCE</div>
+            <div class="v">₹ Ledger &amp; Trends</div>
+          </div>
+          <div class="bento-mini">
+            <div class="k">MARKETS</div>
+            <div class="v">Live P&amp;L Tracker</div>
+          </div>
+          <div class="bento-mini">
+            <div class="k">WORKSPACE</div>
+            <div class="v">Tasks &amp; Vault</div>
+          </div>
         </div>
       </div>
 
-      <div class="bottom-right-dock">
-        <div class="optical-scan-card">
-          <div class="scan-meta">
-            <div class="scan-tag">Optical Scan</div>
-            <div class="scan-title">ASH VEIL</div>
-            <div class="scan-sub">Move pointer or drag reticle</div>
-            <div class="azimuth-row">
-              <span class="azimuth-val" id="azimuth-readout">+0°</span>
-              <div class="azimuth-ticks" id="azimuth-ticks"></div>
+      <div class="auth-glass">
+        <h2>Enter My Hub</h2>
+        <div class="sub">Sign in to sync across devices or launch instant demo mode.</div>
+
+        <button id="google-btn" type="button" class="btn-google">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <div class="divider">or with email</div>
+
+        <input id="email" type="email" placeholder="Email address" autocomplete="email" />
+        <input id="pass" type="password" placeholder="Password" autocomplete="current-password" />
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button id="signin-btn" type="button">Sign in</button>
+          <button id="signup-btn" type="button" class="ghost">Create account</button>
+        </div>
+
+        <button id="demo-btn" type="button" class="ghost">Launch Demo Mode (Local)</button>
+        <div id="msg"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ======================================================================
+       MAIN AUTHENTICATED DASHBOARD (3D TERRANE + AUTOMATON STAGE)
+       ====================================================================== -->
+  <div id="app" hidden>
+    <header id="nav" class="floating-header">
+      <nav class="hud-capsule" aria-label="Primary Sections">
+        <a class="hud-pill-btn active" href="./index.html">Overview</a>
+        <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+        <a class="hud-pill-btn" href="./money.html">Money</a>
+        <a class="hud-pill-btn" href="./invest.html">Investments</a>
+        <a class="hud-pill-btn" href="./collections.html">Collections</a>
+        <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+      </nav>
+
+      <!-- Clean Top-Right Settings Hub -->
+      <div class="header-right">
+        <div class="settings-hub-wrap" id="home-settings-wrap">
+          <div class="hud-capsule">
+            <button type="button" class="hud-pill-btn settings-trigger-btn" id="home-settings-btn" aria-expanded="false">
+              <span class="sync-dot"></span>
+              <span>Settings ⚙</span>
+            </button>
+          </div>
+          <div class="settings-popover-card" id="home-settings-popover" hidden>
+            <div class="settings-pop-head">
+              <span>Command Settings</span>
+              <span class="settings-sync-chip" id="sync-status"><i class="sync-dot"></i> Cloud synced</span>
+            </div>
+            <div class="settings-pop-list">
+              <button type="button" class="settings-row-btn" id="env-settings-btn">
+                <span class="s-ico">🌄</span>
+                <span class="s-lbl" id="env-settings-lbl">Backdrop: Terrane • Dusk</span>
+              </button>
+              <button type="button" class="settings-row-btn" id="install-btn">
+                <span class="s-ico">📲</span>
+                <span class="s-lbl">Install App ↓</span>
+              </button>
+              <button type="button" class="settings-row-btn" id="hide-btn">
+                <span class="s-ico">👁️</span>
+                <span class="s-lbl">Hide ₹</span>
+              </button>
+              <button type="button" class="settings-row-btn" id="logout-btn">
+                <span class="s-ico">🚪</span>
+                <span class="s-lbl">Exit ↗</span>
+              </button>
             </div>
           </div>
-          <div class="scan-reticle" id="scan-reticle" title="Drag to rotate visor">
-            <canvas id="scan-canvas" width="96" height="96"></canvas>
+        </div>
+      </div>
+    </header>
+
+    <main class="automaton-stage">
+      <canvas id="automaton-canvas"></canvas>
+      <div class="stage-guides"></div>
+
+      <div class="stage-middle">
+        <div class="editorial-kicker">A COMMAND STUDY OF WEALTH, FOCUS &amp; EXECUTION.</div>
+        <div class="editorial-display" id="hero-name">ANJI</div>
+
+        <div class="stage-kpi-row">
+          <a class="mini-stat-pill" href="./invest.html">
+            <div class="lbl">NET WORTH</div>
+            <div class="val" id="kpi-net">₹0</div>
+          </a>
+          <a class="mini-stat-pill" href="./money.html">
+            <div class="lbl">CASH BALANCE</div>
+            <div class="val" id="kpi-cash">₹0</div>
+          </a>
+          <a class="mini-stat-pill" href="./invest.html">
+            <div class="lbl">MARKET P&amp;L</div>
+            <div class="val pos" id="kpi-pnl">₹0</div>
+          </a>
+          <a class="mini-stat-pill" href="./tasks.html">
+            <div class="lbl">OPEN TASKS</div>
+            <div class="val" id="kpi-tasks">0</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="stage-bottom">
+        <div class="bottom-left-dock">
+          <div class="inside-launch-bar">
+            <a class="launch-chip" id="chip-tasks" href="./tasks.html">Tasks (0) ↗</a>
+            <a class="launch-chip" href="./money.html">Money Ledger ↗</a>
+            <a class="launch-chip" href="./invest.html">Investments ↗</a>
+            <a class="launch-chip" href="./collections.html">Collections ↗</a>
+            <a class="launch-chip" href="./portfolio.html">Portfolio ↗</a>
+          </div>
+          <div>
+            <button type="button" id="env-btn" class="launch-chip">
+              <span>🌄 Terrane • Dusk ⌄</span>
+            </button>
           </div>
         </div>
 
-        <a href="./tasks.html" class="primary-open-pill">
-          <span>Open Workspace</span>
-          <span class="arrow-circle">↗</span>
-        </a>
+        <div class="bottom-right-dock">
+          <div class="optical-scan-card">
+            <div class="scan-meta">
+              <div class="scan-tag">OPTICAL SCAN</div>
+              <div class="scan-title" id="scan-env-title">TERRANE VEIL</div>
+              <div class="scan-sub">Move pointer or drag reticle</div>
+              <div class="azimuth-row">
+                <div class="azimuth-val" id="azimuth-val">+10°</div>
+                <div class="azimuth-ticks" id="azimuth-ticks"></div>
+              </div>
+            </div>
+
+            <div class="scan-reticle" id="scan-reticle" title="Drag horizontally to rotate camera">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M8 18V8H18M46 8H56V18M56 46V56H46M18 56H8V46" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+                <ellipse cx="32" cy="24" rx="18" ry="4" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
+                <ellipse cx="32" cy="30" rx="22" ry="5" stroke="#ff3b30" stroke-width="1.6"/>
+                <ellipse cx="32" cy="37" rx="15" ry="4" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+                <ellipse cx="32" cy="44" rx="10" ry="3" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+              </svg>
+            </div>
+          </div>
+
+          <a class="primary-open-pill" href="./tasks.html">
+            <span>Open Workspace</span>
+            <span class="arrow-circle">↗</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       INSTALL PWA MODAL
+       ====================================================================== -->
+  <div id="install-modal" class="install-modal-backdrop" hidden>
+    <div class="install-modal-card">
+      <div class="install-modal-top">
+        <h3>Install My Hub</h3>
+        <button id="close-install" type="button" class="x">✕</button>
+      </div>
+      <p class="mute" style="margin-top:0;">Run My Hub as a full-screen desktop or mobile app with offline cache.</p>
+      <div class="install-steps" id="install-steps">
+        <div class="install-step-box"><strong>Desktop (Chrome / Brave / Edge):</strong> Click the install icon in the address bar or click <em>Install Now</em> below.</div>
+        <div class="install-step-box"><strong>Android / iOS:</strong> Open browser menu (⋮ or Share) → <em>Add to Home screen</em>.</div>
+      </div>
+      <div class="install-actions">
+        <button id="native-install-btn" type="button" style="flex:1;">Install Now</button>
+        <button id="dismiss-install-btn" type="button" class="ghost">Close</button>
       </div>
     </div>
-  </section>
-</div>
+  </div>
 
-<script type="module">
-import {
-  initHubSync, inr, balance, invested, cost,
-  signInGoogle, signInEmail, signUpEmail, startDemoSession,
-  triggerAppInstall
-} from "./firebase-sync.js";
-import {
-  initLandingPortal, stopLandingPortal,
-  startAutomatonStage, stopAutomatonStage,
-  cycleEnvironment, ENV_CONFIG,
-  playNeonReveal, hideNeonReveal
-} from "./automaton-3d.js";
+  <!-- Firebase & App Logic -->
+  <script type="module" src="./firebase-sync.js"></script>
 
-const $ = s => document.querySelector(s);
-const msg = t => { $('#msg').textContent = t; };
+  <!-- Resilient Stage, Settings & Demo Fallback Controller -->
+  <script type="module">
+    import { initAutomatonStage, cycleAutomatonMode } from './automaton-3d.js';
 
-$('#azimuth-ticks').innerHTML = Array.from({ length: 19 }, (_, i) =>
-  `<span class="${i === 9 ? 'mid' : ''}"></span>`
-).join('');
-
-initLandingPortal('bg3d');
-$('#landing-install').onclick = () => triggerAppInstall();
-$('#g').onclick = () => signInGoogle(msg);
-$('#si').onclick = () => signInEmail($('#em').value.trim(), $('#pw').value, msg);
-$('#su').onclick = () => signUpEmail($('#em').value.trim(), $('#pw').value, msg);
-$('#demo').onclick = () => startDemoSession();
-
-$('#btn-env').onclick = () => {
-  const next = cycleEnvironment();
-  $('#stage').className = `automaton-stage mode-${next}`;
-  $('#btn-env').textContent = `☁ ${ENV_CONFIG[next].label} ⌄`;
-};
-
-function updateStageHUD(S, user) {
-  const openTasks = S.tasks.filter(t => !t.done).length;
-  const pl = invested() - cost();
-  const displayName = (S.profile.name || (user && user.displayName) || 'MY HUB').toUpperCase();
-
-  $('#stage-title').textContent = displayName;
-  $('#kpi-networth').textContent = inr(balance() + invested());
-  $('#kpi-cash').textContent = inr(balance());
-
-  const plEl = $('#kpi-pl');
-  plEl.textContent = inr(pl);
-  plEl.className = `val ${pl >= 0 ? 'pos' : 'neg'}`;
-
-  $('#kpi-tasks').textContent = openTasks;
-  $('#chip-tasks').textContent = `Tasks (${openTasks}) ↗`;
-}
-
-initHubSync({
-  activePage: 'home',
-  requireAuth: false,
-  onReady(S, user) {
-    stopLandingPortal();
-    $('#landing').hidden = true;
-    $('#app').hidden = false;
-    updateStageHUD(S, user);
-    startAutomatonStage();
-
-    if (!sessionStorage.getItem('hub:revealed')) {
-      sessionStorage.setItem('hub:revealed', '1');
-      playNeonReveal(S.profile.name || user.displayName || 'MY HUB');
+    // 1. Fade out Neon Curtain smoothly
+    const curtain = document.getElementById('neon-curtain');
+    if (curtain) {
+      const hideCurtain = () => curtain.classList.add('is-fading');
+      setTimeout(hideCurtain, 950);
+      curtain.addEventListener('click', hideCurtain);
     }
-  },
-  onUpdate(S, user) {
-    updateStageHUD(S, user);
-  },
-  onSignedOut() {
-    hideNeonReveal(true);
-    stopAutomatonStage();
-    $('#app').hidden = true;
-    $('#landing').hidden = false;
-    initLandingPortal('bg3d');
-  }
-});
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
-  });
-}
-</script>
+    // 2. Initialize 3D Terrane & Automaton Stage
+    initAutomatonStage();
+
+    // 3. Settings Popover Toggle
+    const settingsBtn = document.getElementById('home-settings-btn');
+    const settingsPop = document.getElementById('home-settings-popover');
+    const settingsWrap = document.getElementById('home-settings-wrap');
+    if (settingsBtn && settingsPop) {
+      settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = settingsPop.hidden;
+        settingsPop.hidden = !open;
+        settingsBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (settingsWrap && !settingsWrap.contains(e.target)) {
+          settingsPop.hidden = true;
+          settingsBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // 4. Switch 3D Backdrop from Settings or Bottom Dock
+    const envSettingsBtn = document.getElementById('env-settings-btn');
+    const envSettingsLbl = document.getElementById('env-settings-lbl');
+    const scanEnvTitle = document.getElementById('scan-env-title');
+
+    window.addEventListener('hub:mode-changed', (e) => {
+      const mode = e.detail;
+      if (envSettingsLbl && mode) envSettingsLbl.textContent = `Backdrop: ${mode.label}`;
+      if (scanEnvTitle && mode) scanEnvTitle.textContent = mode.label.replace('•', '').toUpperCase();
+    });
+
+    if (envSettingsBtn) {
+      envSettingsBtn.addEventListener('click', () => cycleAutomatonMode());
+    }
+
+    // 5. Fallback Demo Mode & Install Modal Handlers (active even offline)
+    const demoBtn = document.getElementById('demo-btn');
+    const landing = document.getElementById('landing');
+    const app = document.getElementById('app');
+
+    if (localStorage.getItem('myhub_demo') === '1' && landing && app) {
+      landing.hidden = true;
+      app.hidden = false;
+      initAutomatonStage();
+    }
+
+    if (demoBtn) {
+      demoBtn.addEventListener('click', () => {
+        localStorage.setItem('myhub_demo', '1');
+        if (landing) landing.hidden = true;
+        if (app) app.hidden = false;
+        initAutomatonStage();
+      });
+    }
+
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        if (localStorage.getItem('myhub_demo') === '1') {
+          localStorage.removeItem('myhub_demo');
+          location.reload();
+        }
+      });
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    const installModal = document.getElementById('install-modal');
+    const openInstall = () => { if (installModal) installModal.hidden = false; };
+    const closeInstall = () => { if (installModal) installModal.hidden = true; };
+
+    document.getElementById('install-btn')?.addEventListener('click', openInstall);
+    document.getElementById('landing-install-btn')?.addEventListener('click', openInstall);
+    document.getElementById('close-install')?.addEventListener('click', closeInstall);
+    document.getElementById('dismiss-install-btn')?.addEventListener('click', closeInstall);
+    document.getElementById('native-install-btn')?.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      }
+      closeInstall();
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>
