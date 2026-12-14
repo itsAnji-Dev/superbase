@@ -6,3 +6,7 @@ test-results/
 *.log
 .env*
 
+
+*.lhb
+lifehub-*.json
+*.jar

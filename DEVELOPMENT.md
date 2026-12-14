@@ -12,15 +12,23 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Build dashboard estimates, six-month chart, task completion, editable planner, timeline, global search, hide control, settings, export, recovery, optional 3D environment and a projected task completion ring.
 - [x] Run production assembly, syntax checks, unit tests, Chromium at 1280×844 and 390×844, mocked auth race, offline demo navigation, planner create/edit/delete, ledger input, task creation and completion, backup round trip, injection text rendering, and local Firestore rules tests. Inspect desktop and narrow-screen captures. No real personal data needed.
 
+## Second milestone on lifehub-v2
+
+- [x] Add owner-only per-document access for tasks, transactions, collections and projects. Deny client changes to migration markers, inactive runs, frozen legacy fields, invalid record shapes and root field deletions.
+- [x] Implement the [operator migration](tools/migration/README.md) with dry inspection, exclusive backup, stable IDs, checksums, idempotent staging, verified activation, conflict checks and guarded rollback. Test in a disposable emulator, including over 150 tasks, tampering, stale updates and rollback after new edits.
+- [x] Add nine dashboard workspaces with search, editing, deletion, filtering, reports and JSON exports. Connect budgets to the ledger and dates to the planner. Treat accounts, lending and family totals as separate reports.
+- [x] Add passphrase-protected backups, strict inbound schema validation, wrong-owner and corruption tests, empty-account restore and transactional recovery tests. Validate desktop and mobile-width demo round trips.
+- [x] Run dependency audits for the application, SDK test harness and operator tool.
+
 ## Release blockers and follow-up
 
 - [ ] Validate deployed rules independently. Exercise sign-in, redirect, logout, account switching, concurrent edits, offline transitions and cloud restore with two staging accounts. Verify Google provider settings, CSP, frame sources and mobile Safari redirect behavior.
-- [ ] Verify a physical iPhone 13, Zenbook, light mode, keyboard and screen reader flows, low-power operation, WebGL failure and old-worker upgrade. Check all legacy editors including existing complex assets. Add CI, full browser matrix, rate-source timestamps and additional input validation. The legacy pages still use their own visual system.
+- [ ] Verify a physical iPhone 13, Zenbook, light mode, keyboard and screen reader flows, low-power operation, WebGL failure and old-worker upgrade. Check all legacy editors including existing complex assets. Verify hosted CI, full browser matrix, rate-source timestamps and additional input validation. The legacy pages still use their own visual system.
 - [ ] Review shared-origin risks on GitHub Pages and external script dependencies. Prefer an isolated origin for sensitive data. Add framing restrictions through the host if available. The static CSP cannot protect against all third-party or same-origin risks.
 - [ ] Validate cloud backups at scale and implement audited recovery for partial workspaces. Add a per-account encrypted offline store, durable pending writes, conflict UI, live refresh and safe deletion with reauthentication and subcollection cleanup.
-- [ ] Move legacy arrays into individual documents. Export and compare checksums first, freeze older writers, stage idempotent copies by stable ID, verify per-section counts and balances, then cut over with a version marker and preserve read-only originals for rollback. The current user document still has a 1 MiB ceiling. Planner reads are unpaginated. Legacy rules constrain owner and top-level changes, not every nested entry.
+- [ ] Migrate remaining asset photos and investment logs after staging the four supported sections. Legacy arrays stay frozen in the root for rollback and still count toward its size. Add pagination, cross-device change notifications, scalable restore and a reconciled retirement procedure for retained runs. The original document still has a 1 MiB ceiling. Legacy rules constrain owner and top-level shapes, not every nested entry.
 - [ ] Implement private photo and document storage, authorization tests, upload validation and retention before enabling sensitive uploads. No health records or secrets in demo.
-- [ ] Extend accounts, budgets, recurring expenses, family finance, holdings and returns, lending and repayments, asset depreciation, collections and warranties. Add calendar, recurring tasks, habits, education, security learning, career, health, construction and inventory workflows. Complete linked analytics, historical net worth, module-level CRUD/filter/export, dashboard customization and adaptive 3D.
+- [ ] Extend reporting into bank reconciliation, recurring transaction posting, holdings and returns, loan schedules, depreciation, detailed inventory, course planning and professional profiles. Add a calendar, recurring tasks, secure health records and private files. Complete linked analytics, historical net worth, module-level CRUD/filter/export, dashboard customization and adaptive 3D.
 
 ## Deployment and rollback
 
