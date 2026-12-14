@@ -13,9 +13,6 @@ const PAGES = [
 
 let isTransitioning = false;
 
-/* --------------------------------------------------------------------------
-   1. CINEMATIC ZOOM-IN / ZOOM-OUT PAGE TRANSITION ENGINE
-   -------------------------------------------------------------------------- */
 function createTransitionVeil() {
   let veil = document.getElementById('hub-zoom-veil');
   if (veil) return veil;
@@ -48,7 +45,7 @@ export function navigateWithZoom(href, label = '') {
     titleEl.textContent = (label || matched?.label || 'WORKSPACE').toUpperCase();
   }
 
-  // Prefetch destination HTML while transition plays
+  // Prefetch destination HTML in background while zoom animation runs
   fetch(targetUrl.href, { credentials: 'same-origin' }).catch(() => {});
 
   document.body.classList.add('is-zoom-leaving');
@@ -60,7 +57,6 @@ export function navigateWithZoom(href, label = '') {
 }
 
 function bindZoomNavigation() {
-  // Smooth zoom-in arrival on current page
   document.body.classList.add('is-zoom-arriving');
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -68,7 +64,6 @@ function bindZoomNavigation() {
     });
   });
 
-  // Intercept internal .html links across the entire site
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href]');
     if (!link) return;
@@ -87,22 +82,17 @@ function bindZoomNavigation() {
   });
 }
 
-/* --------------------------------------------------------------------------
-   2. CLEAN TOP-RIGHT SETTINGS HUB (Consolidates Sync, Install, Hide, Exit)
-   -------------------------------------------------------------------------- */
 function mountSettingsHub() {
   const nav = document.getElementById('nav');
   if (!nav) return;
 
   const rightBox = nav.querySelector('.header-right');
-  if (!rightBox || rightBox.dataset.settingsConsolidated === '1') return;
+  if (!rightBox || rightBox.querySelector('#home-settings-wrap') || rightBox.dataset.settingsConsolidated === '1') return;
 
-  // Capture existing buttons inside .header-right so their Firebase event listeners stay intact
   const existingBtns = Array.from(rightBox.querySelectorAll('button'));
   const syncBadge = rightBox.querySelector('.hud-pill-btn:not(button), [id*="sync"], .sync-pill') || rightBox.firstElementChild;
   const syncText = syncBadge ? syncBadge.textContent.trim() : 'Cloud synced';
 
-  // Hide original cluttered pills off-screen while preserving their click handlers
   const hiddenBin = document.createElement('div');
   hiddenBin.hidden = true;
   existingBtns.forEach(btn => hiddenBin.appendChild(btn));
@@ -111,7 +101,6 @@ function mountSettingsHub() {
   rightBox.dataset.settingsConsolidated = '1';
   rightBox.appendChild(hiddenBin);
 
-  // Single sleek Settings pill button in top-right
   const settingsWrap = document.createElement('div');
   settingsWrap.className = 'settings-hub-wrap';
   settingsWrap.innerHTML = `
@@ -133,7 +122,6 @@ function mountSettingsHub() {
 
   const actionsContainer = settingsWrap.querySelector('#hub-settings-actions');
 
-  // Map every original header button (Install App, Hide ₹, Exit) into a clean row inside Settings
   existingBtns.forEach(origBtn => {
     const label = origBtn.textContent.trim();
     if (!label) return;
@@ -149,27 +137,12 @@ function mountSettingsHub() {
     rowBtn.innerHTML = `<span class="s-ico">${icon}</span><span class="s-lbl">${label}</span>`;
     rowBtn.addEventListener('click', () => {
       origBtn.click();
-      // Refresh label if Hide ₹ toggled to Show ₹
       setTimeout(() => {
         rowBtn.querySelector('.s-lbl').textContent = origBtn.textContent.trim();
       }, 60);
     });
     actionsContainer.appendChild(rowBtn);
   });
-
-  // Add Backdrop Atmosphere Switcher inside Settings (when on Home stage)
-  if (document.getElementById('automaton-canvas')) {
-    const themeBtn = document.createElement('button');
-    themeBtn.type = 'button';
-    themeBtn.className = 'settings-row-btn';
-    themeBtn.innerHTML = `<span class="s-ico">🌄</span><span class="s-lbl">Switch 3D Backdrop</span>`;
-    themeBtn.addEventListener('click', async () => {
-      const mod = await import('./automaton-3d.js');
-      const mode = mod.cycleAutomatonMode();
-      themeBtn.querySelector('.s-lbl').textContent = `Backdrop: ${mode.label}`;
-    });
-    actionsContainer.insertBefore(themeBtn, actionsContainer.lastChild || null);
-  }
 
   const triggerBtn = settingsWrap.querySelector('#hub-settings-btn');
   const popover = settingsWrap.querySelector('#hub-settings-popover');
@@ -189,12 +162,9 @@ function mountSettingsHub() {
   });
 }
 
-/* --------------------------------------------------------------------------
-   3. SCROLL-TO-SWITCH SECTION TABS ON HOME STAGE
-   -------------------------------------------------------------------------- */
 function mountScrollSectionSwitcher() {
   const stage = document.querySelector('.automaton-stage');
-  if (!stage) return;
+  if (!stage || document.querySelector('.scroll-section-dock')) return;
 
   let activeIdx = 0;
   let scrollAccum = 0;
@@ -234,8 +204,9 @@ function mountScrollSectionSwitcher() {
   });
 
   window.addEventListener('wheel', (e) => {
-    const popover = document.getElementById('hub-settings-popover');
-    if ((popover && !popover.hidden) || isTransitioning || launchCooldown) return;
+    const pop1 = document.getElementById('hub-settings-popover');
+    const pop2 = document.getElementById('home-settings-popover');
+    if ((pop1 && !pop1.hidden) || (pop2 && !pop2.hidden) || isTransitioning || launchCooldown) return;
     if (Math.abs(e.deltaY) < 8) return;
 
     scrollAccum += e.deltaY;
