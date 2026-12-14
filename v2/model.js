@@ -95,10 +95,34 @@ export function displayDate(value) {
   const date = new Date(Math.abs(ms) < 1e11 ? ms * 1000 : ms)
   return Number.isFinite(date.valueOf()) ? date.toISOString() : ''
 }
+// Compare legacy task lists and current lists in the same shape. Reads never write.
+export function taskSection(value) {
+  if (value === undefined || Array.isArray(value?.tasks)) return value
+  if (
+    value === null ||
+    (value?.constructor === Object && Object.keys(value).length === 0)
+  )
+    return { tasks: [] }
+  if (Array.isArray(value)) return { tasks: value }
+  if (typeof value === 'string') {
+    try {
+      const decoded = JSON.parse(value)
+      if (Array.isArray(decoded)) return { tasks: decoded }
+      if (Array.isArray(decoded?.tasks)) return decoded
+    } catch {}
+  }
+  return value
+}
+function shape(value) {
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return 'list'
+  if (typeof value === 'object') return 'map'
+  return typeof value
+}
 export function workspaceData(source) {
   const data = { records: source.records, blocked: [] }
   for (const [name, field] of Object.entries(sections)) {
-    const section = source[name]
+    const section = name === 'tasks' ? taskSection(source[name]) : source[name]
     if (section === undefined) continue
     const rows = section?.[field]
     if (
@@ -106,11 +130,16 @@ export function workspaceData(source) {
       rows.some((r) => !r || typeof r !== 'object' || Array.isArray(r))
     ) {
       data.blocked.push(name)
+      if (name === 'tasks')
+        data.taskIssue = Array.isArray(rows)
+          ? 'invalid list item'
+          : shape(section) + ' / ' + shape(rows)
       continue
     }
     try {
       data[name] = structuredClone(section)
     } catch {
+      if (name === 'tasks') data.taskIssue = 'unsupported value'
       data.blocked.push(name)
     }
   }

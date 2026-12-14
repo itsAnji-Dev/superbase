@@ -446,6 +446,7 @@ function render() {
     $('#warning').textContent =
       'Older format detected in ' +
       data.blocked.join(', ') +
+      (data.taskIssue ? ' (' + data.taskIssue + ')' : '') +
       '. Those sections and backups are paused. Your saved data has not changed.'
   }
   if (data.blocked.includes('money')) $('#flow').hidden = true

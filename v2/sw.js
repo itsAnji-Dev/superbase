@@ -1,5 +1,5 @@
 const cacheName =
-  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-7'
+  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-8'
 const files = [
   './',
   'index.html',
