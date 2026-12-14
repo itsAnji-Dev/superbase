@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#08080c" />
+  <title>Collections • My Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .shelf-item-card {
+      position: relative;
+      padding: 22px 18px;
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.085) 0%, rgba(14, 18, 28, 0.82) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .shelf-item-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+    .shelf-emoji-orb {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .shelf-del-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn" href="./index.html">Overview</a>
+      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn" href="./money.html">Money</a>
+      <a class="hud-pill-btn" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn" href="./assets.html">Assets</a>
+      <a class="hud-pill-btn active" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+    </nav>
+
+    <div class="header-right">
+      <div class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
+          <span class="sync-dot"></span>
+          <span>Settings ⚙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="hub-page-shell">
+    <div class="hub-page-header">
+      <div>
+        <div class="invest-eyebrow">CURATED VAULT &amp; DISPLAY SHELF</div>
+        <h1 class="hub-page-title">Collections</h1>
+      </div>
+      <div id="col-count-chip" class="launch-chip">0 ITEMS ON SHELF</div>
+    </div>
+
+    <section class="card" style="margin-bottom:22px;">
+      <form id="col-form" style="display:grid; grid-template-columns: 95px 1.4fr 1fr auto; gap:10px; align-items:center;">
+        <input id="col-emoji" type="text" maxlength="4" placeholder="⌚" value="⌚" style="text-align:center; font-size:20px;" required />
+        <input id="col-name" type="text" maxlength="60" placeholder="Item name (e.g. Seiko Prospex, MacBook Pro)" required />
+        <input id="col-note" type="text" maxlength="60" placeholder="Edition / Category / Year" />
+        <button type="submit">+ Place on Shelf</button>
+      </form>
+    </section>
+
+    <section id="shelf-grid" class="shelf-grid"></section>
+  </main>
+
+  <script type="module" src="./liquid-glass.js"></script>
+  <script type="module" src="./hub-shell.js"></script>
+
+  <script type="module" src="./collections.js"></script>
+</body>
+</html>

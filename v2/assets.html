@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#05070c" />
+  <title>Assets • My Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .assets-hero-backdrop {
+      position: relative;
+      padding: 28px 44px;
+      border-radius: 999px;
+      background: radial-gradient(
+        ellipse 64% 60% at 50% 50%,
+        rgba(5, 7, 12, 0.72) 0%,
+        rgba(5, 7, 12, 0.36) 56%,
+        rgba(5, 7, 12, 0) 100%
+      );
+    }
+    .assets-hero-backdrop .invest-eyebrow {
+      color: rgba(243, 245, 248, 0.84);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+    .assets-hero-backdrop .mute {
+      color: rgba(226, 232, 240, 0.84);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+
+    .asset-type-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .asset-type-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(243, 245, 248, 0.88);
+      box-shadow: none;
+    }
+    .asset-type-pill.is-active {
+      background: #ffffff;
+      color: #090b0f;
+      border-color: #ffffff;
+    }
+
+    .photo-upload-zone {
+      border: 1px dashed rgba(255, 255, 255, 0.28);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.035);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .photo-upload-zone:hover {
+      border-color: rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .photo-preview-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .photo-thumb-item {
+      position: relative;
+      width: 68px;
+      height: 52px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .photo-thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-thumb-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 10px;
+      background: rgba(8, 10, 15, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: none;
+    }
+
+    .assets-showcase-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(5, 7, 12, 0.82);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      overflow-y: auto;
+      padding: 24px 26px 72px;
+      animation: showcaseFadeIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes showcaseFadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .showcase-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+    }
+
+    .showcase-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      margin-bottom: 26px;
+      border-radius: 999px;
+      background: rgba(14, 18, 28, 0.86);
+      backdrop-filter: blur(20px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    .showcase-filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .showcase-cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .asset-editorial-card {
+      display: grid;
+      grid-template-columns: 1.42fr 1fr;
+      min-height: 450px;
+      border-radius: 30px;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(12, 15, 23, 0.84) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+
+    .asset-media-stage {
+      position: relative;
+      min-height: 360px;
+      background: #090c14;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .asset-media-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .asset-editorial-card:hover .asset-media-stage img {
+      transform: scale(1.035);
+    }
+    .asset-media-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(5, 7, 12, 0.3) 0%, transparent 32%, transparent 68%, rgba(5, 7, 12, 0.72) 100%);
+      pointer-events: none;
+    }
+    .asset-category-badge {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      z-index: 3;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(10, 13, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    .asset-zoom-hint {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 3;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(10, 13, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .asset-gallery-thumbs {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      right: 18px;
+      z-index: 4;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .asset-gallery-thumb {
+      width: 56px;
+      height: 40px;
+      padding: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      opacity: 0.75;
+    }
+    .asset-gallery-thumb.is-current {
+      border-color: #ffffff;
+      opacity: 1;
+    }
+    .asset-gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .asset-side-info {
+      padding: 30px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .asset-location-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #7dd3fc;
+      text-decoration: none;
+    }
+    .asset-card-title {
+      margin: 6px 0 0;
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: #ffffff;
+    }
+    .asset-valuation-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .asset-val-box {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+    .asset-val-box .k {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--mute);
+    }
+    .asset-val-box .v {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+    .asset-growth-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+    }
+    .asset-specs-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(226, 232, 240, 0.82);
+    }
+    .asset-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .photo-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(3, 5, 9, 0.92);
+      backdrop-filter: blur(18px);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .photo-lightbox img {
+      max-width: 94vw;
+      max-height: 88vh;
+      border-radius: 20px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    @media (max-width: 920px) {
+      .asset-editorial-card {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .asset-media-stage {
+        height: 290px;
+        min-height: 290px;
+      }
+      .asset-side-info {
+        padding: 22px 20px;
+      }
+      .showcase-topbar {
+        border-radius: 22px;
+      }
+    }
+  </style>
+</head>
+<body class="has-signal-bg">
+  <!-- Full-Viewport Interactive 3D Earth & Cosmos Canvas -->
+  <div class="signal-bg-layer" aria-hidden="true">
+    <canvas id="signal-bg-canvas"></canvas>
+  </div>
+  <div id="signal-tooltip" class="signal-tooltip" hidden>
+    <strong id="sig-tip-label">Signal</strong>
+    <span id="sig-tip-val">VISUAL</span>
+  </div>
+
+  <!-- Floating Capsule Navigation -->
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn" href="./index.html">Overview</a>
+      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn" href="./money.html">Money</a>
+      <a class="hud-pill-btn" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn active" href="./assets.html">Assets</a>
+      <a class="hud-pill-btn" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+    </nav>
+
+    <div class="header-right">
+      <div class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
+          <span class="sync-dot"></span>
+          <span>Settings ⚙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Borderless Net Worth & Total Assets Hero Stage -->
+  <main class="invest-stage">
+    <section class="invest-hero-numbers" aria-label="Total Assets Valuation Summary">
+      <div class="assets-hero-backdrop">
+        <div style="margin-bottom:26px;">
+          <div class="invest-eyebrow">Total Combined Assets Value (INR)</div>
+          <div id="hero-total-assets" class="invest-mega-num">₹0</div>
+        </div>
+
+        <div class="invest-secondary-row">
+          <div>
+            <div class="invest-eyebrow">Value at Buy • Cost</div>
+            <div id="hero-buy-total" class="invest-sub-num">₹0</div>
+            <div id="hero-count-sub" class="mute" style="margin-top:4px;">0 assets recorded</div>
+          </div>
+
+          <div class="invest-sep" aria-hidden="true"></div>
+
+          <div>
+            <div class="invest-eyebrow">Predicted Gain • Appreciation</div>
+            <div id="hero-gain-total" class="invest-sub-num pos">+₹0</div>
+            <div id="hero-growth-sub" class="mute" style="margin-top:4px;">0.0% overall growth</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Minimal Action Dock -->
+    <footer class="invest-bottom-dock">
+      <div class="invest-dock-actions">
+        <button id="btn-open-add-asset" type="button">+ Add Asset</button>
+        <button id="btn-view-assets" class="ghost" type="button">View Assets (0) ↓</button>
+      </div>
+
+      <div id="assets-mix-pill" class="launch-chip" style="pointer-events:none;">
+        HOUSE • LAND • GOLD
+      </div>
+    </footer>
+  </main>
+
+  <!-- Premium Full-Screen Scrollable Assets Gallery ("View Assets") -->
+  <section id="assets-showcase-layer" class="assets-showcase-layer" hidden aria-label="Assets Gallery">
+    <div class="showcase-inner">
+      <div class="showcase-topbar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button id="btn-close-showcase" class="ghost" type="button">← 3D Globe View</button>
+          <div id="showcase-filter-group" class="showcase-filter-group">
+            <button type="button" class="asset-type-pill is-active" data-filter="all">All</button>
+            <button type="button" class="asset-type-pill" data-filter="House">🏠 House</button>
+            <button type="button" class="asset-type-pill" data-filter="Land">🌍 Land</button>
+            <button type="button" class="asset-type-pill" data-filter="Gold">🪙 Gold</button>
+            <button type="button" class="asset-type-pill" data-filter="Other">💎 Other</button>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="showcase-total-badge" class="mute" style="font-weight:700; color:#fff;">Total: ₹0</span>
+          <button id="btn-showcase-add" type="button">+ Add Asset</button>
+        </div>
+      </div>
+
+      <div id="showcase-cards-stack" class="showcase-cards-stack"></div>
+    </div>
+  </section>
+
+  <!-- Add / Edit Asset Modal -->
+  <div id="asset-modal" class="invest-modal-backdrop" hidden>
+    <div class="invest-modal-card invest-modal-wide" role="dialog" aria-modal="true" aria-labelledby="asset-modal-title" style="max-height:90vh; overflow-y:auto;">
+      <div class="invest-modal-head">
+        <h3 id="asset-modal-title">Add New Asset</h3>
+        <button id="close-asset-modal" class="x" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <form id="asset-form" class="invest-modal-form">
+        <div class="mute">Asset Category</div>
+        <div id="modal-type-row" class="asset-type-row">
+          <button type="button" class="asset-type-pill is-active" data-type="House">🏠 House</button>
+          <button type="button" class="asset-type-pill" data-type="Land">🌍 Land</button>
+          <button type="button" class="asset-type-pill" data-type="Gold">🪙 Gold</button>
+          <button type="button" class="asset-type-pill" data-type="Commercial">🏢 Commercial</button>
+          <button type="button" class="asset-type-pill" data-type="Other">💎 Other</button>
+        </div>
+
+        <div class="invest-form-grid">
+          <div>
+            <label class="mute" for="asset-title">Asset Name</label>
+            <input id="asset-title" type="text" maxlength="60" placeholder="e.g. Bengaluru Villa / 22K Gold" required />
+          </div>
+          <div>
+            <label class="mute" for="asset-location">Location / Vault</label>
+            <input id="asset-location" type="text" maxlength="80" placeholder="e.g. Koramangala, Bengaluru" required />
+          </div>
+        </div>
+
+        <div class="invest-form-grid">
+          <div>
+            <label class="mute" for="asset-buy-val">Value at Buy (₹)</label>
+            <input id="asset-buy-val" type="number" step="any" min="0" placeholder="e.g. 4500000" required />
+          </div>
+          <div>
+            <label class="mute" for="asset-pred-val">Current / Predicted Value (₹)</label>
+            <input id="asset-pred-val" type="number" step="any" min="0" placeholder="e.g. 5800000" required />
+          </div>
+        </div>
+
+        <div class="invest-form-grid">
+          <div>
+            <label class="mute" for="asset-date">Purchase Date / Year</label>
+            <input id="asset-date" type="text" maxlength="30" placeholder="e.g. Dec 2026" />
+          </div>
+          <div>
+            <label class="mute" for="asset-specs">Size / Weight / Specs</label>
+            <input id="asset-specs" type="text" maxlength="80" placeholder="e.g. 1,800 sq.ft • East Facing" />
+          </div>
+        </div>
+
+        <div>
+          <label class="mute" for="asset-notes">Additional Details</label>
+          <input id="asset-notes" type="text" maxlength="160" placeholder="Registration info, landmark, purity, or notes" />
+        </div>
+
+        <div>
+          <div class="mute" style="margin-bottom:6px;">Asset photos · public HTTPS links only for cloud accounts</div>
+          <label class="photo-upload-zone" for="asset-photo-files">
+            <div style="font-weight:600; color:#fff;">📸 Click to Upload High-Res Photos</div>
+            <div class="mute" style="font-size:12px; margin-top:2px;">Supports JPG, PNG, WebP • Auto-optimized for fast sync</div>
+            <input id="asset-photo-files" type="file" accept="image/*" multiple hidden />
+          </label>
+
+          <div class="row" style="margin-top:8px; margin-bottom:0;">
+            <input id="asset-photo-url" type="url" placeholder="Or paste photo URL (https://...)" />
+            <button id="btn-add-photo-url" class="ghost" type="button">Add URL</button>
+          </div>
+
+          <div id="modal-photo-previews" class="photo-preview-strip"></div>
+        </div>
+
+        <div class="row" style="margin-top:10px; margin-bottom:0;">
+          <button id="btn-save-asset" type="submit" style="flex:1;">Save Asset</button>
+          <button id="btn-cancel-asset" class="ghost" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fullscreen Photo Lightbox -->
+  <div id="photo-lightbox" class="photo-lightbox" hidden>
+    <img id="lightbox-img" alt="Fullscreen View" />
+  </div>
+
+  <script type="module" src="./liquid-glass.js"></script>
+  <script type="module" src="./hub-shell.js"></script>
+
+  <script type="module" src="./assets.js"></script>
+</body>
+</html>

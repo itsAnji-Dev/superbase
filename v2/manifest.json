@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "LifeHub — Personal Command Center",
+  "short_name": "LifeHub",
+  "description": "Personal command center for tasks, ₹ cashflow, investments, and collections.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

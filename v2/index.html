@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101019" />
+    <title>LifeHub · Overview</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./overview.css" />
+    <script type="module" src="./overview.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong><i></i> LifeHub</strong
+      ><small id="mode">PERSONAL WORKSPACE</small>
+      <div id="tools" hidden>
+        <button id="find">Search <kbd>⌘ K</kbd></button
+        ><button id="privacy">Hide</button
+        ><button id="settings">Settings</button
+        ><button id="exit">Sign out</button>
+      </div>
+    </header>
+    <main id="gate">
+      <div>
+        <small>01 &nbsp; / &nbsp; LIFEHUB</small>
+        <h1>Your life,<br /><em>in focus.</em></h1>
+        <p>One place for your money, projects and plans.</p>
+        <canvas width="800" height="600" aria-hidden="true"></canvas>
+      </div>
+      <form id="auth" class="card">
+        <h2>Open your workspace</h2>
+        <button type="button" id="google" disabled>Continue with Google</button>
+        <label
+          >Email<input id="email" type="email" autocomplete="email" required
+        /></label>
+        <label
+          >Password<input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            minlength="6"
+        /></label>
+        <button class="primary" id="signin" disabled>Sign in</button>
+        <button id="create" disabled>Create account</button>
+        <p id="status" role="status">Checking session…</p>
+        <button type="button" id="demo">Explore local demo ↗</button>
+        <small
+          >Demo data stays in this browser and is shared by its users. Use
+          sample information only.</small
+        >
+        <button type="button" id="disconnect" hidden>Sign out</button>
+      </form>
+    </main>
+    <main id="home" hidden>
+      <section class="row">
+        <div>
+          <small id="today"></small>
+          <h1>Overview</h1>
+        </div>
+        <button id="add" class="primary">＋ Add record</button>
+      </section>
+      <nav></nav>
+      <p id="warning" role="alert" hidden>
+        Records unavailable. Check the connection and Firestore rules. Net worth
+        and backups are paused.
+      </p>
+      <div class="grid">
+        <article class="card hero">
+          <canvas
+            width="800"
+            height="600"
+            aria-label="Interactive 3D ring showing task completion"
+          ></canvas>
+          <small>ESTIMATED NET WORTH</small>
+          <h1 id="net"></h1>
+          <p>
+            Ledger balance + asset estimates − liabilities.<br />Investment
+            earnings tracked separately.
+          </p>
+          <div class="row stats"></div>
+        </article>
+        <article class="card" id="flow">
+          <small>MONTHLY CASH FLOW</small>
+          <h2 id="total"></h2>
+          <div id="bars"></div>
+          <p id="legend"></p>
+        </article>
+        <article class="card" id="workspace">
+          <div class="row">
+            <select id="area" aria-label="Workspace"></select>
+            <input id="period" type="month" aria-label="Report month" />
+            <button class="primary" id="log">＋ New entry</button>
+          </div>
+          <div class="workspace-body">
+            <div>
+              <div class="stats" id="metrics"></div>
+              <p id="explanation"></p>
+              <div id="details"></div>
+            </div>
+            <div>
+              <div class="row">
+                <input
+                  type="search"
+                  id="query"
+                  aria-label="Search this workspace"
+                  placeholder="Search entries"
+                />
+                <select id="type" aria-label="Record type"></select>
+                <select id="sort" aria-label="Sort entries">
+                  <option>Newest</option>
+                  <option>Oldest</option>
+                  <option>Title</option>
+                  <option>Highest value</option>
+                </select>
+                <button
+                  id="download"
+                  title="Export filtered entries as plaintext JSON"
+                >
+                  Export
+                </button>
+              </div>
+              <div id="results"></div>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="focus">
+          <div class="row">
+            <h2>Tasks</h2>
+            <a href="./tasks.html">Manage ↗</a>
+          </div>
+          <div id="todos"></div>
+        </article>
+        <article class="card" id="plans">
+          <div class="row">
+            <h2>Planner</h2>
+            <button id="all">View all</button>
+          </div>
+          <div id="upcoming"></div>
+        </article>
+        <article class="card" id="history">
+          <div class="row">
+            <h2>Timeline</h2>
+            <button id="browse">Browse</button>
+          </div>
+          <div id="recent"></div>
+        </article>
+      </div>
+    </main>
+    <dialog id="panel">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="content"></div>
+      <p role="alert" id="error"></p>
+    </dialog>
+  </body>
+</html>
