@@ -36,6 +36,12 @@ export function workspace({ make, button, line, edit, today, getData }) {
     }
     const period = month.value || today.slice(0, 7)
     const stats = report(group, data, today, period)
+    if (group === 'Budgets' && data.blocked?.includes('money')) {
+      stats.metrics = []
+      stats.limits = []
+      stats.caption =
+        'Budget comparisons are paused until the ledger can be loaded.'
+    }
     metrics.replaceChildren()
     for (const [label, value] of stats.metrics) {
       const cell = make('div', null, metrics)
