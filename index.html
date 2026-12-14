@@ -190,7 +190,7 @@
     <div class="realtime-chrono-hud" aria-label="Real-time Date and Clock">
       <div class="chrono-meta-row">
         <span class="chrono-live-dot"></span>
-        <span id="chrono-tz-label">IST • LIVE</span>
+        <span id="chrono-tz-label">IST • REAL-TIME</span>
         <span id="chrono-weather-label" hidden>• --°C</span>
       </div>
 
@@ -284,7 +284,7 @@
     }
 
     // ======================================================================
-    // REAL-TIME CLOCK, EDITORIAL DATE & LIVE GEO-WEATHER TELEMETRY APIS
+    // REAL-TIME CLOCK, EDITORIAL DATE & GPS-ACCURATE WEATHER TELEMETRY APIS
     // ======================================================================
     const hmEl = document.getElementById('chrono-hm');
     const secEl = document.getElementById('chrono-sec');
@@ -354,8 +354,41 @@
     updateChronoDisplay();
     setInterval(updateChronoDisplay, 250);
 
+    async function reverseGeocodeCity(lat, lon) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`,
+          { headers: { 'Accept-Language': 'en' } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const addr = data?.address || {};
+          const place = addr.city || addr.town || addr.village || addr.state_district || addr.county;
+          if (place) detectedCity = String(place).toUpperCase();
+        }
+      } catch (_) {}
+    }
+
+    function getBrowserGPS(timeoutMs = 5000) {
+      return new Promise((resolve, reject) => {
+        if (!('geolocation' in navigator)) return reject(new Error('No GPS'));
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+          (err) => reject(err),
+          { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 10 * 60 * 1000 }
+        );
+      });
+    }
+
     async function detectLocationCoords() {
-      // 1. Keyless IP Geolocation (GeoJS -> IPWho fallback -> Hyderabad default)
+      // 1. Exact Browser GPS / Wi-Fi Location (Updates automatically wherever you travel)
+      try {
+        const gps = await getBrowserGPS();
+        await reverseGeocodeCity(gps.lat, gps.lon);
+        return gps;
+      } catch (_) {}
+
+      // 2. Fallback: IP Geolocation (GeoJS -> IPWho)
       try {
         const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' });
         if (geoRes.ok) {
@@ -380,7 +413,7 @@
         }
       } catch (_) {}
 
-      return { lat: 17.385, lon: 78.4867 };
+      return null;
     }
 
     async function syncLiveTelemetryAPIs() {
@@ -398,13 +431,14 @@
         }
       } catch (_) {}
 
-      // 2. City + Live Weather Sync (Open-Meteo API)
+      // 2. GPS / IP City + Live Weather Sync (Open-Meteo API)
       try {
-        const { lat, lon } = await detectLocationCoords();
+        const coords = await detectLocationCoords();
         updateChronoDisplay();
+        if (!coords) return;
 
         const wRes = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
+          `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code`,
           { cache: 'no-store' }
         );
         if (wRes.ok) {
