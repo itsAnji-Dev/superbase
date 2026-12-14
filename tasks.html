@@ -1,77 +1,149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Tasks — My Hub</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#08080c" />
+  <title>Tasks • My Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-<header id="nav" class="floating-header"></header>
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn" href="./index.html">Overview</a>
+      <a class="hud-pill-btn active" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn" href="./money.html">Money</a>
+      <a class="hud-pill-btn" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn" href="./assets.html">Assets</a>
+      <a class="hud-pill-btn" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+    </nav>
 
-<main class="inner-workspace">
-  <div class="page-header">
-    <h2>Tasks</h2>
-    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
-  </div>
-
-  <form class="row" id="task-form">
-    <input name="t" placeholder="What needs doing?" required>
-    <input name="d" type="date">
-    <button type="submit">Add task</button>
-  </form>
-
-  <div class="card list" id="task-list"></div>
-</main>
-
-<script type="module">
-import { initHubSync, S, saveState, uid, esc } from "./firebase-sync.js";
-
-function renderTasks() {
-  const el = document.getElementById('task-list');
-  el.innerHTML = S.tasks.map(t => `
-    <div class="li">
-      <input type="checkbox" data-tog="${t.id}" ${t.done ? 'checked' : ''} aria-label="Done">
-      <span class="g ${t.done ? 'done' : ''}">${esc(t.t)}</span>
-      <span class="mute">${esc(t.d || '')}</span>
-      <button type="button" class="x" data-del="${t.id}" aria-label="Delete">✕</button>
+    <div class="header-right">
+      <div class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
+          <span class="sync-dot"></span>
+          <span>Settings ⚙</span>
+        </button>
+      </div>
     </div>
-  `).join('') || '<div class="mute">No tasks yet. Add your first one above.</div>';
-}
+  </header>
 
-document.getElementById('task-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  S.tasks.unshift({ id: uid(), t: d.t, d: d.d, done: false });
-  e.target.reset();
-  renderTasks();
-  await saveState();
-});
+  <main class="hub-page-shell" style="max-width:880px;">
+    <div class="hub-page-header">
+      <div>
+        <div class="invest-eyebrow">DAILY EXECUTION QUEUE</div>
+        <h1 class="hub-page-title">Tasks</h1>
+      </div>
+      <div id="tasks-progress-chip" class="launch-chip">0 / 0 COMPLETED</div>
+    </div>
 
-document.getElementById('task-list').addEventListener('click', async (e) => {
-  const togId = e.target.dataset.tog;
-  const delId = e.target.dataset.del;
-  if (togId) {
-    const item = S.tasks.find(x => x.id === togId);
-    if (item) item.done = !item.done;
+    <section class="card" style="margin-bottom:18px;">
+      <form id="task-form" style="display:grid; grid-template-columns: 1fr 140px auto; gap:10px; align-items:center;">
+        <input id="task-input" type="text" maxlength="90" placeholder="Add a new execution task..." required />
+        <select id="task-priority">
+          <option value="High">🔥 High</option>
+          <option value="Normal" selected>⚡ Normal</option>
+          <option value="Quick">✨ Quick</option>
+        </select>
+        <button type="submit">+ Add Task</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div id="tasks-list" class="list"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./liquid-glass.js"></script>
+  <script type="module" src="./hub-shell.js"></script>
+
+  <script type="module">
+    const STORAGE_KEY = 'myhub_tasks_v1';
+    let state = { tasks: [] };
+
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (Array.isArray(raw.tasks)) state.tasks = raw.tasks;
+    } catch (_) {}
+
+    let fbSync = null;
+    try { fbSync = await import('./firebase-sync.js'); } catch (_) {}
+
+    async function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (fbSync?.saveSection) await fbSync.saveSection('tasks', state);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById('tasks-list');
+      const doneCount = state.tasks.filter((t) => t.done).length;
+      document.getElementById('tasks-progress-chip').textContent = `${doneCount} / ${state.tasks.length} COMPLETED`;
+
+      if (!state.tasks.length) {
+        listEl.innerHTML = '<div class="mute" style="padding:24px 0; text-align:center;">No tasks yet. Add your top priority above.</div>';
+        return;
+      }
+
+      listEl.innerHTML = state.tasks.map((t) => `
+        <div class="li">
+          <button type="button" class="ghost" style="padding:6px 10px; border-radius:10px;" data-toggle-id="${t.id}">
+            ${t.done ? '✓' : '○'}
+          </button>
+          <div class="g">
+            <div style="font-weight:600; ${t.done ? 'text-decoration:line-through; opacity:0.5;' : ''}">${escapeHtml(t.title)}</div>
+            <div class="mute">${escapeHtml(t.priority || 'Normal')}</div>
+          </div>
+          <button type="button" class="x" data-del-id="${t.id}" title="Delete task">✕</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('task-input');
+      const priority = document.getElementById('task-priority').value;
+      const title = input.value.trim();
+      if (!title) return;
+
+      state.tasks.unshift({ id: Date.now().toString(36), title, priority, done: false });
+      input.value = '';
+      renderTasks();
+      await persist();
+    });
+
+    document.getElementById('tasks-list').addEventListener('click', async (e) => {
+      const toggleBtn = e.target.closest('[data-toggle-id]');
+      if (toggleBtn) {
+        const id = toggleBtn.getAttribute('data-toggle-id');
+        const task = state.tasks.find((x) => x.id === id);
+        if (task) task.done = !task.done;
+        renderTasks();
+        await persist();
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-del-id]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del-id');
+        state.tasks = state.tasks.filter((x) => x.id !== id);
+        renderTasks();
+        await persist();
+      }
+    });
+
     renderTasks();
-    await saveState();
-  } else if (delId) {
-    S.tasks = S.tasks.filter(x => x.id !== delId);
-    renderTasks();
-    await saveState();
-  }
-});
-
-initHubSync({
-  activePage: 'tasks',
-  requireAuth: true,
-  onReady: renderTasks,
-  onUpdate: renderTasks
-});
-</script>
+  </script>
 </body>
 </html>
