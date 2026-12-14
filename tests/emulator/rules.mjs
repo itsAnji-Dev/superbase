@@ -78,6 +78,7 @@ try {
   await assertFails(deleteDoc(doc(a, path)))
   console.log('Firestore rule checks passed')
   await (await import('./migration.mjs')).verifyMigration(env)
+  await (await import('./lite.mjs')).verifyLite()
 } finally {
   await env.cleanup()
 }

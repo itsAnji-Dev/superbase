@@ -12,6 +12,10 @@ export async function isolation(browser, base) {
     export const identify=async()=>uid
     export async function load(){
       if(location.hash==='#race')uid='beta'
+      if(location.hash==='#blocked'&&!sessionStorage.getItem('retried')){
+        sessionStorage.setItem('retried','1')
+        throw Object.assign(new Error('Network unavailable'),{code:'unavailable'})
+      }
       return {tasks:{tasks:[{id:'1',title:'Account A'}]},records:[]}
     }
     export function change(){window.uploaded=true}
@@ -21,11 +25,17 @@ export async function isolation(browser, base) {
   )
   const p = await c.newPage()
   p.setDefaultTimeout(4500)
-  await p.goto(base + '#race')
+  await p.goto(base + '#blocked')
+  await p.waitForSelector('#retry')
+  assert.match(await p.textContent('#status'), /Firestore is unreachable/)
+  assert(!(await p.isVisible('#google')))
+  await p.click('#retry')
+  await p.waitForSelector('#home')
+  await p.goto(base + 'index.html#race')
   await p.waitForSelector('#disconnect')
   assert(!(await p.isVisible('#home')))
   assert(!(await p.getByText('Account A').count()))
-  await p.goto(base + 'index.html')
+  await p.goto(base)
   await p.waitForSelector('#home')
   const result = await p.evaluate(async () => {
     const { restore, saveRecord } = await import('./session.js')

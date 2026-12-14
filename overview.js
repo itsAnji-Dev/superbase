@@ -88,17 +88,55 @@ function authEnabled(enabled) {
   for (const id of ['signin', 'create', 'google'])
     $('#' + id).disabled = !enabled
 }
+function timed(promise, ms) {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(
+        () => reject(Object.assign(new Error('Timeout'), { code: 'timeout' })),
+        ms,
+      )
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+$('#retry').onclick = () => location.reload()
+const messages = {
+  'auth/popup-blocked':
+    'The Google window was blocked. Allow pop-ups for this site and try again.',
+  'auth/popup-closed-by-user':
+    'The Google window closed before sign-in finished. Try again.',
+  'auth/unauthorized-domain':
+    'This site needs to be authorized in Firebase Authentication.',
+  'auth/network-request-failed':
+    'Could not reach Firebase Authentication. Check your connection and retry.',
+  'auth/invalid-credential': 'Check your email and password and try again.',
+  'permission-denied':
+    'Signed in, but Firestore denied workspace access. Retry or switch accounts.',
+  unauthenticated: 'Your sign-in has expired. Sign out and try again.',
+  unavailable: 'Firestore is unreachable. Check the connection and retry.',
+  'deadline-exceeded': 'Firestore took too long. Retry the connection.',
+}
 async function login(mode) {
   authEnabled(false)
-  $('#status').textContent = 'Connecting…'
+  $('#retry').hidden = true
+  $('#status').textContent =
+    mode === 'google' ? 'Finish sign-in in the Google window…' : 'Signing in…'
   try {
     const cloud = await import('./firebase-sync.js')
-    await cloud.login(mode, $('#email').value.trim(), $('#password').value)
+    await timed(
+      cloud.login(mode, $('#email').value.trim(), $('#password').value),
+      90000,
+    )
     location.reload()
-  } catch {
+  } catch (error) {
+    $('#retry').hidden = false
     $('#password').value = ''
     $('#status').textContent =
-      'Unable to sign in. Check your account details and connection.'
+      messages[error.code] ||
+      (error.code === 'timeout'
+        ? 'Sign-in took too long. Retry the connection.'
+        : 'Unable to sign in. Check your account details and connection.')
     authEnabled(true)
   }
 }
@@ -635,8 +673,17 @@ document.addEventListener('keydown', (e) => {
   }
 })
 async function start() {
+  let signedIn = false,
+    finished = false
   try {
-    data = await openSession()
+    data = await timed(
+      openSession(false, () => {
+        if (finished) return
+        signedIn = true
+        $('#status').textContent = 'Signed in. Loading your workspace…'
+      }),
+      20000,
+    )
     if (!data) {
       $('#status').textContent = ''
       authEnabled(true)
@@ -657,11 +704,36 @@ async function start() {
     render()
     $('#gate').hidden = true
     $('#tools').hidden = $('#home').hidden = false
-  } catch {
+  } catch (error) {
+    finished = true
+    data = null
+    $('#retry').hidden = false
     $('#status').textContent =
-      'Workspace unavailable. Reconnect and reload, or open the local demo.'
+      messages[error.code] ||
+      (isDemoMode()
+        ? 'Demo data could not be opened. Exit demo to return to sign-in.'
+        : signedIn
+          ? 'Signed in, but the workspace could not load. Retry the connection.'
+          : 'Could not check your session. Retry the connection.')
     $('#disconnect').hidden = isDemoMode()
-    if (isDemoMode()) $('#demo').onclick = $('#exit').onclick
+    if (signedIn) {
+      for (const selector of [
+        '#google',
+        '#email',
+        '#password',
+        '#signin',
+        '#create',
+      ]) {
+        const el = $(selector)
+        ;(el.closest('label') || el).hidden = true
+        el.disabled = true
+      }
+      $('#auth h2').textContent = 'Reconnect your workspace'
+    }
+    if (isDemoMode()) {
+      $('#demo').textContent = 'Exit demo'
+      $('#demo').onclick = $('#exit').onclick
+    }
   }
 }
 orbit($('#gate canvas'))
