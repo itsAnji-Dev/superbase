@@ -1,62 +1,60 @@
 /* ==========================================================================
-   HUB SHELL — Unified Settings Popover & Smooth Zoom Page Transitions
+   HUB SHELL — Frosted Tab Transitions, Back-Button Recovery & Settings Popover
    ========================================================================== */
 
-const PAGES = [
-  { key: 'overview',    label: 'Overview',    href: './index.html' },
-  { key: 'tasks',       label: 'Tasks',       href: './tasks.html' },
-  { key: 'money',       label: 'Money',       href: './money.html' },
-  { key: 'investments', label: 'Investments', href: './invest.html' },
-  { key: 'collections', label: 'Collections', href: './collections.html' },
-  { key: 'portfolio',   label: 'Portfolio',   href: './portfolio.html' }
-];
+let deferredInstallPrompt = null;
 
-let isTransitioning = false;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
 
-function createTransitionVeil() {
-  let veil = document.getElementById('hub-zoom-veil');
-  if (veil) return veil;
+function clearTransitionState() {
+  document.body.classList.remove('is-zoom-leaving', 'is-zoom-arriving');
+  document.body.style.opacity = '';
+  document.body.style.filter = '';
+  document.body.style.transform = '';
+  document.body.style.pointerEvents = '';
 
-  veil = document.createElement('div');
-  veil.id = 'hub-zoom-veil';
-  veil.className = 'hub-zoom-veil';
-  veil.innerHTML = `
-    <div class="hub-zoom-lens">
-      <div class="hub-zoom-kicker">SWITCHING WORKSPACE</div>
-      <div class="hub-zoom-title" id="hub-zoom-title">OVERVIEW</div>
-      <div class="hub-zoom-bar"><span></span></div>
-    </div>
-  `;
-  document.body.appendChild(veil);
+  const veil = document.querySelector('.hub-zoom-veil');
+  if (veil) {
+    veil.classList.remove('is-active');
+  }
+}
+
+// Immediately clear any frozen transition classes when returning via Browser Back/Forward
+window.addEventListener('pageshow', clearTransitionState);
+window.addEventListener('popstate', clearTransitionState);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') clearTransitionState();
+});
+
+function ensureBlurVeil() {
+  let veil = document.querySelector('.hub-zoom-veil');
+  if (!veil) {
+    veil = document.createElement('div');
+    veil.className = 'hub-zoom-veil';
+    veil.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(veil);
+  }
   return veil;
 }
 
-export function navigateWithZoom(href, label = '') {
-  if (isTransitioning || !href) return;
-  const targetUrl = new URL(href, location.href);
-  if (targetUrl.pathname === location.pathname && !targetUrl.hash) return;
-
-  isTransitioning = true;
-  const veil = createTransitionVeil();
-  const titleEl = document.getElementById('hub-zoom-title');
-
-  const matched = PAGES.find(p => targetUrl.pathname.endsWith(p.href.replace('./', '')));
-  if (titleEl) {
-    titleEl.textContent = (label || matched?.label || 'WORKSPACE').toUpperCase();
-  }
-
-  // Prefetch destination HTML in background while zoom transition plays
-  fetch(targetUrl.href, { credentials: 'same-origin' }).catch(() => {});
-
+export function navigateWithBlur(url) {
+  if (!url) return;
+  const veil = ensureBlurVeil();
   document.body.classList.add('is-zoom-leaving');
   veil.classList.add('is-active');
 
   setTimeout(() => {
-    location.href = targetUrl.href;
-  }, 360);
+    window.location.href = url;
+  }, 210);
 }
 
-function bindZoomNavigation() {
+function initTabNavigation() {
+  clearTransitionState();
+
+  // Gentle frosted blur arrival on page load (no black screen)
   document.body.classList.add('is-zoom-arriving');
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -67,114 +65,113 @@ function bindZoomNavigation() {
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href]');
     if (!link) return;
-    if (link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target === '_blank') return;
 
-    const rawHref = link.getAttribute('href');
-    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:')) return;
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
 
-    const url = new URL(rawHref, location.href);
-    if (url.origin !== location.origin) return;
-    if (!url.pathname.endsWith('.html') && !url.pathname.endsWith('/')) return;
+    const targetUrl = new URL(link.href, window.location.href);
+    if (targetUrl.origin !== window.location.origin) return;
+    if (targetUrl.pathname === window.location.pathname && targetUrl.hash) return;
 
     e.preventDefault();
-    const cleanLabel = link.textContent.replace(/[↗←→]/g, '').replace(/\(\d+\)/g, '').trim();
-    navigateWithZoom(url.href, cleanLabel);
+    navigateWithBlur(targetUrl.href);
   });
 }
 
-function mountSettingsHub() {
-  const nav = document.getElementById('nav');
-  if (!nav) return;
+function initGlassSpotlight() {
+  document.addEventListener('pointermove', (e) => {
+    const target = e.target.closest('.card, .mini-stat-pill, .launch-chip, .optical-scan-card');
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    target.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    target.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  }, { passive: true });
+}
 
-  const rightBox = nav.querySelector('.header-right');
-  if (!rightBox || rightBox.querySelector('#home-settings-wrap') || rightBox.dataset.settingsConsolidated === '1') return;
+function initSettingsPopover() {
+  const trigger = document.getElementById('settings-trigger');
+  const wrap = trigger?.closest('.settings-hub-wrap');
+  if (!trigger || !wrap) return;
 
-  const existingBtns = Array.from(rightBox.querySelectorAll('button'));
-  const syncBadge = rightBox.querySelector('.hud-pill-btn:not(button), [id*="sync"], .sync-pill') || rightBox.firstElementChild;
-  const syncText = syncBadge ? syncBadge.textContent.trim() : 'Cloud synced';
-
-  const hiddenBin = document.createElement('div');
-  hiddenBin.hidden = true;
-  existingBtns.forEach(btn => hiddenBin.appendChild(btn));
-
-  rightBox.innerHTML = '';
-  rightBox.dataset.settingsConsolidated = '1';
-  rightBox.appendChild(hiddenBin);
-
-  const settingsWrap = document.createElement('div');
-  settingsWrap.className = 'settings-hub-wrap';
-  settingsWrap.innerHTML = `
-    <div class="hud-capsule">
-      <button type="button" class="hud-pill-btn settings-trigger-btn" id="hub-settings-btn" aria-expanded="false">
-        <span class="sync-dot"></span>
-        <span>Settings ⚙</span>
-      </button>
-    </div>
-    <div class="settings-popover-card" id="hub-settings-popover" hidden>
+  let popover = wrap.querySelector('.settings-popover-card');
+  if (!popover) {
+    popover = document.createElement('div');
+    popover.className = 'settings-popover-card';
+    popover.hidden = true;
+    popover.innerHTML = `
       <div class="settings-pop-head">
-        <span>Workspace Settings</span>
-        <span class="settings-sync-chip"><i class="sync-dot"></i> ${syncText || 'Cloud synced'}</span>
+        <span>Command Settings</span>
+        <span class="settings-sync-chip"><span class="sync-dot"></span> Active</span>
       </div>
-      <div class="settings-pop-list" id="hub-settings-actions"></div>
-    </div>
-  `;
-  rightBox.appendChild(settingsWrap);
+      <div class="settings-pop-list">
+        <button type="button" class="settings-row-btn" data-action="home">
+          <span class="s-ico">🏠</span><span>Overview Stage</span>
+        </button>
+        <button type="button" class="settings-row-btn" data-action="install">
+          <span class="s-ico">📲</span><span>Install App</span>
+        </button>
+        <button type="button" class="settings-row-btn" data-action="refresh">
+          <span class="s-ico">🔄</span><span>Refresh Cache</span>
+        </button>
+        <button type="button" class="settings-row-btn" data-action="signout">
+          <span class="s-ico">🚪</span><span>Account / Sign Out</span>
+        </button>
+      </div>
+    `;
+    wrap.appendChild(popover);
+  }
 
-  const actionsContainer = settingsWrap.querySelector('#hub-settings-actions');
-
-  existingBtns.forEach(origBtn => {
-    const label = origBtn.textContent.trim();
-    if (!label) return;
-    const rowBtn = document.createElement('button');
-    rowBtn.type = 'button';
-    rowBtn.className = 'settings-row-btn';
-
-    let icon = '•';
-    if (/install/i.test(label)) icon = '📲';
-    else if (/hide|show|₹/i.test(label)) icon = '👁️';
-    else if (/exit|out/i.test(label)) icon = '🚪';
-
-    rowBtn.innerHTML = `<span class="s-ico">${icon}</span><span class="s-lbl">${label}</span>`;
-    rowBtn.addEventListener('click', () => {
-      origBtn.click();
-      setTimeout(() => {
-        rowBtn.querySelector('.s-lbl').textContent = origBtn.textContent.trim();
-      }, 60);
-    });
-    actionsContainer.appendChild(rowBtn);
-  });
-
-  const triggerBtn = settingsWrap.querySelector('#hub-settings-btn');
-  const popover = settingsWrap.querySelector('#hub-settings-popover');
-
-  triggerBtn.addEventListener('click', (e) => {
+  trigger.addEventListener('click', (e) => {
     e.stopPropagation();
-    const opening = popover.hidden;
-    popover.hidden = !opening;
-    triggerBtn.setAttribute('aria-expanded', String(opening));
+    popover.hidden = !popover.hidden;
   });
 
   document.addEventListener('click', (e) => {
-    if (!settingsWrap.contains(e.target)) {
-      popover.hidden = true;
-      triggerBtn.setAttribute('aria-expanded', 'false');
+    if (!wrap.contains(e.target)) popover.hidden = true;
+  });
+
+  popover.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.getAttribute('data-action');
+    popover.hidden = true;
+
+    if (action === 'home') {
+      navigateWithBlur('./index.html');
+    } else if (action === 'install') {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        const modal = document.getElementById('install-modal');
+        if (modal) modal.hidden = false;
+      }
+    } else if (action === 'refresh') {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      window.location.reload();
+    } else if (action === 'signout') {
+      try {
+        const fb = await import('./firebase-sync.js');
+        if (typeof fb.signOutUser === 'function') await fb.signOutUser();
+      } catch (_) {}
+      navigateWithBlur('./index.html');
     }
   });
 }
 
-function initHubShell() {
-  bindZoomNavigation();
-  mountSettingsHub();
-
-  const nav = document.getElementById('nav');
-  if (nav) {
-    const obs = new MutationObserver(() => mountSettingsHub());
-    obs.observe(nav, { childList: true, subtree: true });
-  }
+function bootHubShell() {
+  initTabNavigation();
+  initGlassSpotlight();
+  initSettingsPopover();
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initHubShell);
+  document.addEventListener('DOMContentLoaded', bootHubShell);
 } else {
-  initHubShell();
+  bootHubShell();
 }
