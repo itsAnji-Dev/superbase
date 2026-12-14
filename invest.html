@@ -1,245 +1,479 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Investments — My Hub</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#08080a" />
+  <title>Investments • My Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="has-signal-bg">
+  <!-- Full-Viewport Interactive Signal Map Canvas -->
+  <div class="signal-bg-layer" aria-hidden="true">
+    <canvas id="signal-bg-canvas"></canvas>
+  </div>
+  <div id="signal-tooltip" class="signal-tooltip" hidden>
+    <strong id="sig-tip-label">Signal</strong>
+    <span id="sig-tip-val">0.00</span>
+  </div>
 
-<!-- FULL-VIEWPORT ANIMATED SIGNAL MAP BACKGROUND -->
-<div id="signal-map-bg" class="signal-bg-layer"></div>
+  <!-- Floating Capsule Navigation -->
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn" href="./index.html">Overview</a>
+      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn" href="./money.html">Money</a>
+      <a class="hud-pill-btn active" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+    </nav>
 
-<!-- TOP FLOATING NAVIGATION -->
-<header id="nav" class="floating-header"></header>
-
-<!-- MINIMALIST BORDERLESS FLOATING NUMBERS STAGE -->
-<main class="invest-stage">
-  <div class="invest-hero-numbers">
-    <div class="invest-primary-block">
-      <div class="invest-eyebrow">PORTFOLIO VALUE</div>
-      <div class="invest-mega-num" id="inv-val">₹0</div>
+    <div class="header-right">
+      <div class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
+          <span class="sync-dot"></span>
+          <span>Settings ⚙</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <div class="invest-secondary-row">
-      <div class="invest-sub-block">
-        <div class="invest-eyebrow">INVESTED</div>
-        <div class="invest-sub-num" id="cost-val">₹0</div>
+  <!-- Borderless Earnings Stage -->
+  <main class="invest-stage">
+    <section class="invest-hero-numbers" aria-label="Investing Earnings Summary">
+      <div>
+        <div class="invest-eyebrow">Total Investing Earnings (INR)</div>
+        <div id="hero-total-inr" class="invest-mega-num">₹0</div>
       </div>
 
-      <div class="invest-sep"></div>
+      <div class="invest-secondary-row">
+        <div>
+          <div class="invest-eyebrow">US Markets • USD</div>
+          <div id="hero-usd" class="invest-sub-num">$0.00</div>
+          <div id="hero-usd-inr-sub" class="mute" style="margin-top:4px;">≈ ₹0 @ ₹92.25/$</div>
+        </div>
 
-      <div class="invest-sub-block">
-        <div class="invest-eyebrow">NET P&amp;L</div>
-        <div class="invest-sub-num" id="pl-val">₹0</div>
+        <div class="invest-sep" aria-hidden="true"></div>
+
+        <div>
+          <div class="invest-eyebrow">Indian Markets • INR</div>
+          <div id="hero-inr" class="invest-sub-num">₹0</div>
+          <div id="hero-entries-sub" class="mute" style="margin-top:4px;">0 updates logged</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Minimal Action Dock -->
+    <footer class="invest-bottom-dock">
+      <div class="invest-dock-actions">
+        <button id="btn-update-usd" type="button">+ USD ($)</button>
+        <button id="btn-update-inr" type="button">+ INR (₹)</button>
+        <button id="btn-open-history" class="ghost" type="button">History & Rate</button>
+      </div>
+
+      <div id="fx-status-pill" class="launch-chip" style="pointer-events:none;">
+        USD/INR • ₹92.25
+      </div>
+    </footer>
+  </main>
+
+  <!-- Quick Update Modal (Add/Subtract OR Set Exact Total) -->
+  <div id="update-modal" class="invest-modal-backdrop" hidden>
+    <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+      <div class="invest-modal-head">
+        <h3 id="update-modal-title">Update USD Earnings</h3>
+        <button id="close-update-modal" class="x" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <button id="mode-delta-btn" type="button" style="flex:1;">+ / − Add Earnings</button>
+        <button id="mode-exact-btn" class="ghost" type="button" style="flex:1;">Set Exact Total</button>
+      </div>
+
+      <form id="update-form" class="invest-modal-form">
+        <label id="amount-label" class="mute" for="earning-amount">
+          Amount earned in USD (use − for loss)
+        </label>
+        <input
+          id="earning-amount"
+          type="number"
+          step="any"
+          placeholder="e.g. 42.50 or -15"
+          required
+          autofocus
+        />
+
+        <input
+          id="earning-note"
+          type="text"
+          maxlength="60"
+          placeholder="Optional note (e.g. Appreciate swing, Groww)"
+        />
+
+        <div class="row" style="margin-top:6px; margin-bottom:0;">
+          <button type="submit" style="flex:1;">Save Update</button>
+          <button id="cancel-update-btn" class="ghost" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- History & FX Rate Modal -->
+  <div id="history-modal" class="invest-modal-backdrop" hidden>
+    <div class="invest-modal-card invest-modal-wide" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+      <div class="invest-modal-head">
+        <h3 id="history-modal-title">Earnings Log & USD/INR Rate</h3>
+        <button id="close-history-modal" class="x" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="row" style="align-items:center;">
+        <label class="mute" for="fx-rate-input" style="white-space:nowrap;">1 USD = ₹</label>
+        <input id="fx-rate-input" type="number" step="0.01" min="1" value="92.25" />
+        <button id="save-fx-btn" class="ghost" type="button">Apply Rate</button>
+      </div>
+
+      <div id="history-list" class="list" style="max-height:300px; overflow-y:auto; margin-top:6px;"></div>
+
+      <div class="row" style="justify-content:space-between; margin-top:14px; margin-bottom:0;">
+        <button id="reset-all-btn" class="ghost" type="button" style="color:var(--bad);">Reset All to 0</button>
+        <button id="done-history-btn" type="button">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- BOTTOM DOCK BAR -->
-  <div class="invest-bottom-dock">
-    <a href="./index.html" class="launch-chip">← Stage</a>
+  <script type="module" src="./liquid-glass.js"></script>
+  <script type="module" src="./hub-shell.js"></script>
+  <script type="module" src="./signal-map.js"></script>
 
-    <div class="invest-dock-actions">
-      <button type="button" class="launch-chip" id="btn-open-holdings">Holdings (0)</button>
-      <button type="button" class="primary-open-pill" id="btn-open-add">
-        <span>Add Holding</span>
-        <span class="arrow-circle">+</span>
-      </button>
-    </div>
-  </div>
-</main>
+  <script type="module">
+    const STORAGE_KEY = 'myhub_invest_earnings_v1';
+    const DEFAULT_FX = 92.25;
 
-<!-- ADD HOLDING DRAWER MODAL -->
-<div id="modal-add" class="invest-modal-backdrop" hidden>
-  <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
-    <div class="invest-modal-head">
-      <h3 id="add-modal-title">Add Holding</h3>
-      <button type="button" class="x" data-close-modal aria-label="Close">✕</button>
-    </div>
-    <form class="invest-modal-form" id="hold-form">
-      <input name="sym" placeholder="Symbol or name (e.g. NVDA, TCS)" required>
-      <div class="invest-form-grid">
-        <input name="qty" type="number" step="any" min="0" placeholder="Quantity" required>
-        <input name="buy" type="number" step="any" placeholder="Buy price (₹)" required>
-      </div>
-      <input name="now" type="number" step="any" placeholder="Current price (₹)" required>
-      <button type="submit" style="width:100%;margin-top:4px">Save Position</button>
-    </form>
-  </div>
-</div>
+    let state = {
+      usd: 0,
+      inr: 0,
+      fxRate: DEFAULT_FX,
+      customFx: false,
+      logs: []
+    };
 
-<!-- HOLDINGS LIST DRAWER MODAL -->
-<div id="modal-holdings" class="invest-modal-backdrop" hidden>
-  <div class="invest-modal-card invest-modal-wide" role="dialog" aria-modal="true" aria-labelledby="hold-modal-title">
-    <div class="invest-modal-head">
-      <h3 id="hold-modal-title">Your Holdings</h3>
-      <button type="button" class="x" data-close-modal aria-label="Close">✕</button>
-    </div>
-    <div class="list" id="hold-list" style="max-height:55vh;overflow-y:auto"></div>
-  </div>
-</div>
+    let activeCurrency = 'USD'; // 'USD' | 'INR'
+    let activeMode = 'delta';   // 'delta' | 'exact'
+    let displayedTotalInr = 0;
+    let displayedUsd = 0;
+    let displayedInr = 0;
 
-<script type="module">
-import { initHubSync, S, saveState, invested, cost, inr, uid, esc } from "./firebase-sync.js";
-import { mountSignalMap } from "./signal-map.js";
+    // Load saved local state
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed, logs: Array.isArray(parsed.logs) ? parsed.logs : [] };
+      }
+    } catch (_) {}
 
-const mapCtrl = mountSignalMap('signal-map-bg', {
-  density: 150,
-  dotSize: 0.5,
-  rate: 1.2,
-  travel: 1600,
-  arcHeight: 0.3,
-  trail: 0.32,
-  trace: true,
-  ripple: true,
-  accentColor: '#a78bfa'
-});
+    // Optional hook into firebase-sync.js if available
+    let fbSync = null;
+    try {
+      fbSync = await import('./firebase-sync.js');
+    } catch (_) {}
 
-/* --- CONTINUOUS SMOOTH ROLLING COUNTER (COUNT UP / COUNT DOWN) --- */
-const currentDisplayed = { inv: 0, cost: 0, pl: 0 };
-const activeAnims = {};
+    async function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        // Also expose combined P&L for Overview card compatibility
+        const totalInr = state.inr + state.usd * state.fxRate;
+        localStorage.setItem('myhub_market_pnl_inr', String(Math.round(totalInr)));
+      } catch (_) {}
 
-function formatCurrency(val, showSign = false) {
-  if (S.hide) return '••••';
-  const rounded = Math.round(val);
-  const formatted = new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(Math.abs(rounded));
-  if (showSign) {
-    return (rounded >= 0 ? '+' : '−') + formatted;
-  }
-  return (rounded < 0 ? '−' : '') + formatted;
-}
-
-function animateCounter(key, el, targetVal, showSign = false, duration = 1100) {
-  if (!el) return;
-  if (activeAnims[key]) cancelAnimationFrame(activeAnims[key]);
-
-  if (S.hide) {
-    el.textContent = '••••';
-    currentDisplayed[key] = 0;
-    return;
-  }
-
-  const startVal = currentDisplayed[key];
-  const diff = targetVal - startVal;
-  if (Math.abs(diff) < 0.5) {
-    currentDisplayed[key] = targetVal;
-    el.textContent = formatCurrency(targetVal, showSign);
-    return;
-  }
-
-  const startTime = performance.now();
-  function step(now) {
-    const progress = Math.min(1, (now - startTime) / duration);
-    const eased = 1 - Math.pow(1 - progress, 4);
-    const val = startVal + diff * eased;
-    currentDisplayed[key] = val;
-    el.textContent = formatCurrency(val, showSign);
-
-    if (progress < 1) {
-      activeAnims[key] = requestAnimationFrame(step);
-    } else {
-      currentDisplayed[key] = targetVal;
-      el.textContent = formatCurrency(targetVal, showSign);
-      delete activeAnims[key];
+      if (fbSync) {
+        try {
+          if (typeof fbSync.saveSection === 'function') {
+            await fbSync.saveSection('investEarnings', state);
+          } else if (typeof fbSync.syncState === 'function') {
+            await fbSync.syncState({ investEarnings: state });
+          }
+        } catch (_) {}
+      }
     }
-  }
-  activeAnims[key] = requestAnimationFrame(step);
-}
 
-function renderInvest() {
-  const cur = invested();
-  const cst = cost();
-  const net = cur - cst;
-
-  const invEl = document.getElementById('inv-val');
-  const costEl = document.getElementById('cost-val');
-  const plEl = document.getElementById('pl-val');
-
-  animateCounter('inv', invEl, cur, false, 1200);
-  animateCounter('cost', costEl, cst, false, 1100);
-  animateCounter('pl', plEl, net, true, 1200);
-
-  plEl.className = `invest-sub-num ${net >= 0 ? 'pos' : 'neg'}`;
-  document.getElementById('btn-open-holdings').textContent = `Holdings (${S.hold.length})`;
-
-  document.getElementById('hold-list').innerHTML = S.hold.map(h => {
-    const g = h.qty * (h.now - h.buy);
-    return `
-      <div class="li">
-        <span class="g">
-          <b>${esc(h.sym)}</b>
-          <div class="mute">${h.qty} units • Buy ${inr(h.buy)} • Now ${inr(h.now)}</div>
-        </span>
-        <b class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${inr(g)}</b>
-        <button type="button" class="x" data-del="${h.id}" aria-label="Delete">✕</button>
-      </div>
-    `;
-  }).join('') || '<div class="mute" style="padding:12px 0">No holdings yet. Click "Add Holding" below to add your first stock.</div>';
-}
-
-/* --- MODAL DRAWER CONTROLS --- */
-const modalAdd = document.getElementById('modal-add');
-const modalHoldings = document.getElementById('modal-holdings');
-
-document.getElementById('btn-open-add').onclick = () => {
-  modalAdd.hidden = false;
-  modalAdd.querySelector('input')?.focus();
-};
-
-document.getElementById('btn-open-holdings').onclick = () => {
-  modalHoldings.hidden = false;
-};
-
-document.querySelectorAll('.invest-modal-backdrop').forEach(backdrop => {
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop || e.target.closest('[data-close-modal]')) {
-      backdrop.hidden = true;
+    // Fetch live USD -> INR rate if user hasn't locked a custom rate
+    async function refreshLiveFxRate() {
+      if (state.customFx) return;
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (!res.ok) return;
+        const data = await res.json();
+        const rate = Number(data?.rates?.INR);
+        if (rate && rate > 50 && rate < 200) {
+          state.fxRate = Number(rate.toFixed(2));
+          persistState();
+          renderNumbers(false);
+        }
+      } catch (_) {}
     }
-  });
-});
 
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    modalAdd.hidden = true;
-    modalHoldings.hidden = true;
-  }
-});
+    const fmtINR = (n) => {
+      const sign = n < 0 ? '-' : '';
+      return sign + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+    };
 
-/* --- FORM & LIST ACTIONS --- */
-document.getElementById('hold-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  S.hold.push({ id: uid(), sym: d.sym, qty: +d.qty, buy: +d.buy, now: +d.now });
-  e.target.reset();
-  modalAdd.hidden = true;
-  renderInvest();
-  if (mapCtrl) mapCtrl.burst('blr');
-  await saveState();
-});
+    const fmtUSD = (n) => {
+      const sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    };
 
-document.getElementById('hold-list').addEventListener('click', async (e) => {
-  const delId = e.target.dataset.del;
-  if (!delId) return;
-  S.hold = S.hold.filter(x => x.id !== delId);
-  renderInvest();
-  await saveState();
-});
+    function applyColorClass(el, value) {
+      el.classList.remove('pos', 'neg');
+      if (value > 0.004) el.classList.add('pos');
+      else if (value < -0.004) el.classList.add('neg');
+    }
 
-initHubSync({
-  activePage: 'invest',
-  requireAuth: true,
-  onReady: renderInvest,
-  onUpdate: renderInvest
-});
-</script>
+    function renderNumbers(animate = true) {
+      const targetUsd = Number(state.usd) || 0;
+      const targetInr = Number(state.inr) || 0;
+      const targetTotalInr = targetInr + targetUsd * state.fxRate;
+
+      const totalEl = document.getElementById('hero-total-inr');
+      const usdEl = document.getElementById('hero-usd');
+      const inrEl = document.getElementById('hero-inr');
+      const usdSubEl = document.getElementById('hero-usd-inr-sub');
+      const entriesSubEl = document.getElementById('hero-entries-sub');
+      const fxPillEl = document.getElementById('fx-status-pill');
+
+      applyColorClass(usdEl, targetUsd);
+      applyColorClass(inrEl, targetInr);
+
+      const usdInrEq = targetUsd * state.fxRate;
+      usdSubEl.textContent = `≈ ${fmtINR(usdInrEq)} @ ₹${state.fxRate.toFixed(2)}/$`;
+      entriesSubEl.textContent = `${state.logs.length} ${state.logs.length === 1 ? 'update' : 'updates'} logged`;
+      fxPillEl.textContent = `USD/INR • ₹${state.fxRate.toFixed(2)}${state.customFx ? ' (Custom)' : ''}`;
+
+      if (!animate) {
+        displayedTotalInr = targetTotalInr;
+        displayedUsd = targetUsd;
+        displayedInr = targetInr;
+        totalEl.textContent = fmtINR(targetTotalInr);
+        usdEl.textContent = fmtUSD(targetUsd);
+        inrEl.textContent = fmtINR(targetInr);
+        return;
+      }
+
+      const startTotal = displayedTotalInr;
+      const startUsd = displayedUsd;
+      const startInr = displayedInr;
+      const startTime = performance.now();
+      const duration = 420;
+
+      function tick(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        displayedTotalInr = startTotal + (targetTotalInr - startTotal) * ease;
+        displayedUsd = startUsd + (targetUsd - startUsd) * ease;
+        displayedInr = startInr + (targetInr - startInr) * ease;
+
+        totalEl.textContent = fmtINR(displayedTotalInr);
+        usdEl.textContent = fmtUSD(displayedUsd);
+        inrEl.textContent = fmtINR(displayedInr);
+
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Modal controls
+    const updateModal = document.getElementById('update-modal');
+    const historyModal = document.getElementById('history-modal');
+    const amountInput = document.getElementById('earning-amount');
+    const noteInput = document.getElementById('earning-note');
+    const modeDeltaBtn = document.getElementById('mode-delta-btn');
+    const modeExactBtn = document.getElementById('mode-exact-btn');
+    const amountLabel = document.getElementById('amount-label');
+
+    function setUpdateMode(mode) {
+      activeMode = mode;
+      const sym = activeCurrency === 'USD' ? '$' : '₹';
+      if (mode === 'delta') {
+        modeDeltaBtn.classList.remove('ghost');
+        modeExactBtn.classList.add('ghost');
+        amountLabel.textContent = `Amount earned in ${activeCurrency} (${sym}) — use − for loss`;
+        amountInput.value = '';
+        amountInput.placeholder = activeCurrency === 'USD' ? 'e.g. 42.50 or -15' : 'e.g. 3500 or -800';
+      } else {
+        modeExactBtn.classList.remove('ghost');
+        modeDeltaBtn.classList.add('ghost');
+        amountLabel.textContent = `Set exact cumulative ${activeCurrency} (${sym}) earnings`;
+        amountInput.value = activeCurrency === 'USD' ? state.usd : state.inr;
+        amountInput.placeholder = 'Enter total earned';
+      }
+      amountInput.focus();
+      amountInput.select();
+    }
+
+    function openUpdateModal(currency) {
+      activeCurrency = currency;
+      document.getElementById('update-modal-title').textContent =
+        currency === 'USD' ? 'US Investing Earnings ($)' : 'Indian Investing Earnings (₹)';
+      noteInput.value = '';
+      updateModal.hidden = false;
+      setUpdateMode('delta');
+    }
+
+    document.getElementById('btn-update-usd').addEventListener('click', () => openUpdateModal('USD'));
+    document.getElementById('btn-update-inr').addEventListener('click', () => openUpdateModal('INR'));
+    document.getElementById('close-update-modal').addEventListener('click', () => { updateModal.hidden = true; });
+    document.getElementById('cancel-update-btn').addEventListener('click', () => { updateModal.hidden = true; });
+    modeDeltaBtn.addEventListener('click', () => setUpdateMode('delta'));
+    modeExactBtn.addEventListener('click', () => setUpdateMode('exact'));
+
+    document.getElementById('update-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const val = parseFloat(amountInput.value);
+      if (Number.isNaN(val)) return;
+
+      const note = noteInput.value.trim();
+      let delta = val;
+
+      if (activeCurrency === 'USD') {
+        if (activeMode === 'exact') {
+          delta = Number((val - state.usd).toFixed(2));
+          state.usd = Number(val.toFixed(2));
+        } else {
+          state.usd = Number((state.usd + val).toFixed(2));
+        }
+      } else {
+        if (activeMode === 'exact') {
+          delta = Math.round(val - state.inr);
+          state.inr = Math.round(val);
+        } else {
+          state.inr = Math.round(state.inr + val);
+        }
+      }
+
+      state.logs.unshift({
+        id: Date.now().toString(36),
+        currency: activeCurrency,
+        mode: activeMode,
+        delta,
+        totalAfter: activeCurrency === 'USD' ? state.usd : state.inr,
+        note: note || (activeMode === 'exact' ? 'Total adjusted' : 'Earnings update'),
+        ts: new Date().toISOString()
+      });
+
+      if (state.logs.length > 100) state.logs.length = 100;
+
+      updateModal.hidden = true;
+      renderNumbers(true);
+      await persistState();
+    });
+
+    // History & FX Modal
+    function renderHistoryList() {
+      const listEl = document.getElementById('history-list');
+      document.getElementById('fx-rate-input').value = state.fxRate;
+
+      if (!state.logs.length) {
+        listEl.innerHTML = '<div class="mute" style="padding:18px 0; text-align:center;">No earnings updates logged yet.</div>';
+        return;
+      }
+
+      listEl.innerHTML = state.logs.map((item) => {
+        const isUsd = item.currency === 'USD';
+        const formattedDelta = isUsd
+          ? `${item.delta >= 0 ? '+' : ''}${fmtUSD(item.delta)}`
+          : `${item.delta >= 0 ? '+' : ''}${fmtINR(item.delta)}`;
+        const cls = item.delta >= 0 ? 'pos' : 'neg';
+        const dateStr = new Date(item.ts).toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        return `
+          <div class="li">
+            <div class="g">
+              <div style="font-weight:600;">${escapeHtml(item.note)}</div>
+              <div class="mute">${item.currency} • ${dateStr}</div>
+            </div>
+            <div class="${cls}" style="font-weight:700; font-variant-numeric:tabular-nums;">
+              ${formattedDelta}
+            </div>
+            <button class="x" type="button" data-del-id="${item.id}" title="Remove entry">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    document.getElementById('btn-open-history').addEventListener('click', () => {
+      renderHistoryList();
+      historyModal.hidden = false;
+    });
+    document.getElementById('close-history-modal').addEventListener('click', () => { historyModal.hidden = true; });
+    document.getElementById('done-history-btn').addEventListener('click', () => { historyModal.hidden = true; });
+
+    document.getElementById('save-fx-btn').addEventListener('click', async () => {
+      const r = parseFloat(document.getElementById('fx-rate-input').value);
+      if (r && r > 0) {
+        state.fxRate = Number(r.toFixed(2));
+        state.customFx = true;
+        renderNumbers(true);
+        await persistState();
+      }
+    });
+
+    document.getElementById('history-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-id]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-del-id');
+      const idx = state.logs.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+
+      const entry = state.logs[idx];
+      if (entry.currency === 'USD') {
+        state.usd = Number((state.usd - entry.delta).toFixed(2));
+      } else {
+        state.inr = Math.round(state.inr - entry.delta);
+      }
+      state.logs.splice(idx, 1);
+
+      renderHistoryList();
+      renderNumbers(true);
+      await persistState();
+    });
+
+    document.getElementById('reset-all-btn').addEventListener('click', async () => {
+      state = { usd: 0, inr: 0, fxRate: state.fxRate, customFx: state.customFx, logs: [] };
+      renderHistoryList();
+      renderNumbers(true);
+      await persistState();
+    });
+
+    // Close modals on backdrop click
+    [updateModal, historyModal].forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.hidden = true;
+      });
+    });
+
+    // Initial render + live FX check
+    renderNumbers(false);
+    refreshLiveFxRate();
+  </script>
 </body>
 </html>
