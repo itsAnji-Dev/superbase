@@ -1,101 +1,539 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Money — My Hub</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#06070b" />
+  <title>Money • My Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .money-hero-backdrop {
+      position: relative;
+      padding: 28px 42px;
+      border-radius: 999px;
+      background: radial-gradient(
+        ellipse 64% 60% at 50% 50%,
+        rgba(6, 7, 11, 0.72) 0%,
+        rgba(6, 7, 11, 0.36) 56%,
+        rgba(6, 7, 11, 0) 100%
+      );
+    }
+    .money-hero-backdrop .invest-eyebrow {
+      color: rgba(243, 245, 248, 0.84);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+    .money-hero-backdrop .mute {
+      color: rgba(226, 232, 240, 0.84);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+    .cat-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cat-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(243, 245, 248, 0.86);
+      box-shadow: none;
+    }
+    .cat-chip.is-selected {
+      background: #ffffff;
+      color: #090b0f;
+      border-color: #ffffff;
+    }
+  </style>
 </head>
-<body>
-<header id="nav" class="floating-header"></header>
-
-<main class="inner-workspace">
-  <div class="page-header">
-    <h2>Money Ledger</h2>
-    <a href="./index.html" class="btn-link ghost">← Back to Stage</a>
+<body class="has-signal-bg">
+  <!-- Full-Viewport Interactive 3D Gold & Obsidian Gyroscope Canvas -->
+  <div class="signal-bg-layer" aria-hidden="true">
+    <canvas id="money-3d-canvas"></canvas>
   </div>
 
-  <form class="row" id="tx-form">
-    <select name="type">
-      <option value="out">Expense</option>
-      <option value="in">Income</option>
-    </select>
-    <input name="amt" type="number" min="1" placeholder="Amount (₹)" required>
-    <input name="cat" placeholder="Category" required>
-    <input name="date" type="date" required>
-    <button type="submit">Add</button>
-  </form>
+  <!-- Floating Capsule Navigation -->
+  <header class="floating-header">
+    <nav class="hud-capsule" aria-label="Primary">
+      <a class="hud-pill-btn" href="./index.html">Overview</a>
+      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
+      <a class="hud-pill-btn active" href="./money.html">Money</a>
+      <a class="hud-pill-btn" href="./invest.html">Investments</a>
+      <a class="hud-pill-btn" href="./collections.html">Collections</a>
+      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
+    </nav>
 
-  <div class="grid">
-    <div class="card">
-      <div class="mute">Cash Balance</div>
-      <div class="big" id="bal-val">₹0</div>
-    </div>
-    <div class="card">
-      <div class="mute">Spending by category</div>
-      <div id="cat-bars"></div>
-    </div>
-  </div>
-
-  <div class="card list" id="tx-list"></div>
-</main>
-
-<script type="module">
-import { initHubSync, S, saveState, balance, inr, uid, esc } from "./firebase-sync.js";
-
-function renderMoney() {
-  document.getElementById('bal-val').textContent = inr(balance());
-
-  const cats = {};
-  S.tx.filter(t => t.type === 'out').forEach(t => {
-    cats[t.cat] = (cats[t.cat] || 0) + t.amt;
-  });
-  const mx = Math.max(1, ...Object.values(cats));
-
-  document.getElementById('cat-bars').innerHTML = Object.entries(cats).map(([c, v]) => `
-    <div style="margin-top:8px">
-      ${esc(c)} <span class="mute">${inr(v)}</span>
-      <div class="bar" style="width:${(v / mx) * 100}%"></div>
-    </div>
-  `).join('') || '<div class="mute" style="margin-top:6px">No expenses yet.</div>';
-
-  document.getElementById('tx-list').innerHTML = [...S.tx]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .map(t => `
-      <div class="li">
-        <span class="g">${esc(t.cat)}<div class="mute">${esc(t.date)}</div></span>
-        <b class="${t.type === 'in' ? 'pos' : 'neg'}">${t.type === 'in' ? '+' : '−'}${inr(t.amt)}</b>
-        <button type="button" class="x" data-del="${t.id}" aria-label="Delete">✕</button>
+    <div class="header-right">
+      <div class="settings-hub-wrap">
+        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
+          <span class="sync-dot"></span>
+          <span>Settings ⚙</span>
+        </button>
       </div>
-    `).join('') || '<div class="mute">No transactions yet.</div>';
-}
+    </div>
+  </header>
 
-document.getElementById('tx-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target));
-  S.tx.push({ id: uid(), type: d.type, amt: +d.amt, cat: d.cat, date: d.date });
-  e.target.reset();
-  renderMoney();
-  await saveState();
-});
+  <!-- Borderless Cashflow & Balance Stage -->
+  <main class="invest-stage">
+    <section class="invest-hero-numbers" aria-label="Money & Cashflow Summary">
+      <div class="money-hero-backdrop">
+        <div style="margin-bottom:26px;">
+          <div class="invest-eyebrow">Net Liquid Balance (INR)</div>
+          <div id="hero-net-balance" class="invest-mega-num">₹0</div>
+        </div>
 
-document.getElementById('tx-list').addEventListener('click', async (e) => {
-  const delId = e.target.dataset.del;
-  if (!delId) return;
-  S.tx = S.tx.filter(x => x.id !== delId);
-  renderMoney();
-  await saveState();
-});
+        <div class="invest-secondary-row">
+          <div>
+            <div class="invest-eyebrow">Total Income • In</div>
+            <div id="hero-income" class="invest-sub-num pos">₹0</div>
+            <div id="hero-income-sub" class="mute" style="margin-top:4px;">0 credits logged</div>
+          </div>
 
-initHubSync({
-  activePage: 'money',
-  requireAuth: true,
-  onReady: renderMoney,
-  onUpdate: renderMoney
-});
-</script>
+          <div class="invest-sep" aria-hidden="true"></div>
+
+          <div>
+            <div class="invest-eyebrow">Total Expenses • Out</div>
+            <div id="hero-expense" class="invest-sub-num neg">₹0</div>
+            <div id="hero-expense-sub" class="mute" style="margin-top:4px;">0 debits logged</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Minimal Action Dock -->
+    <footer class="invest-bottom-dock">
+      <div class="invest-dock-actions">
+        <button id="btn-add-income" type="button">+ Income (₹)</button>
+        <button id="btn-add-expense" type="button">− Expense (₹)</button>
+        <button id="btn-open-ledger" class="ghost" type="button">Ledger & Breakdown</button>
+      </div>
+
+      <div id="savings-status-pill" class="launch-chip" style="pointer-events:none;">
+        SAVINGS RATE • 0%
+      </div>
+    </footer>
+  </main>
+
+  <!-- Quick Transaction Modal (Income or Expense) -->
+  <div id="tx-modal" class="invest-modal-backdrop" hidden>
+    <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+      <div class="invest-modal-head">
+        <h3 id="tx-modal-title">Log Expense</h3>
+        <button id="close-tx-modal" class="x" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <form id="tx-form" class="invest-modal-form">
+        <label id="tx-amount-label" class="mute" for="tx-amount">Amount in INR (₹)</label>
+        <input
+          id="tx-amount"
+          type="number"
+          step="any"
+          min="0.01"
+          placeholder="e.g. 1250"
+          required
+          autofocus
+        />
+
+        <div class="mute" style="margin-top:2px;">Category</div>
+        <div id="tx-category-chips" class="cat-chip-row"></div>
+
+        <input
+          id="tx-note"
+          type="text"
+          maxlength="60"
+          placeholder="Optional note (e.g. Dinner, Metro, Salary)"
+        />
+
+        <div class="row" style="margin-top:6px; margin-bottom:0;">
+          <button id="tx-submit-btn" type="submit" style="flex:1;">Save Entry</button>
+          <button id="cancel-tx-btn" class="ghost" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ledger & Category Breakdown Modal -->
+  <div id="ledger-modal" class="invest-modal-backdrop" hidden>
+    <div class="invest-modal-card invest-modal-wide" role="dialog" aria-modal="true" aria-labelledby="ledger-modal-title">
+      <div class="invest-modal-head">
+        <h3 id="ledger-modal-title">Cashflow Ledger</h3>
+        <button id="close-ledger-modal" class="x" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="row" style="margin-bottom:8px;">
+        <button id="filter-all-btn" type="button" style="flex:1; padding:8px 12px;">All</button>
+        <button id="filter-in-btn" class="ghost" type="button" style="flex:1; padding:8px 12px;">Income</button>
+        <button id="filter-out-btn" class="ghost" type="button" style="flex:1; padding:8px 12px;">Expenses</button>
+      </div>
+
+      <div id="ledger-list" class="list" style="max-height:320px; overflow-y:auto;"></div>
+
+      <div class="row" style="justify-content:space-between; margin-top:14px; margin-bottom:0;">
+        <button id="reset-money-btn" class="ghost" type="button" style="color:var(--bad);">Reset All to 0</button>
+        <button id="done-ledger-btn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./liquid-glass.js"></script>
+  <script type="module" src="./hub-shell.js"></script>
+
+  <script type="module">
+    import { initMoney3D } from './money-3d.js';
+    initMoney3D();
+
+    const STORAGE_KEY = 'myhub_money_v1';
+    const OPENING_COUNT_MS = 1650;
+
+    const CATEGORIES = {
+      income: ['Salary', 'Trading', 'Freelance', 'Transfer', 'Other'],
+      expense: ['Food', 'Travel', 'Bills', 'Shopping', 'Home', 'Other']
+    };
+
+    let state = {
+      entries: []
+    };
+
+    // Load saved state (and migrate any legacy transaction array if present)
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.entries)) state.entries = parsed.entries;
+      } else {
+        for (const legacyKey of ['myhub_money', 'money_txs', 'transactions']) {
+          const legacyRaw = localStorage.getItem(legacyKey);
+          if (!legacyRaw) continue;
+          const legacy = JSON.parse(legacyRaw);
+          const list = Array.isArray(legacy) ? legacy : Array.isArray(legacy?.entries) ? legacy.entries : [];
+          if (list.length) {
+            state.entries = list.map((item, idx) => {
+              const amt = Number(item.amount ?? item.val ?? 0);
+              const isOut = item.type === 'expense' || item.type === 'out' || amt < 0;
+              return {
+                id: item.id || `${Date.now()}_${idx}`,
+                type: isOut ? 'expense' : 'income',
+                amount: Math.abs(Math.round(amt)),
+                category: item.category || item.cat || (isOut ? 'Other' : 'Salary'),
+                note: item.note || item.title || item.desc || (isOut ? 'Expense' : 'Income'),
+                ts: item.ts || item.date || new Date().toISOString()
+              };
+            }).filter((x) => x.amount > 0);
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+
+    let fbSync = null;
+    try {
+      fbSync = await import('./firebase-sync.js');
+    } catch (_) {}
+
+    function computeTotals() {
+      let income = 0;
+      let expense = 0;
+      let inCount = 0;
+      let outCount = 0;
+
+      for (const item of state.entries) {
+        const amt = Number(item.amount) || 0;
+        if (item.type === 'income') {
+          income += amt;
+          inCount++;
+        } else {
+          expense += amt;
+          outCount++;
+        }
+      }
+
+      const net = income - expense;
+      const savingsRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
+      return { income, expense, net, inCount, outCount, savingsRate };
+    }
+
+    async function persistState() {
+      const { net } = computeTotals();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem('myhub_money_balance_inr', String(Math.round(net)));
+        localStorage.setItem('myhub_balance_inr', String(Math.round(net)));
+      } catch (_) {}
+
+      if (fbSync) {
+        try {
+          if (typeof fbSync.saveSection === 'function') {
+            await fbSync.saveSection('money', state);
+          } else if (typeof fbSync.syncState === 'function') {
+            await fbSync.syncState({ money: state });
+          }
+        } catch (_) {}
+      }
+    }
+
+    const fmtINR = (n) => {
+      const sign = n < 0 ? '-' : '';
+      return sign + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+    };
+
+    let displayedNet = 0;
+    let displayedIncome = 0;
+    let displayedExpense = 0;
+    let animFrameId = null;
+
+    function renderNumbers(animate = true, duration = 550) {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+
+      const { income, expense, net, inCount, outCount, savingsRate } = computeTotals();
+
+      const netEl = document.getElementById('hero-net-balance');
+      const incEl = document.getElementById('hero-income');
+      const expEl = document.getElementById('hero-expense');
+      const incSubEl = document.getElementById('hero-income-sub');
+      const expSubEl = document.getElementById('hero-expense-sub');
+      const savingsPill = document.getElementById('savings-status-pill');
+
+      incSubEl.textContent = `${inCount} ${inCount === 1 ? 'credit' : 'credits'} logged`;
+      expSubEl.textContent = `${outCount} ${outCount === 1 ? 'debit' : 'debits'} logged`;
+      savingsPill.textContent = `SAVINGS RATE • ${savingsRate}%`;
+
+      const alreadyAtTarget =
+        Math.abs(displayedNet - net) < 0.5 &&
+        Math.abs(displayedIncome - income) < 0.5 &&
+        Math.abs(displayedExpense - expense) < 0.5;
+
+      if (!animate || alreadyAtTarget) {
+        displayedNet = net;
+        displayedIncome = income;
+        displayedExpense = expense;
+        netEl.textContent = fmtINR(net);
+        incEl.textContent = `+${fmtINR(income)}`;
+        expEl.textContent = `-${fmtINR(expense)}`;
+        return;
+      }
+
+      const startNet = displayedNet;
+      const startInc = displayedIncome;
+      const startExp = displayedExpense;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        const ease = 1 - Math.pow(1 - t, 4);
+
+        displayedNet = startNet + (net - startNet) * ease;
+        displayedIncome = startInc + (income - startInc) * ease;
+        displayedExpense = startExp + (expense - startExp) * ease;
+
+        netEl.textContent = fmtINR(displayedNet);
+        incEl.textContent = `+${fmtINR(displayedIncome)}`;
+        expEl.textContent = `-${fmtINR(displayedExpense)}`;
+
+        if (t < 1) {
+          animFrameId = requestAnimationFrame(tick);
+        } else {
+          displayedNet = net;
+          displayedIncome = income;
+          displayedExpense = expense;
+          netEl.textContent = fmtINR(net);
+          incEl.textContent = `+${fmtINR(income)}`;
+          expEl.textContent = `-${fmtINR(expense)}`;
+          animFrameId = null;
+        }
+      }
+
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function playOpeningCountUp() {
+      displayedNet = 0;
+      displayedIncome = 0;
+      displayedExpense = 0;
+      renderNumbers(true, OPENING_COUNT_MS);
+    }
+
+    // Add Income / Expense Modal Controls
+    const txModal = document.getElementById('tx-modal');
+    const txAmountInput = document.getElementById('tx-amount');
+    const txNoteInput = document.getElementById('tx-note');
+    const chipsContainer = document.getElementById('tx-category-chips');
+
+    let activeTxType = 'expense';
+    let selectedCategory = 'Food';
+
+    function renderCategoryChips() {
+      const list = CATEGORIES[activeTxType];
+      if (!list.includes(selectedCategory)) selectedCategory = list[0];
+      chipsContainer.innerHTML = list
+        .map(
+          (cat) => `
+          <button
+            type="button"
+            class="cat-chip ${cat === selectedCategory ? 'is-selected' : ''}"
+            data-cat="${cat}"
+          >${cat}</button>
+        `
+        )
+        .join('');
+    }
+
+    chipsContainer.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-cat]');
+      if (!chip) return;
+      selectedCategory = chip.getAttribute('data-cat');
+      renderCategoryChips();
+    });
+
+    function openTxModal(type) {
+      activeTxType = type;
+      document.getElementById('tx-modal-title').textContent =
+        type === 'income' ? 'Add Income (₹)' : 'Log Expense (₹)';
+      document.getElementById('tx-submit-btn').textContent =
+        type === 'income' ? 'Add Income' : 'Save Expense';
+      txAmountInput.value = '';
+      txNoteInput.value = '';
+      selectedCategory = CATEGORIES[type][0];
+      renderCategoryChips();
+      txModal.hidden = false;
+      txAmountInput.focus();
+    }
+
+    document.getElementById('btn-add-income').addEventListener('click', () => openTxModal('income'));
+    document.getElementById('btn-add-expense').addEventListener('click', () => openTxModal('expense'));
+    document.getElementById('close-tx-modal').addEventListener('click', () => { txModal.hidden = true; });
+    document.getElementById('cancel-tx-btn').addEventListener('click', () => { txModal.hidden = true; });
+
+    document.getElementById('tx-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawVal = parseFloat(txAmountInput.value);
+      if (Number.isNaN(rawVal) || rawVal <= 0) return;
+
+      const amount = Math.round(rawVal);
+      const note = txNoteInput.value.trim() || selectedCategory;
+
+      state.entries.unshift({
+        id: Date.now().toString(36),
+        type: activeTxType,
+        amount,
+        category: selectedCategory,
+        note,
+        ts: new Date().toISOString()
+      });
+
+      if (state.entries.length > 250) state.entries.length = 250;
+
+      txModal.hidden = true;
+      renderNumbers(true, 550);
+      await persistState();
+    });
+
+    // Ledger Modal Controls
+    const ledgerModal = document.getElementById('ledger-modal');
+    const filterAllBtn = document.getElementById('filter-all-btn');
+    const filterInBtn = document.getElementById('filter-in-btn');
+    const filterOutBtn = document.getElementById('filter-out-btn');
+    let ledgerFilter = 'all';
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderLedger() {
+      const listEl = document.getElementById('ledger-list');
+      filterAllBtn.classList.toggle('ghost', ledgerFilter !== 'all');
+      filterInBtn.classList.toggle('ghost', ledgerFilter !== 'income');
+      filterOutBtn.classList.toggle('ghost', ledgerFilter !== 'expense');
+
+      const filtered = state.entries.filter((item) =>
+        ledgerFilter === 'all' ? true : item.type === ledgerFilter
+      );
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="mute" style="padding:20px 0; text-align:center;">No transactions in this view yet.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((item) => {
+          const isIncome = item.type === 'income';
+          const dateStr = new Date(item.ts).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          return `
+            <div class="li">
+              <div class="g">
+                <div style="font-weight:600;">${escapeHtml(item.note)}</div>
+                <div class="mute">${escapeHtml(item.category)} • ${dateStr}</div>
+              </div>
+              <div class="${isIncome ? 'pos' : 'neg'}" style="font-weight:700; font-variant-numeric:tabular-nums;">
+                ${isIncome ? '+' : '-'}${fmtINR(item.amount)}
+              </div>
+              <button class="x" type="button" data-del-id="${item.id}" title="Remove entry">✕</button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    document.getElementById('btn-open-ledger').addEventListener('click', () => {
+      ledgerFilter = 'all';
+      renderLedger();
+      ledgerModal.hidden = false;
+    });
+    document.getElementById('close-ledger-modal').addEventListener('click', () => { ledgerModal.hidden = true; });
+    document.getElementById('done-ledger-btn').addEventListener('click', () => { ledgerModal.hidden = true; });
+
+    filterAllBtn.addEventListener('click', () => { ledgerFilter = 'all'; renderLedger(); });
+    filterInBtn.addEventListener('click', () => { ledgerFilter = 'income'; renderLedger(); });
+    filterOutBtn.addEventListener('click', () => { ledgerFilter = 'expense'; renderLedger(); });
+
+    document.getElementById('ledger-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-id]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-del-id');
+      const idx = state.entries.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+
+      state.entries.splice(idx, 1);
+      renderLedger();
+      renderNumbers(true, 500);
+      await persistState();
+    });
+
+    document.getElementById('reset-money-btn').addEventListener('click', async () => {
+      state = { entries: [] };
+      renderLedger();
+      renderNumbers(true, 450);
+      await persistState();
+    });
+
+    [txModal, ledgerModal].forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.hidden = true;
+      });
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) playOpeningCountUp();
+    });
+
+    playOpeningCountUp();
+  </script>
 </body>
 </html>
