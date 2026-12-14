@@ -284,7 +284,7 @@
     }
 
     // ======================================================================
-    // REAL-TIME CLOCK, EDITORIAL DATE & NETWORK TELEMETRY API
+    // REAL-TIME CLOCK, EDITORIAL DATE & LIVE GEO-WEATHER TELEMETRY APIS
     // ======================================================================
     const hmEl = document.getElementById('chrono-hm');
     const secEl = document.getElementById('chrono-sec');
@@ -295,12 +295,27 @@
 
     let use24Hour = localStorage.getItem('myhub_clock_24h') === '1';
     let networkTimeOffsetMs = 0;
+    let detectedCity = '';
+    let userTouchedEnv = false;
+
+    document.getElementById('env-btn')?.addEventListener('click', () => {
+      userTouchedEnv = true;
+    });
 
     document.getElementById('chrono-time-toggle').addEventListener('click', () => {
       use24Hour = !use24Hour;
       localStorage.setItem('myhub_clock_24h', use24Hour ? '1' : '0');
       updateChronoDisplay();
     });
+
+    function describeWeatherCode(code) {
+      if (code === 0) return { label: 'CLEAR', isRain: false };
+      if (code >= 1 && code <= 3) return { label: 'CLOUDY', isRain: false };
+      if (code === 45 || code === 48) return { label: 'FOG', isRain: false };
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: 'RAIN', isRain: true };
+      if (code >= 95) return { label: 'STORM', isRain: true };
+      return { label: 'LIVE', isRain: false };
+    }
 
     function updateChronoDisplay() {
       const now = new Date(Date.now() + networkTimeOffsetMs);
@@ -330,17 +345,46 @@
       try {
         const tzParts = Intl.DateTimeFormat('en-IN', { timeZoneName: 'short' }).formatToParts(now);
         const tzName = tzParts.find((p) => p.type === 'timeZoneName')?.value || 'IST';
-        tzEl.textContent = `${tzName} • REAL-TIME`;
+        tzEl.textContent = detectedCity ? `${tzName} • ${detectedCity}` : `${tzName} • REAL-TIME`;
       } catch (_) {
-        tzEl.textContent = 'IST • REAL-TIME';
+        tzEl.textContent = detectedCity ? `IST • ${detectedCity}` : 'IST • REAL-TIME';
       }
     }
 
     updateChronoDisplay();
     setInterval(updateChronoDisplay, 250);
 
-    // Sync atomic time offset via WorldTimeAPI & live local temperature via Open-Meteo
+    async function detectLocationCoords() {
+      // 1. Keyless IP Geolocation (GeoJS -> IPWho fallback -> Hyderabad default)
+      try {
+        const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' });
+        if (geoRes.ok) {
+          const g = await geoRes.json();
+          const lat = parseFloat(g.latitude);
+          const lon = parseFloat(g.longitude);
+          if (Number.isFinite(lat) && Number.isFinite(lon)) {
+            if (g.city) detectedCity = String(g.city).toUpperCase();
+            return { lat, lon };
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const ipRes = await fetch('https://ipwho.is/', { cache: 'no-store' });
+        if (ipRes.ok) {
+          const d = await ipRes.json();
+          if (d?.success && Number.isFinite(d.latitude) && Number.isFinite(d.longitude)) {
+            if (d.city) detectedCity = String(d.city).toUpperCase();
+            return { lat: d.latitude, lon: d.longitude };
+          }
+        }
+      } catch (_) {}
+
+      return { lat: 17.385, lon: 78.4867 };
+    }
+
     async function syncLiveTelemetryAPIs() {
+      // 1. Atomic Time Sync (WorldTimeAPI)
       try {
         const t0 = performance.now();
         const res = await fetch('https://worldtimeapi.org/api/ip', { cache: 'no-store' });
@@ -354,24 +398,38 @@
         }
       } catch (_) {}
 
+      // 2. City + Live Weather Sync (Open-Meteo API)
       try {
-        // Default coordinates (Hyderabad / Bengaluru region) with keyless Open-Meteo API
+        const { lat, lon } = await detectLocationCoords();
+        updateChronoDisplay();
+
         const wRes = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=17.385&longitude=78.4867&current=temperature_2m,weather_code',
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`,
           { cache: 'no-store' }
         );
         if (wRes.ok) {
           const wData = await wRes.json();
           const temp = wData?.current?.temperature_2m;
+          const wCode = wData?.current?.weather_code;
           if (typeof temp === 'number') {
-            weatherEl.textContent = `• ${Math.round(temp)}°C`;
+            const info = describeWeatherCode(wCode);
+            weatherEl.textContent = `• ${Math.round(temp)}°C ${info.label}`;
             weatherEl.hidden = false;
+
+            // Auto-sync 3D Hat Guy canyon weather to Rain if it is actually raining outside
+            if (info.isRain && !userTouchedEnv) {
+              const envBtn = document.getElementById('env-btn');
+              if (envBtn && !envBtn.textContent.toLowerCase().includes('rain')) {
+                envBtn.click();
+              }
+            }
           }
         }
       } catch (_) {}
     }
 
     syncLiveTelemetryAPIs();
+    setInterval(syncLiveTelemetryAPIs, 15 * 60 * 1000);
 
     // ======================================================================
     // BOOT 3D HAT GUY & CANYON BACKDROP
