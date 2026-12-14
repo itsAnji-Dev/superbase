@@ -153,6 +153,7 @@
   <script type="module">
     const STORAGE_KEY = 'myhub_invest_earnings_v1';
     const DEFAULT_FX = 92.25;
+    const OPENING_COUNT_MS = 1650; // 1.65s opening count-up animation
 
     let state = {
       usd: 0,
@@ -167,6 +168,8 @@
     let displayedTotalInr = 0;
     let displayedUsd = 0;
     let displayedInr = 0;
+    let animFrameId = null;
+    let isAnimating = false;
 
     // Load saved local state
     try {
@@ -186,7 +189,6 @@
     async function persistState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        // Also expose combined P&L for Overview card compatibility
         const totalInr = state.inr + state.usd * state.fxRate;
         localStorage.setItem('myhub_market_pnl_inr', String(Math.round(totalInr)));
       } catch (_) {}
@@ -213,7 +215,8 @@
         if (rate && rate > 50 && rate < 200) {
           state.fxRate = Number(rate.toFixed(2));
           persistState();
-          renderNumbers(false);
+          // If opening count-up is currently running, let it seamlessly track the updated rate
+          if (!isAnimating) renderNumbers(false);
         }
       } catch (_) {}
     }
@@ -237,7 +240,13 @@
       else if (value < -0.004) el.classList.add('neg');
     }
 
-    function renderNumbers(animate = true) {
+    function renderNumbers(animate = true, duration = 550) {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+        isAnimating = false;
+      }
+
       const targetUsd = Number(state.usd) || 0;
       const targetInr = Number(state.inr) || 0;
       const targetTotalInr = targetInr + targetUsd * state.fxRate;
@@ -252,18 +261,22 @@
       applyColorClass(usdEl, targetUsd);
       applyColorClass(inrEl, targetInr);
 
-      const usdInrEq = targetUsd * state.fxRate;
-      usdSubEl.textContent = `≈ ${fmtINR(usdInrEq)} @ ₹${state.fxRate.toFixed(2)}/$`;
       entriesSubEl.textContent = `${state.logs.length} ${state.logs.length === 1 ? 'update' : 'updates'} logged`;
       fxPillEl.textContent = `USD/INR • ₹${state.fxRate.toFixed(2)}${state.customFx ? ' (Custom)' : ''}`;
 
-      if (!animate) {
+      const isAlreadyAtTarget =
+        Math.abs(displayedTotalInr - targetTotalInr) < 0.01 &&
+        Math.abs(displayedUsd - targetUsd) < 0.001 &&
+        Math.abs(displayedInr - targetInr) < 0.01;
+
+      if (!animate || isAlreadyAtTarget) {
         displayedTotalInr = targetTotalInr;
         displayedUsd = targetUsd;
         displayedInr = targetInr;
         totalEl.textContent = fmtINR(targetTotalInr);
         usdEl.textContent = fmtUSD(targetUsd);
         inrEl.textContent = fmtINR(targetInr);
+        usdSubEl.textContent = `≈ ${fmtINR(targetUsd * state.fxRate)} @ ₹${state.fxRate.toFixed(2)}/$`;
         return;
       }
 
@@ -271,23 +284,48 @@
       const startUsd = displayedUsd;
       const startInr = displayedInr;
       const startTime = performance.now();
-      const duration = 420;
+      isAnimating = true;
 
       function tick(now) {
-        const t = Math.min(1, (now - startTime) / duration);
-        const ease = 1 - Math.pow(1 - t, 3);
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        // Smooth quartic ease-out: fast initial climb, refined deceleration into exact numbers
+        const ease = 1 - Math.pow(1 - t, 4);
 
-        displayedTotalInr = startTotal + (targetTotalInr - startTotal) * ease;
+        const liveTargetTotalInr = targetInr + targetUsd * state.fxRate;
+        displayedTotalInr = startTotal + (liveTargetTotalInr - startTotal) * ease;
         displayedUsd = startUsd + (targetUsd - startUsd) * ease;
         displayedInr = startInr + (targetInr - startInr) * ease;
 
         totalEl.textContent = fmtINR(displayedTotalInr);
         usdEl.textContent = fmtUSD(displayedUsd);
         inrEl.textContent = fmtINR(displayedInr);
+        usdSubEl.textContent = `≈ ${fmtINR(displayedUsd * state.fxRate)} @ ₹${state.fxRate.toFixed(2)}/$`;
+        fxPillEl.textContent = `USD/INR • ₹${state.fxRate.toFixed(2)}${state.customFx ? ' (Custom)' : ''}`;
 
-        if (t < 1) requestAnimationFrame(tick);
+        if (t < 1) {
+          animFrameId = requestAnimationFrame(tick);
+        } else {
+          displayedTotalInr = liveTargetTotalInr;
+          displayedUsd = targetUsd;
+          displayedInr = targetInr;
+          totalEl.textContent = fmtINR(liveTargetTotalInr);
+          usdEl.textContent = fmtUSD(targetUsd);
+          inrEl.textContent = fmtINR(targetInr);
+          usdSubEl.textContent = `≈ ${fmtINR(targetUsd * state.fxRate)} @ ₹${state.fxRate.toFixed(2)}/$`;
+          animFrameId = null;
+          isAnimating = false;
+        }
       }
-      requestAnimationFrame(tick);
+
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function playOpeningCountUp() {
+      displayedTotalInr = 0;
+      displayedUsd = 0;
+      displayedInr = 0;
+      renderNumbers(true, OPENING_COUNT_MS);
     }
 
     // Modal controls
@@ -372,7 +410,7 @@
       if (state.logs.length > 100) state.logs.length = 100;
 
       updateModal.hidden = true;
-      renderNumbers(true);
+      renderNumbers(true, 550);
       await persistState();
     });
 
@@ -432,7 +470,7 @@
       if (r && r > 0) {
         state.fxRate = Number(r.toFixed(2));
         state.customFx = true;
-        renderNumbers(true);
+        renderNumbers(true, 550);
         await persistState();
       }
     });
@@ -453,14 +491,14 @@
       state.logs.splice(idx, 1);
 
       renderHistoryList();
-      renderNumbers(true);
+      renderNumbers(true, 550);
       await persistState();
     });
 
     document.getElementById('reset-all-btn').addEventListener('click', async () => {
       state = { usd: 0, inr: 0, fxRate: state.fxRate, customFx: state.customFx, logs: [] };
       renderHistoryList();
-      renderNumbers(true);
+      renderNumbers(true, 450);
       await persistState();
     });
 
@@ -471,8 +509,13 @@
       });
     });
 
-    // Initial render + live FX check
-    renderNumbers(false);
+    // Replay 1.65s count-up if restored from browser back/forward cache
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) playOpeningCountUp();
+    });
+
+    // Start 1.65s opening count-up immediately when Investments opens
+    playOpeningCountUp();
     refreshLiveFxRate();
   </script>
 </body>
