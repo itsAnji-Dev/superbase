@@ -25,7 +25,7 @@
     </div>
   </div>
 
-  <!-- Interactive 3D Automaton / Ambient Grid Backdrop -->
+  <!-- Interactive Ambient Grid Backdrop -->
   <div class="signal-bg-layer" aria-hidden="true">
     <canvas id="hero-3d-canvas"></canvas>
   </div>
@@ -86,7 +86,7 @@
         <h2 class="auth-card-title">Enter My Hub</h2>
         <p class="auth-card-sub">Sign in to sync across devices or launch instant demo mode.</p>
 
-        <!-- Inline Status / Diagnostic Feedback Banner -->
+        <!-- Inline Auth Status Banner -->
         <div id="auth-feedback" class="auth-feedback" hidden></div>
 
         <!-- Continue with Google Button -->
@@ -99,21 +99,6 @@
           </svg>
           <span id="google-btn-label">Continue with Google</span>
         </button>
-
-        <!-- Optional 1-Click Firebase Config Drawer if API key is missing -->
-        <div id="firebase-config-drawer" class="firebase-config-drawer" hidden>
-          <div class="mute" style="font-size:12px; margin-bottom:6px;">
-            Paste your <strong>lifehub-707d3</strong> <code>firebaseConfig</code> snippet from Firebase Console:
-          </div>
-          <textarea
-            id="firebase-config-input"
-            rows="3"
-            placeholder='{"apiKey":"AIzaSy...","authDomain":"lifehub-707d3.firebaseapp.com","projectId":"lifehub-707d3","appId":"1:..."}'
-          ></textarea>
-          <button id="btn-save-fb-config" type="button" style="width:100%; margin-top:6px;">
-            Save Firebase Config &amp; Reload
-          </button>
-        </div>
 
         <div class="auth-divider"><span>or with email</span></div>
 
@@ -168,8 +153,6 @@
 
   <script type="module">
     import {
-      isFirebaseConfigured,
-      saveCustomFirebaseConfig,
       checkRedirectSignIn,
       signInWithGoogle,
       signInWithEmail,
@@ -179,29 +162,24 @@
       formatAuthError
     } from './firebase-sync.js';
 
-    // 1. Register Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // 2. Full-Width 100% Neon Light Loading Animation Controller
+    // 1. Full-Span 100% Neon Light Loading Bar Controller
     const topLoader = document.getElementById('neon-top-loader');
     const topBar = document.getElementById('neon-top-bar');
     const revealCurtain = document.getElementById('neon-reveal-curtain');
 
-    function runFullNeonLoader(onDone) {
+    function runFullNeonLoader() {
       if (!topLoader || !topBar) return;
       topLoader.classList.add('is-active');
       topBar.style.width = '0%';
 
       requestAnimationFrame(() => {
-        topBar.style.width = '42%';
-        setTimeout(() => {
-          topBar.style.width = '78%';
-        }, 180);
-        setTimeout(() => {
-          topBar.style.width = '100%';
-        }, 380);
+        topBar.style.width = '45%';
+        setTimeout(() => { topBar.style.width = '82%'; }, 160);
+        setTimeout(() => { topBar.style.width = '100%'; }, 340);
         setTimeout(() => {
           topLoader.classList.add('is-complete');
           if (revealCurtain) revealCurtain.classList.add('is-opened');
@@ -209,15 +187,14 @@
             topLoader.classList.remove('is-active', 'is-complete');
             topBar.style.width = '0%';
             if (revealCurtain) revealCurtain.style.display = 'none';
-            if (typeof onDone === 'function') onDone();
           }, 420);
-        }, 680);
+        }, 650);
       });
     }
 
     runFullNeonLoader();
 
-    // 3. Subtle Interactive Grid / Automaton Canvas on Landing
+    // 2. Ambient Grid Canvas
     (function initLandingGrid() {
       const canvas = document.getElementById('hero-3d-canvas');
       if (!canvas) return;
@@ -246,7 +223,6 @@
         ctx.fillStyle = '#08080c';
         ctx.fillRect(0, 0, w, h);
 
-        // Ambient cyan-violet spotlight following cursor
         const gx = w * (0.25 + mx * 0.5);
         const gy = h * (0.25 + my * 0.5);
         const grad = ctx.createRadialGradient(gx, gy, 20, gx, gy, Math.max(w, h) * 0.55);
@@ -256,7 +232,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
-        // Crisp architectural grid lines
         const step = 48;
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
         ctx.lineWidth = 1;
@@ -271,7 +246,6 @@
         }
         ctx.stroke();
 
-        // Traveling horizontal neon pulse line
         const scanY = ((now * 0.045) % (h + 120)) - 60;
         const lineGrad = ctx.createLinearGradient(0, scanY, w, scanY);
         lineGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
@@ -286,12 +260,10 @@
       requestAnimationFrame(draw);
     })();
 
-    // 4. Auth UI Bindings & Diagnostics
+    // 3. Auth Controls
     const feedbackEl = document.getElementById('auth-feedback');
     const googleBtn = document.getElementById('btn-google-signin');
     const googleLabel = document.getElementById('google-btn-label');
-    const configDrawer = document.getElementById('firebase-config-drawer');
-    const configInput = document.getElementById('firebase-config-input');
 
     function showFeedback(message, type = 'info') {
       feedbackEl.hidden = false;
@@ -304,10 +276,9 @@
       topBar.style.width = '100%';
       setTimeout(() => {
         window.location.href = './invest.html';
-      }, 280);
+      }, 260);
     }
 
-    // Handle redirect return if Google Sign-In used redirect flow
     checkRedirectSignIn()
       .then((user) => {
         if (user) {
@@ -319,26 +290,15 @@
         showFeedback(formatAuthError(err), 'error');
       });
 
-    // Auto-redirect if already authenticated with Google/Email
     onAuthUpdate((user) => {
       if (user) {
         document.getElementById('cloud-status-label').textContent = user.email || 'Cloud Synced';
         showFeedback(`Welcome back, ${user.displayName || user.email}! Opening workspace...`, 'success');
-        setTimeout(enterHubWorkspace, 350);
+        setTimeout(enterHubWorkspace, 320);
       }
     });
 
-    // Continue with Google Click Handler
     googleBtn.addEventListener('click', async () => {
-      if (!isFirebaseConfigured()) {
-        configDrawer.hidden = false;
-        showFeedback(
-          'Paste your lifehub-707d3 Firebase Web Config below (or in firebase-sync.js) to activate Google Sign-In.',
-          'error'
-        );
-        return;
-      }
-
       googleBtn.disabled = true;
       googleLabel.textContent = 'Opening Google Sign-In...';
       showFeedback('Connecting to Google Authentication...', 'info');
@@ -351,24 +311,12 @@
         }
       } catch (err) {
         showFeedback(formatAuthError(err), 'error');
-        if (err?.code === 'auth/invalid-api-key' || err?.code === 'auth/api-key-not-valid') {
-          configDrawer.hidden = false;
-        }
       } finally {
         googleBtn.disabled = false;
         googleLabel.textContent = 'Continue with Google';
       }
     });
 
-    document.getElementById('btn-save-fb-config').addEventListener('click', () => {
-      try {
-        saveCustomFirebaseConfig(configInput.value);
-      } catch (err) {
-        showFeedback(err.message, 'error');
-      }
-    });
-
-    // Email Sign-In & Create Account
     const emailInput = document.getElementById('auth-email');
     const passInput = document.getElementById('auth-password');
 
@@ -404,14 +352,12 @@
       }
     });
 
-    // Launch Demo Mode (Local)
     document.getElementById('btn-launch-demo').addEventListener('click', () => {
       launchDemoMode();
       showFeedback('Launching Demo Mode...', 'success');
       enterHubWorkspace();
     });
 
-    // Install App Modal
     const installModal = document.getElementById('install-modal');
     let deferredPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
