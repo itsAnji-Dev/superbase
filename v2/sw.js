@@ -1,5 +1,5 @@
 const cacheName =
-  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-5'
+  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-6'
 const files = [
   './',
   'index.html',
@@ -42,7 +42,8 @@ self.addEventListener('install', (event) => {
         cache.addAll(
           [...urls].map((url) => new Request(url, { cache: 'reload' })),
         ),
-      ),
+      )
+      .then(() => self.skipWaiting()),
   )
 })
 self.addEventListener('activate', (event) => {

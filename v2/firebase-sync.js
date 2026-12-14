@@ -6,8 +6,6 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -16,12 +14,12 @@ import {
 import {
   getFirestore,
   doc,
-  getDocFromServer,
-  getDocsFromServer,
+  getDoc as getDocFromServer,
+  getDocs as getDocsFromServer,
   collection,
   runTransaction,
   serverTimestamp,
-} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js'
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore-lite.js'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCeytQpmpWd6ZusBRWeLFDoToCJBnIptHQ',
@@ -41,12 +39,7 @@ const provider = new GoogleAuthProvider()
 provider.setCustomParameters({ prompt: 'select_account' })
 export async function login(mode, email, password) {
   if (mode === 'google') {
-    try {
-      await signInWithPopup(auth, provider)
-    } catch (e) {
-      if (e.code !== 'auth/popup-blocked') throw e
-      await signInWithRedirect(auth, provider)
-    }
+    await signInWithPopup(auth, provider)
   } else
     await (
       mode === 'create'
@@ -57,7 +50,6 @@ export async function login(mode, email, password) {
 export const logout = () => signOut(auth)
 export const current = () => auth.currentUser?.uid
 export async function identify() {
-  await getRedirectResult(auth).catch(() => null)
   await auth.authStateReady()
   const uid = current()
   onAuthStateChanged(auth, (user) => {

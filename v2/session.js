@@ -34,7 +34,7 @@ export async function signOutUser() {
   owner = null
   document.body.replaceChildren()
 }
-export async function openSession(modulePage = false) {
+export async function openSession(modulePage = false, onIdentified = () => {}) {
   try {
     let data
     if (isDemoMode()) {
@@ -52,6 +52,7 @@ export async function openSession(modulePage = false) {
         }
         return null
       }
+      onIdentified()
       data = await cloud.load(
         owner,
         modulePage
