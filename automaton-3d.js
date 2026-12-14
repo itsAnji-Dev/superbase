@@ -503,17 +503,14 @@ export function initAutomatonStage() {
   // Local Space: +X = Right, +Y = Up, -Z = Front (facing viewer)
   // ========================================================================
   function projectCharPoint(lx, ly, lz, yaw, pitch, roll, pivotY, charZ, camYaw, camPitch) {
-    // 1. Pitch around X-axis: pitch > 0 tilts front (-Z) UP (+Y)
     const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
     const y1 = ly * cosP - lz * sinP;
     const z1 = ly * sinP + lz * cosP;
 
-    // 2. Yaw around Y-axis: yaw > 0 turns front (-Z) RIGHT (+X)
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
     const x2 = lx * cosY - z1 * sinY;
     const z2 = lx * sinY + z1 * cosY;
 
-    // 3. Subtle Roll around Z-axis
     const cosR = Math.cos(roll), sinR = Math.sin(roll);
     const x3 = x2 * cosR - y1 * sinR;
     const y3 = x2 * sinR + y1 * cosR;
@@ -539,18 +536,13 @@ export function initAutomatonStage() {
   }
 
   // ========================================================================
-  // SCULPTED CYBER-SAMURAI WARRIOR (Proper 3D Depth-Sorted Hat + Armored Body)
+  // SCULPTED CYBER-SAMURAI WARRIOR (Depth-Sorted Hat + Split Rim Outlines)
   // ========================================================================
   function drawCyberSamuraiWarrior(now, camYaw, camPitch, mode) {
-    // Mouse tracking:
-    // smoothNormX > 0 (right) => headYaw > 0 (looks right)
-    // smoothNormY < 0 (up)    => headPitch > 0 (tilts up)
-    // Downward pitch capped at -0.11 so front brim rests right at the brow, never hiding eyes.
     const headYaw = smoothNormX * 0.56;
     const headPitch = Math.max(-0.11, Math.min(0.36, -smoothNormY * 0.24));
     const headRoll = -smoothNormX * 0.05;
 
-    // Torso follows with natural human shoulder inertia
     const bodyYaw = headYaw * 0.34;
     const bodyPitch = headPitch * 0.14;
     const bodyRoll = headRoll * 0.32;
@@ -564,7 +556,7 @@ export function initAutomatonStage() {
     const pBody = (lx, ly, lz) =>
       projectCharPoint(lx, ly, lz, bodyYaw, bodyPitch, bodyRoll, breatheY, charZ, camYaw, camPitch);
 
-    // 1. Atmospheric Backlight Halo behind Silhouette
+    // 1. Atmospheric Backlight Halo
     const haloCenter = pHead(0, -10, 25);
     const haloRad = 225 * haloCenter.scale;
     const haloGrad = ctx.createRadialGradient(haloCenter.x, haloCenter.y, 16, haloCenter.x, haloCenter.y, haloRad);
@@ -578,7 +570,6 @@ export function initAutomatonStage() {
 
     // ====================================================================
     // 2. PRE-COMPUTE HAT GEOMETRY & SPLIT BACK vs FRONT BY 3D DEPTH (Z)
-    //    Back half is drawn BEFORE head/body so tilting up NEVER covers face!
     // ====================================================================
     const hatApexY = 74;
     const hatBrimY = 25;
@@ -631,24 +622,34 @@ export function initAutomatonStage() {
       );
     };
 
-    // 2A. Draw BACK Half of Hat (Behind Head & Shoulders)
+    // 2A. Draw BACK Half of Hat + BACK Brim Rim ONLY (Strictly Behind Head)
     for (const w of backWedges) drawHatWedge(w);
 
-    // Back inner brim underside (visible behind neck when tilting up)
     const backBrimArc = brimPts.filter(b => b.pt.z >= headPivotCenter.z);
     if (backBrimArc.length > 2) {
       fillPoly(
         [headPivotCenter, ...backBrimArc.map(b => b.pt)],
         '#050609',
-        'rgba(255, 255, 255, 0.08)',
-        0.8
+        null
       );
     }
 
+    ctx.strokeStyle = mode.rimLight;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (let i = 0; i < radialSegments; i++) {
+      const p0 = brimPts[i].pt;
+      const p1 = brimPts[i + 1].pt;
+      if ((p0.z + p1.z) * 0.5 > headPivotCenter.z) {
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+      }
+    }
+    ctx.stroke();
+
     // ====================================================================
-    // 3. SCULPTED CYBER-SAMURAI WARRIOR UPPER BODY (Shoulders, Pauldrons, Chest)
+    // 3. SCULPTED CYBER-SAMURAI WARRIOR UPPER BODY
     // ====================================================================
-    // 3a. Upper Arms / Sleeves (Behind Torso & Pauldrons)
     for (const s of [-1, 1]) {
       const armPoly = [
         pBody(s * 88, -78, 12),
@@ -663,16 +664,15 @@ export function initAutomatonStage() {
       fillPoly(armPoly, armGrad, 'rgba(255, 255, 255, 0.12)', 0.9);
     }
 
-    // 3b. Broad Trapezius & Sculpted Torso Base (Tapered Athletic Silhouette)
     const torsoBase = [
-      pBody(-32, -56, 8),     // left neck base
-      pBody(32, -56, 8),      // right neck base
-      pBody(96, -78, -4),     // right shoulder
-      pBody(104, -124, -18),  // right lat
-      pBody(84, -195, -24),   // right waist
-      pBody(-84, -195, -24),  // left waist
-      pBody(-104, -124, -18), // left lat
-      pBody(-96, -78, -4)     // left shoulder
+      pBody(-32, -56, 8),
+      pBody(32, -56, 8),
+      pBody(96, -78, -4),
+      pBody(104, -124, -18),
+      pBody(84, -195, -24),
+      pBody(-84, -195, -24),
+      pBody(-104, -124, -18),
+      pBody(-96, -78, -4)
     ];
     const torsoTopPt = pBody(0, -56, -20);
     const torsoBotPt = pBody(0, -195, -24);
@@ -682,7 +682,6 @@ export function initAutomatonStage() {
     torsoGrad.addColorStop(1, '#06080c');
     fillPoly(torsoBase, torsoGrad, 'rgba(255, 255, 255, 0.15)', 1.1);
 
-    // 3c. Articulated Armored Neck Column & Cervical Rings
     const neckPoly = [
       pHead(-22, -40, -12),
       pHead(22, -40, -12),
@@ -705,7 +704,6 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // 3d. Tailored High Samurai Collar (Eri) framing the Neck
     for (const s of [-1, 1]) {
       const collarLapel = [
         pBody(s * 26, -50, -8),
@@ -720,7 +718,6 @@ export function initAutomatonStage() {
       fillPoly(collarLapel, lapelGrad, mode.rimLight, 1.0);
     }
 
-    // 3e. Sculpted Samurai Pectoral Armor Plates (Do-Maru Cuirass)
     for (const s of [-1, 1]) {
       const pecPlate = [
         pBody(s * 6, -86, -38),
@@ -735,7 +732,6 @@ export function initAutomatonStage() {
       pg.addColorStop(1, '#090b10');
       fillPoly(pecPlate, pg, 'rgba(255, 255, 255, 0.22)', 1.05);
 
-      // Brushed metallic trim along upper chest edge
       ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -745,7 +741,6 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // Central Sternum Reactor Crest (Subtle Crimson Power Core)
     const coreTop = pBody(0, -96, -42);
     const coreBot = pBody(0, -124, -44);
     const coreMid = pBody(0, -110, -45);
@@ -765,7 +760,6 @@ export function initAutomatonStage() {
     ctx.lineTo(coreBot.x, coreBot.y);
     ctx.stroke();
 
-    // 3f. Layered Horizontal Abdominal Armor Lames (Kusazuri / Tassets)
     for (let row = 0; row < 3; row++) {
       const yTop = -138 - row * 18;
       const yBot = yTop - 15;
@@ -787,7 +781,6 @@ export function initAutomatonStage() {
       );
     }
 
-    // 3g. Segmented 4-Plate Samurai Shoulder Pauldrons (Sode)
     for (const s of [-1, 1]) {
       for (let p = 0; p < 4; p++) {
         const pyTop = -72 - p * 14;
@@ -818,9 +811,8 @@ export function initAutomatonStage() {
     }
 
     // ====================================================================
-    // 4. SCULPTED CYBER-SAMURAI HELMET & FACEPLATE (Seated Inside Hat)
+    // 4. SCULPTED CYBER-SAMURAI HELMET & FACEPLATE
     // ====================================================================
-    // 4a. Brushed Chrome Ear / Temple Turbine Pods
     const sides = [-1, 1];
     sides.sort((a, b) => pHead(b * 52, -2, -4).z - pHead(a * 52, -2, -4).z);
 
@@ -852,7 +844,6 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // 4b. Main Glossy Obsidian Lacquer Helmet & Angular Jaw Shell
     const jawPoly = [
       pHead(-44, 22, -14),
       pHead(44, 22, -14),
@@ -874,7 +865,6 @@ export function initAutomatonStage() {
 
     fillPoly(jawPoly, shellGrad, 'rgba(255, 255, 255, 0.22)', 1.15);
 
-    // Subtle lacquer armor panel seam lines on cheeks & mandible
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 0.95;
     for (const s of [-1, 1]) {
@@ -888,7 +878,6 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // 4c. Brushed Metallic Silver Cheekbone Guards
     for (const s of [-1, 1]) {
       const cheekGuard = [
         pHead(s * 47, -2, -22),
@@ -903,7 +892,6 @@ export function initAutomatonStage() {
       fillPoly(cheekGuard, cg, 'rgba(255, 255, 255, 0.45)', 0.9);
     }
 
-    // 4d. Angular Samurai Brow Plate
     const browPlate = [
       pHead(-43, 22, -18),
       pHead(0, 28, -32),
@@ -917,7 +905,6 @@ export function initAutomatonStage() {
     browGrad.addColorStop(1, '#0c0f15');
     fillPoly(browPlate, browGrad, 'rgba(255, 255, 255, 0.24)', 1);
 
-    // 4e. Dark Recessed Nasal / Mouth Guard Bridge
     const mouthPlate = [
       pHead(-22, -6, -45),
       pHead(22, -6, -45),
@@ -926,7 +913,6 @@ export function initAutomatonStage() {
     ];
     fillPoly(mouthPlate, '#080a0f', 'rgba(255, 255, 255, 0.18)', 0.9);
 
-    // 4f. GLOWING CYBER-SAMURAI EYES (Cursor-Tracking Crimson Lenses)
     const pulse = 0.88 + 0.12 * Math.sin(now * 0.004);
     for (const s of [-1, 1]) {
       const socket = [
@@ -945,7 +931,6 @@ export function initAutomatonStage() {
         -44.0
       );
 
-      // Crimson optical glow halo
       const eyeGlow = ctx.createRadialGradient(
         eyeCenter.x, eyeCenter.y, 1,
         eyeCenter.x, eyeCenter.y, 26 * eyeCenter.scale
@@ -958,7 +943,6 @@ export function initAutomatonStage() {
       ctx.arc(eyeCenter.x, eyeCenter.y, 26 * eyeCenter.scale, 0, Math.PI * 2);
       ctx.fill();
 
-      // Sharp angular glowing eye lens
       const eyeLens = [
         pHead(s * 11 + gazeShiftX, 3.6 + gazeShiftY, -45.8),
         pHead(s * 24 + gazeShiftX, 7.2 + gazeShiftY, -42.8),
@@ -967,14 +951,12 @@ export function initAutomatonStage() {
       ];
       fillPoly(eyeLens, '#ff3b30', '#ffb4ae', 0.85);
 
-      // Hot bright specular pupil core
       ctx.fillStyle = '#ffe5e2';
       ctx.beginPath();
       ctx.arc(eyeCenter.x, eyeCenter.y, 2.1 * eyeCenter.scale, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 4g. Sculpted Metallic Chrome Chin Guard
     const chinGuard = [
       pHead(-12, -44, -44),
       pHead(12, -44, -44),
@@ -988,9 +970,8 @@ export function initAutomatonStage() {
     fillPoly(chinGuard, chinGrad, 'rgba(255,255,255,0.45)', 0.9);
 
     // ====================================================================
-    // 5. FRONT HALF OF KASA HAT (Attached Snugly Over Upper Cranium)
+    // 5. FRONT HALF OF KASA HAT + FRONT BRIM RIM ONLY (Never Crosses Face)
     // ====================================================================
-    // Inner headband collar securing hat directly onto the helmet crown
     const crownBand = [
       pHead(-42, 23, -16),
       pHead(0, 29, -30),
@@ -1001,7 +982,6 @@ export function initAutomatonStage() {
     ];
     fillPoly(crownBand, '#0c0f16', 'rgba(255, 255, 255, 0.25)', 0.9);
 
-    // Front inner brim shadow (only between head crown and front brim edge)
     const frontBrimArc = brimPts.filter(b => b.pt.z <= headPivotCenter.z);
     if (frontBrimArc.length > 2) {
       fillPoly(
@@ -1011,21 +991,22 @@ export function initAutomatonStage() {
       );
     }
 
-    // Front Conical Hat Wedges (Depth-Sorted Back-to-Front)
     for (const w of frontWedges) drawHatWedge(w);
 
-    // Crisp Full Outer Brim Rim Highlight
+    // Stroke ONLY the FRONT brim segments so no line crosses over the head
     ctx.strokeStyle = mode.rimLight;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    for (let i = 0; i <= radialSegments; i++) {
-      const p = brimPts[i].pt;
-      if (i === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
+    for (let i = 0; i < radialSegments; i++) {
+      const p0 = brimPts[i].pt;
+      const p1 = brimPts[i + 1].pt;
+      if ((p0.z + p1.z) * 0.5 <= headPivotCenter.z) {
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+      }
     }
     ctx.stroke();
 
-    // Hanging Water Droplets on Front Brim
     if (mode.droplets) {
       for (const d of brimDroplets) {
         const bx = Math.sin(d.angle) * hatRadius;
