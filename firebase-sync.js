@@ -1,6 +1,8 @@
-import "./liquid-glass.js";
-import "./hub-shell.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+/* ==========================================================================
+   FIREBASE AUTH & CLOUD SYNC — Project: lifehub-707d3
+   Supports Google Popup + Automatic Redirect Fallback, Email Auth & Demo Mode
+   ========================================================================== */
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -11,344 +13,277 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signOut
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   getFirestore,
   doc,
+  getDoc,
   setDoc,
-  onSnapshot
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyCeytQpmpWd6ZusBRWeLFDoToCJBnIptHQ",
-  authDomain: "lifehub-707d3.firebaseapp.com",
-  projectId: "lifehub-707d3",
-  storageBucket: "lifehub-707d3.firebasestorage.app",
-  messagingSenderId: "903096356180",
-  appId: "1:903096356180:web:9d68137537ff2dd52eccc1",
-  measurementId: "G-Q9J6R7YCE8"
+// Replace apiKey & appId with your values from Firebase Console -> lifehub-707d3 -> Project Settings
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: 'PASTE_YOUR_WEB_API_KEY',
+  authDomain: 'lifehub-707d3.firebaseapp.com',
+  projectId: 'lifehub-707d3',
+  storageBucket: 'lifehub-707d3.firebasestorage.app',
+  messagingSenderId: '000000000000',
+  appId: 'PASTE_YOUR_APP_ID'
 };
 
-export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+const CONFIG_STORAGE_KEY = 'myhub_firebase_web_config_v1';
+const DEMO_FLAG_KEY = 'myhub_demo_mode';
 
-/* ==========================================================================
-   CROSS-PLATFORM APP INSTALL HANDLER (Laptop + Android + iOS)
-   ========================================================================== */
-let deferredInstallPrompt = null;
-
-const isAppInstalled = () =>
-  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
-function updateInstallButtons() {
-  const installed = isAppInstalled();
-  document.querySelectorAll('[data-install-btn]').forEach((btn) => {
-    btn.textContent = installed ? 'Installed ✓' : 'Install App ⬇';
-  });
-}
-
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  updateInstallButtons();
-});
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  updateInstallButtons();
-});
-
-function openInstallModal() {
-  let modal = document.getElementById('hub-install-modal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'hub-install-modal';
-    modal.className = 'install-modal-backdrop';
-    modal.innerHTML = `
-      <div class="install-modal-card" role="dialog" aria-modal="true" aria-labelledby="inst-title">
-        <div class="install-modal-top">
-          <h3 id="inst-title">Install My Hub</h3>
-          <button type="button" class="x" id="inst-close" aria-label="Close">✕</button>
-        </div>
-        <p class="mute" id="inst-desc" style="margin:0 0 14px"></p>
-        <div class="install-steps" id="inst-steps"></div>
-        <div class="install-actions">
-          <a href="./my-hub.apk" download class="btn-link ghost" style="flex:1;font-size:13px">Download Android APK ⬇</a>
-          <button type="button" id="inst-ok" style="flex:1">Got it</button>
-        </div>
-      </div>`;
-    document.body.appendChild(modal);
-
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal || e.target.id === 'inst-close' || e.target.id === 'inst-ok') {
-        modal.hidden = true;
-      }
-    });
-  }
-
-  const ua = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-  const isAndroid = /Android/i.test(ua);
-  const desc = document.getElementById('inst-desc');
-  const steps = document.getElementById('inst-steps');
-
-  if (isAppInstalled()) {
-    desc.textContent = 'My Hub is already installed and running in standalone app mode.';
-    steps.innerHTML = `<div class="install-step-box">Launch <b>My Hub</b> anytime directly from your desktop or home screen.</div>`;
-  } else if (isIOS) {
-    desc.textContent = 'Install My Hub onto your iPhone or iPad home screen:';
-    steps.innerHTML = `
-      <div class="install-step-box">1. Tap the <b>Share</b> icon in Safari's bottom toolbar.</div>
-      <div class="install-step-box">2. Scroll down and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.</div>`;
-  } else if (isAndroid) {
-    desc.textContent = 'Install directly from your mobile browser or use the Android APK package:';
-    steps.innerHTML = `
-      <div class="install-step-box">1. Tap the browser menu (<b>⋮</b>) in the top-right corner.</div>
-      <div class="install-step-box">2. Tap <b>Install app</b> or <b>Add to Home screen</b>.</div>`;
-  } else {
-    desc.textContent = 'Install My Hub as a standalone desktop app on your laptop:';
-    steps.innerHTML = `
-      <div class="install-step-box">1. Click the <b>Install icon (⊕)</b> on the right side of your browser's address bar.</div>
-      <div class="install-step-box">2. Or open browser menu (<b>⋮</b> / <b>⋯</b>) → <b>Save and share</b> → <b>Install My Hub</b>.</div>`;
-  }
-
-  modal.hidden = false;
-}
-
-export async function triggerAppInstall() {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    if (outcome === 'accepted') {
-      deferredInstallPrompt = null;
-      updateInstallButtons();
-    }
-    return;
-  }
-  openInstallModal();
-}
-
-/* ==========================================================================
-   SHARED APP STATE, AUTH & FIRESTORE SYNC
-   ========================================================================== */
-export const PAGES = [
-  ['home',   'Overview',    './index.html'],
-  ['tasks',  'Tasks',       './tasks.html'],
-  ['money',  'Money',       './money.html'],
-  ['invest', 'Investments', './invest.html'],
-  ['coll',   'Collections', './collections.html'],
-  ['me',     'Portfolio',   './portfolio.html']
-];
-
-export const esc = s => String(s).replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[c]));
-
-export const uid = () => Math.random().toString(36).slice(2, 9);
-
-export const blankState = () => ({
-  tasks: [],
-  tx: [],
-  hold: [],
-  items: [],
-  profile: { name: '', bio: '' },
-  hide: false
-});
-
-export let currentUser = null;
-export let S = blankState();
-export let syncStatus = 'Connecting...';
-
-const storageKey = () => 'hub:' + (currentUser ? currentUser.uid : 'guest');
-
-export const inr = n => S.hide
-  ? '••••'
-  : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
-
-export const balance = () => S.tx.reduce((a, t) => a + (t.type === 'in' ? t.amt : -t.amt), 0);
-export const invested = () => S.hold.reduce((a, h) => a + h.qty * h.now, 0);
-export const cost = () => S.hold.reduce((a, h) => a + h.qty * h.buy, 0);
-
-function setSyncBadge(text) {
-  syncStatus = text;
-  const el = document.getElementById('sync-badge');
-  if (el) el.textContent = text;
-}
-
-export async function saveState() {
-  if (!currentUser) return;
-  localStorage.setItem(storageKey(), JSON.stringify(S));
-  if (currentUser.uid === 'demo') return;
-  setSyncBadge('Saving...');
+function resolveFirebaseConfig() {
   try {
-    await setDoc(doc(db, 'users', currentUser.uid), {
-      tasks: S.tasks,
-      tx: S.tx,
-      hold: S.hold,
-      items: S.items,
-      profile: S.profile,
-      hide: S.hide
-    }, { merge: true });
-    setSyncBadge('Cloud synced');
-  } catch (err) {
-    console.error(err);
-    setSyncBadge('Sync error: ' + (err.code || 'check rules'));
+    const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.apiKey && !String(parsed.apiKey).startsWith('PASTE_')) {
+        return { ...DEFAULT_FIREBASE_CONFIG, ...parsed };
+      }
+    }
+  } catch (_) {}
+  return DEFAULT_FIREBASE_CONFIG;
+}
+
+export function isFirebaseConfigured() {
+  const cfg = resolveFirebaseConfig();
+  return Boolean(cfg.apiKey && !String(cfg.apiKey).startsWith('PASTE_') && cfg.apiKey.length > 15);
+}
+
+export function saveCustomFirebaseConfig(rawInput) {
+  let obj = null;
+  if (typeof rawInput === 'string') {
+    const trimmed = rawInput.trim();
+    try {
+      obj = JSON.parse(trimmed);
+    } catch (_) {
+      // Extract key/value pairs if user pasted JS object snippet from Firebase Console
+      const extract = (key) => {
+        const m = trimmed.match(new RegExp(`${key}\\s*:\\s*["'\`]([^"'\`]+)["'\`]`));
+        return m ? m[1] : '';
+      };
+      obj = {
+        apiKey: extract('apiKey'),
+        authDomain: extract('authDomain') || 'lifehub-707d3.firebaseapp.com',
+        projectId: extract('projectId') || 'lifehub-707d3',
+        storageBucket: extract('storageBucket') || 'lifehub-707d3.firebasestorage.app',
+        messagingSenderId: extract('messagingSenderId'),
+        appId: extract('appId')
+      };
+    }
+  } else if (rawInput && typeof rawInput === 'object') {
+    obj = rawInput;
   }
-}
 
-export function renderHeader(activeKey) {
-  const nav = document.getElementById('nav');
-  if (!nav) return;
-  const installLabel = isAppInstalled() ? 'Installed ✓' : 'Install App ⬇';
-
-  nav.innerHTML = `
-    <div class="hud-capsule">
-      ${PAGES.map(([k, label, href]) =>
-        `<a href="${href}" class="hud-pill-btn ${k === activeKey ? 'active' : ''}">${label}</a>`
-      ).join('')}
-    </div>
-    <div class="header-right">
-      <div class="hud-capsule" style="padding:6px 13px;font-size:12px">
-        <span class="sync-dot"></span>&nbsp;<span id="sync-badge">${esc(syncStatus)}</span>
-      </div>
-      <div class="hud-capsule">
-        <button type="button" class="hud-pill-btn install-pill" data-install-btn>${installLabel}</button>
-        <button type="button" class="hud-pill-btn" id="btn-toggle-hide">${S.hide ? 'Show ₹' : 'Hide ₹'}</button>
-        <button type="button" class="hud-pill-btn" id="btn-logout">Exit ↗</button>
-      </div>
-    </div>`;
-
-  nav.querySelector('[data-install-btn]')?.addEventListener('click', triggerAppInstall);
-
-  document.getElementById('btn-toggle-hide')?.addEventListener('click', async () => {
-    S.hide = !S.hide;
-    await saveState();
-    window.dispatchEvent(new CustomEvent('hub:state-updated'));
-  });
-
-  document.getElementById('btn-logout')?.addEventListener('click', async () => {
-    await logoutUser();
-  });
-}
-
-export async function logoutUser() {
-  localStorage.removeItem('hub:demo');
-  sessionStorage.removeItem('hub:revealed');
-  if (currentUser && currentUser.uid !== 'demo') {
-    await signOut(auth);
+  if (!obj || !obj.apiKey) {
+    throw new Error('Could not find a valid apiKey in the pasted Firebase config.');
   }
-  currentUser = null;
-  window.location.href = './index.html';
-}
 
-export function startDemoSession() {
-  localStorage.setItem('hub:demo', '1');
-  sessionStorage.removeItem('hub:revealed');
+  localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(obj));
   window.location.reload();
 }
 
-export async function signInGoogle(onMsg) {
-  onMsg('Opening Google sign-in...');
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+let app = null;
+let auth = null;
+let db = null;
+let googleProvider = null;
+
+if (isFirebaseConfigured()) {
   try {
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
-      onMsg('Redirecting to Google sign-in...');
-      try {
-        await signInWithRedirect(auth, provider);
-      } catch (re) {
-        onMsg('Google Sign-In failed (' + (re.code || 'error') + '): ' + re.message);
-      }
-    } else {
-      onMsg('Google Sign-In failed (' + (e.code || 'error') + '): ' + e.message);
-    }
+    const cfg = resolveFirebaseConfig();
+    app = getApps().length ? getApps()[0] : initializeApp(cfg);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+  } catch (err) {
+    console.error('Firebase initialization error:', err);
   }
 }
 
-export async function signInEmail(email, pass, onMsg) {
-  if (!email || !pass) return onMsg('Enter your email and password.');
-  onMsg('Signing in...');
+export function formatAuthError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/unauthorized-domain') {
+    return `Domain "${window.location.hostname}" is not authorized yet. Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is disabled in Firebase Console. Enable Google under Authentication → Sign-in method.';
+  }
+  if (code === 'auth/api-key-not-valid' || code === 'auth/invalid-api-key') {
+    return 'Invalid Firebase Web API Key. Click "Configure Firebase Key" below to paste your lifehub-707d3 web config.';
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'Google Sign-In window was closed before completing sign-in.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while contacting Google. Check your internet connection and retry.';
+  }
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'Invalid email or password. Check your credentials or click Create account.';
+  }
+  if (code === 'auth/email-already-in-use') {
+    return 'An account already exists with this email. Click Sign in instead.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Password must be at least 6 characters long.';
+  }
+  return err?.message || 'Authentication failed. Please try again.';
+}
+
+// Check if returning from signInWithRedirect
+export async function checkRedirectSignIn() {
+  if (!auth) return null;
   try {
-    await signInWithEmailAndPassword(auth, email, pass);
-  } catch (e) {
-    onMsg('Sign-in failed (' + (e.code || 'error') + '): ' + e.message);
+    const result = await getRedirectResult(auth);
+    if (result?.user) {
+      localStorage.removeItem(DEMO_FLAG_KEY);
+      await pullCloudToLocal(result.user.uid);
+      return result.user;
+    }
+  } catch (err) {
+    console.warn('Redirect sign-in notice:', err);
+    throw err;
+  }
+  return null;
+}
+
+export async function signInWithGoogle() {
+  if (!auth || !googleProvider) {
+    const err = new Error('Firebase Web API Key is not configured yet.');
+    err.code = 'auth/invalid-api-key';
+    throw err;
+  }
+
+  localStorage.removeItem(DEMO_FLAG_KEY);
+
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    if (result?.user) {
+      await pullCloudToLocal(result.user.uid);
+      return result.user;
+    }
+  } catch (err) {
+    // Automatically fall back to full-page Google Sign-In redirect if popup is blocked
+    if (
+      err?.code === 'auth/popup-blocked' ||
+      err?.code === 'auth/cancelled-popup-request' ||
+      String(err?.message || '').toLowerCase().includes('popup')
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
+  return null;
+}
+
+export async function signInWithEmail(email, password) {
+  if (!auth) {
+    const err = new Error('Firebase Web API Key is not configured yet.');
+    err.code = 'auth/invalid-api-key';
+    throw err;
+  }
+  localStorage.removeItem(DEMO_FLAG_KEY);
+  const cred = await signInWithEmailAndPassword(auth, email, password);
+  if (cred?.user) await pullCloudToLocal(cred.user.uid);
+  return cred.user;
+}
+
+export async function createAccountWithEmail(email, password) {
+  if (!auth) {
+    const err = new Error('Firebase Web API Key is not configured yet.');
+    err.code = 'auth/invalid-api-key';
+    throw err;
+  }
+  localStorage.removeItem(DEMO_FLAG_KEY);
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  if (cred?.user) await pushLocalToCloud(cred.user.uid);
+  return cred.user;
+}
+
+export function launchDemoMode() {
+  localStorage.setItem(DEMO_FLAG_KEY, '1');
+}
+
+export function isDemoMode() {
+  return localStorage.getItem(DEMO_FLAG_KEY) === '1';
+}
+
+export async function signOutUser() {
+  localStorage.removeItem(DEMO_FLAG_KEY);
+  if (auth) {
+    try {
+      await signOut(auth);
+    } catch (_) {}
   }
 }
 
-export async function signUpEmail(email, pass, onMsg) {
-  if (!email || !pass) return onMsg('Enter an email and password (at least 6 characters).');
-  onMsg('Creating account...');
+export function onAuthUpdate(callback) {
+  if (!auth) {
+    callback(null);
+    return () => {};
+  }
+  return onAuthStateChanged(auth, (user) => callback(user));
+}
+
+// Cloud Firestore Sync Helpers
+const SECTION_TO_STORAGE = {
+  tasks: 'myhub_tasks_v1',
+  money: 'myhub_money_v1',
+  investEarnings: 'myhub_invest_earnings_v1',
+  assets: 'myhub_assets_v1',
+  collections: 'myhub_collections_v1',
+  portfolio: 'myhub_portfolio_v1'
+};
+
+export async function saveSection(sectionName, data) {
+  const storageKey = SECTION_TO_STORAGE[sectionName];
+  if (storageKey) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  if (!auth?.currentUser || !db) return;
   try {
-    await createUserWithEmailAndPassword(auth, email, pass);
-  } catch (e) {
-    onMsg('Sign-up failed (' + (e.code || 'error') + '): ' + e.message);
+    const ref = doc(db, 'users', auth.currentUser.uid, 'hub', sectionName);
+    await setDoc(ref, { data, updatedAt: serverTimestamp() }, { merge: true });
+  } catch (err) {
+    console.warn(`Cloud sync skipped for ${sectionName}:`, err?.message);
   }
 }
 
-getRedirectResult(auth).catch(() => {});
-
-export function initHubSync({ activePage, requireAuth = false, onReady, onUpdate, onSignedOut }) {
-  renderHeader(activePage);
-
-  window.addEventListener('hub:state-updated', () => {
-    renderHeader(activePage);
-    if (onUpdate) onUpdate(S, currentUser);
-  });
-
-  if (localStorage.getItem('hub:demo') === '1') {
-    currentUser = { uid: 'demo', email: 'demo', displayName: 'MY HUB' };
-    S = Object.assign(blankState(), JSON.parse(localStorage.getItem(storageKey()) || '{}'));
-    syncStatus = 'Demo (Local)';
-    renderHeader(activePage);
-    if (onReady) onReady(S, currentUser);
-    return;
+export async function syncState(partialObj) {
+  if (!partialObj || typeof partialObj !== 'object') return;
+  for (const [key, val] of Object.entries(partialObj)) {
+    await saveSection(key, val);
   }
+}
 
-  let unsubSnap = null;
-  let initialized = false;
-
-  onAuthStateChanged(auth, (u) => {
-    if (!u) {
-      if (unsubSnap) { unsubSnap(); unsubSnap = null; }
-      currentUser = null;
-      if (requireAuth) {
-        window.location.href = './index.html';
-      } else if (onSignedOut) {
-        onSignedOut();
+export async function pullCloudToLocal(uid) {
+  if (!db || !uid) return;
+  for (const [section, storageKey] of Object.entries(SECTION_TO_STORAGE)) {
+    try {
+      const ref = doc(db, 'users', uid, 'hub', section);
+      const snap = await getDoc(ref);
+      if (snap.exists() && snap.data()?.data) {
+        localStorage.setItem(storageKey, JSON.stringify(snap.data().data));
       }
-      return;
-    }
+    } catch (_) {}
+  }
+}
 
-    currentUser = u;
-    S = Object.assign(blankState(), JSON.parse(localStorage.getItem(storageKey()) || '{}'));
-    syncStatus = 'Connecting...';
-    renderHeader(activePage);
-
-    if (!initialized) {
-      initialized = true;
-      if (onReady) onReady(S, currentUser);
-    }
-
-    if (unsubSnap) unsubSnap();
-    unsubSnap = onSnapshot(doc(db, 'users', u.uid), (snap) => {
-      if (snap.exists()) {
-        S = Object.assign(blankState(), snap.data());
-        localStorage.setItem(storageKey(), JSON.stringify(S));
-        setSyncBadge('Cloud synced');
-        renderHeader(activePage);
-        const tag = document.activeElement && document.activeElement.tagName;
-        if (tag !== 'INPUT' && tag !== 'SELECT' && onUpdate) {
-          onUpdate(S, currentUser);
-        }
-      } else {
-        saveState();
-      }
-    }, (err) => {
-      console.error(err);
-      setSyncBadge('Offline / ' + (err.code || 'rule error'));
-    });
-  });
+export async function pushLocalToCloud(uid) {
+  if (!db || !uid) return;
+  for (const [section, storageKey] of Object.entries(SECTION_TO_STORAGE)) {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) continue;
+      const ref = doc(db, 'users', uid, 'hub', section);
+      await setDoc(ref, { data: JSON.parse(raw), updatedAt: serverTimestamp() }, { merge: true });
+    } catch (_) {}
+  }
 }
