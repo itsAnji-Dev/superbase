@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AUTOMATON 3D STAGE — Cyber-Samurai Lacquer Automaton + 3D World & Weather
+   AUTOMATON 3D STAGE — Cyber-Samurai Warrior + 3D World & Weather
    ========================================================================== */
 
 export const ENV_CONFIG = {
@@ -20,7 +20,7 @@ export const ENV_CONFIG = {
       'rgba(140, 95, 75, 0.12)',
       'rgba(110, 78, 65, 0.08)'
     ],
-    rimLight: 'rgba(255, 206, 152, 0.52)',
+    rimLight: 'rgba(255, 206, 152, 0.54)',
     fogColor: 'rgba(235, 174, 112, 0.12)',
     groundTop: '#110c11',
     groundBot: '#060508',
@@ -193,9 +193,6 @@ export function initAutomatonStage() {
   const ctx = canvas.getContext('2d');
   let width = 0, height = 0, dpr = 1;
 
-  // Cursor interaction state:
-  // targetNormX: -1 (left) to +1 (right)
-  // targetNormY: -1 (top) to +1 (bottom)
   let targetNormX = 0;
   let targetNormY = 0;
   let smoothNormX = 0;
@@ -224,11 +221,9 @@ export function initAutomatonStage() {
     drift: 0.05 + Math.random() * 0.07
   }));
 
-  // Shooting Meteoroids
   let meteors = [];
   let lastMeteorSpawn = 0;
 
-  // 3D Weather Particles
   const particles = Array.from({ length: 95 }, () => ({
     wx: (Math.random() - 0.5) * 850,
     wy: -180 + Math.random() * 480,
@@ -238,14 +233,12 @@ export function initAutomatonStage() {
     size: 1.0 + Math.random() * 2.0
   }));
 
-  // Brim condensation droplets along front hat rim
   const brimDroplets = Array.from({ length: 14 }, (_, i) => ({
     angle: -1.1 + (i / 13) * 2.2,
     len: 3.5 + (i * 5) % 7,
     phase: i * 0.85
   }));
 
-  // Build Optical Scan ticks
   const ticksEl = document.getElementById('azimuth-ticks');
   if (ticksEl && !ticksEl.children.length) {
     for (let i = 0; i < 19; i++) {
@@ -377,7 +370,6 @@ export function initAutomatonStage() {
     ctx.fillStyle = bloom;
     ctx.fillRect(0, 0, width, height);
 
-    // 1. 3D Twinkling Starfield
     if (mode.starAlpha > 0.05) {
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
@@ -391,7 +383,6 @@ export function initAutomatonStage() {
       }
     }
 
-    // 2. Shooting Meteoroids
     if (now - lastMeteorSpawn > 2400 && Math.random() < mode.meteorRate * 0.04) {
       lastMeteorSpawn = now;
       spawnMeteor();
@@ -424,7 +415,6 @@ export function initAutomatonStage() {
       return true;
     });
 
-    // 3. Soft Atmospheric 3D Cloud Banks
     const [cr, cg, cb] = mode.cloudColor;
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
@@ -451,7 +441,6 @@ export function initAutomatonStage() {
       ctx.restore();
     }
 
-    // 4. Layered 3D Mountain Hills & Ridges
     const hillDepths = [880, 680, 500, 350, 230, 145];
     for (let l = 0; l < hillDepths.length; l++) {
       const wz = hillDepths[l];
@@ -500,7 +489,6 @@ export function initAutomatonStage() {
       }
     }
 
-    // 5. Grounded Foreground Valley Floor
     const groundEdge = project3D(0, -102, 145, camYaw, camPitch);
     const groundY = Math.max(height * 0.68, Math.min(height * 0.88, groundEdge.y));
     const groundGrad = ctx.createLinearGradient(0, groundY - 10, 0, height);
@@ -511,18 +499,16 @@ export function initAutomatonStage() {
   }
 
   // ========================================================================
-  // EXACT 3D CHARACTER POINT TRANSFORM (Verified Mouse-Following Signs)
+  // EXACT 3D CHARACTER POINT TRANSFORM
   // Local Space: +X = Right, +Y = Up, -Z = Front (facing viewer)
   // ========================================================================
   function projectCharPoint(lx, ly, lz, yaw, pitch, roll, pivotY, charZ, camYaw, camPitch) {
-    // 1. Pitch around X-axis:
-    //    When pitch > 0 (cursor UP), front (-Z) tilts UP (+Y)
+    // 1. Pitch around X-axis: pitch > 0 tilts front (-Z) UP (+Y)
     const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
     const y1 = ly * cosP - lz * sinP;
     const z1 = ly * sinP + lz * cosP;
 
-    // 2. Yaw around Y-axis:
-    //    When yaw > 0 (cursor RIGHT), front (-Z) turns RIGHT (+X)
+    // 2. Yaw around Y-axis: yaw > 0 turns front (-Z) RIGHT (+X)
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
     const x2 = lx * cosY - z1 * sinY;
     const z2 = lx * sinY + z1 * cosY;
@@ -553,34 +539,34 @@ export function initAutomatonStage() {
   }
 
   // ========================================================================
-  // CYBER-SAMURAI LACQUER AUTOMATON (Compact Kasa Hat + Glowing Eyes)
+  // SCULPTED CYBER-SAMURAI WARRIOR (Proper 3D Depth-Sorted Hat + Armored Body)
   // ========================================================================
-  function drawCyberSamuraiAutomaton(now, camYaw, camPitch, mode) {
-    // Exact same-direction mouse tracking:
-    // smoothNormX > 0 (mouse right) => headYaw > 0 (looks right)
-    // smoothNormY < 0 (mouse up)    => headPitch > 0 (tilts up)
-    // Downward pitch is softly clamped so the hat never hides the face or fills the screen.
+  function drawCyberSamuraiWarrior(now, camYaw, camPitch, mode) {
+    // Mouse tracking:
+    // smoothNormX > 0 (right) => headYaw > 0 (looks right)
+    // smoothNormY < 0 (up)    => headPitch > 0 (tilts up)
+    // Downward pitch capped at -0.11 so front brim rests right at the brow, never hiding eyes.
     const headYaw = smoothNormX * 0.56;
-    const headPitch = Math.max(-0.20, Math.min(0.32, -smoothNormY * 0.25));
+    const headPitch = Math.max(-0.11, Math.min(0.36, -smoothNormY * 0.24));
     const headRoll = -smoothNormX * 0.05;
 
-    // Collar follows with subtle heavy armor inertia
-    const collarYaw = headYaw * 0.22;
-    const collarPitch = headPitch * 0.14;
-    const collarRoll = headRoll * 0.28;
+    // Torso follows with natural human shoulder inertia
+    const bodyYaw = headYaw * 0.34;
+    const bodyPitch = headPitch * 0.14;
+    const bodyRoll = headRoll * 0.32;
 
-    const breatheY = Math.sin(now * 0.0015) * 2.0 + 6;
+    const breatheY = Math.sin(now * 0.0016) * 1.8 + 14;
     const charZ = 285;
 
     const pHead = (lx, ly, lz) =>
       projectCharPoint(lx, ly, lz, headYaw, headPitch, headRoll, breatheY, charZ, camYaw, camPitch);
 
-    const pCollar = (lx, ly, lz) =>
-      projectCharPoint(lx, ly, lz, collarYaw, collarPitch, collarRoll, breatheY, charZ, camYaw, camPitch);
+    const pBody = (lx, ly, lz) =>
+      projectCharPoint(lx, ly, lz, bodyYaw, bodyPitch, bodyRoll, breatheY, charZ, camYaw, camPitch);
 
-    // 1. Soft Atmospheric Backlight Halo behind Silhouette
-    const haloCenter = pHead(0, 10, 20);
-    const haloRad = 210 * haloCenter.scale;
+    // 1. Atmospheric Backlight Halo behind Silhouette
+    const haloCenter = pHead(0, -10, 25);
+    const haloRad = 225 * haloCenter.scale;
     const haloGrad = ctx.createRadialGradient(haloCenter.x, haloCenter.y, 16, haloCenter.x, haloCenter.y, haloRad);
     haloGrad.addColorStop(0, mode.sunGlow);
     haloGrad.addColorStop(0.65, 'rgba(255,255,255,0.03)');
@@ -590,115 +576,259 @@ export function initAutomatonStage() {
     ctx.arc(haloCenter.x, haloCenter.y, haloRad, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. High Pleated Samurai Mantle Collar (44 Sculpted Folds)
-    const collarFolds = 44;
-    const backRibs = [];
-    const frontRibs = [];
+    // ====================================================================
+    // 2. PRE-COMPUTE HAT GEOMETRY & SPLIT BACK vs FRONT BY 3D DEPTH (Z)
+    //    Back half is drawn BEFORE head/body so tilting up NEVER covers face!
+    // ====================================================================
+    const hatApexY = 74;
+    const hatBrimY = 25;
+    const hatRadius = 118;
+    const radialSegments = 48;
 
-    for (let i = 0; i < collarFolds; i++) {
-      const t = i / (collarFolds - 1);
-      const theta = 0.24 + t * (Math.PI * 2 - 0.48);
-
-      const sideLift = Math.sin(theta * 0.5);
-      const topY = -44 + Math.pow(sideLift, 0.72) * 32;
-      const topR = 54 + Math.sin(theta * 0.5) * 16;
-
-      const botY = -145;
-      const botR = 148 + Math.abs(Math.sin(theta)) * 46;
-
-      const topPt = pCollar(Math.sin(theta) * topR, topY, -Math.cos(theta) * topR);
-      const botPt = pCollar(Math.sin(theta) * botR, botY, -Math.cos(theta) * botR);
-
-      const thetaNext = theta + (Math.PI * 2 - 0.48) / collarFolds;
-      const sideLiftN = Math.sin(thetaNext * 0.5);
-      const topYN = -44 + Math.pow(sideLiftN, 0.72) * 32;
-      const topRN = 54 + Math.sin(thetaNext * 0.5) * 16;
-      const botRN = 148 + Math.abs(Math.sin(thetaNext)) * 46;
-
-      const topPtN = pCollar(Math.sin(thetaNext) * topRN, topYN, -Math.cos(thetaNext) * topRN);
-      const botPtN = pCollar(Math.sin(thetaNext) * botRN, botY, -Math.cos(thetaNext) * botRN);
-
-      const avgZ = (topPt.z + botPt.z) * 0.5;
-      const shade = 0.5 + 0.5 * Math.sin(theta - collarYaw);
-      const ribData = { topPt, botPt, topPtN, botPtN, avgZ, shade };
-
-      if (Math.cos(theta) < 0.05) backRibs.push(ribData);
-      else frontRibs.push(ribData);
+    const apexPt = pHead(0, hatApexY, 0);
+    const headPivotCenter = pHead(0, 24, 0);
+    const brimPts = [];
+    for (let i = 0; i <= radialSegments; i++) {
+      const theta = (i / radialSegments) * Math.PI * 2;
+      const bx = Math.sin(theta) * hatRadius;
+      const bz = -Math.cos(theta) * hatRadius;
+      brimPts.push({
+        theta,
+        pt: pHead(bx, hatBrimY, bz)
+      });
     }
 
-    // Draw Back Collar Wall
-    backRibs.sort((a, b) => b.avgZ - a.avgZ);
-    for (const r of backRibs) {
+    const backWedges = [];
+    const frontWedges = [];
+    for (let i = 0; i < radialSegments; i++) {
+      const b0 = brimPts[i];
+      const b1 = brimPts[i + 1];
+      const avgZ = (b0.pt.z + b1.pt.z + apexPt.z) / 3;
+      const item = { i, b0, b1, avgZ };
+      if (avgZ > headPivotCenter.z) backWedges.push(item);
+      else frontWedges.push(item);
+    }
+    backWedges.sort((a, b) => b.avgZ - a.avgZ);
+    frontWedges.sort((a, b) => b.avgZ - a.avgZ);
+
+    const drawHatWedge = (w) => {
+      const { i, b0, b1 } = w;
+      const lightAngle = b0.theta - headYaw * 1.1 + 0.45;
+      const spec = Math.pow(Math.max(0, Math.cos(lightAngle)), 2.2);
+      const isHighlightRib = i % 2 === 0;
+
+      const baseLum = isHighlightRib ? Math.round(22 + spec * 34) : Math.round(11 + spec * 16);
+      const ribGrad = ctx.createLinearGradient(apexPt.x, apexPt.y, b0.pt.x, b0.pt.y);
+      ribGrad.addColorStop(0, `rgb(${baseLum + 10}, ${baseLum + 13}, ${baseLum + 20})`);
+      ribGrad.addColorStop(0.65, `rgb(${baseLum}, ${baseLum + 2}, ${baseLum + 7})`);
+      ribGrad.addColorStop(1, '#080a0f');
+
       fillPoly(
-        [r.topPt, r.topPtN, r.botPtN, r.botPt],
-        '#090b10',
-        'rgba(255, 255, 255, 0.07)',
+        [apexPt, b0.pt, b1.pt],
+        ribGrad,
+        isHighlightRib ? `rgba(255, 255, 255, ${0.07 + spec * 0.20})` : 'rgba(0, 0, 0, 0.42)',
         0.7
       );
+    };
+
+    // 2A. Draw BACK Half of Hat (Behind Head & Shoulders)
+    for (const w of backWedges) drawHatWedge(w);
+
+    // Back inner brim underside (visible behind neck when tilting up)
+    const backBrimArc = brimPts.filter(b => b.pt.z >= headPivotCenter.z);
+    if (backBrimArc.length > 2) {
+      fillPoly(
+        [headPivotCenter, ...backBrimArc.map(b => b.pt)],
+        '#050609',
+        'rgba(255, 255, 255, 0.08)',
+        0.8
+      );
     }
 
-    // 3. Solid Armored Gorget & Mechanical Neck Conduits inside Throat Opening
-    const chestArmor = [
-      pCollar(-34, -52, -34),
-      pCollar(34, -52, -34),
-      pCollar(56, -145, -62),
-      pCollar(-56, -145, -62)
+    // ====================================================================
+    // 3. SCULPTED CYBER-SAMURAI WARRIOR UPPER BODY (Shoulders, Pauldrons, Chest)
+    // ====================================================================
+    // 3a. Upper Arms / Sleeves (Behind Torso & Pauldrons)
+    for (const s of [-1, 1]) {
+      const armPoly = [
+        pBody(s * 88, -78, 12),
+        pBody(s * 124, -92, 6),
+        pBody(s * 136, -195, -6),
+        pBody(s * 96, -195, -14)
+      ];
+      const armGrad = ctx.createLinearGradient(armPoly[0].x, armPoly[0].y, armPoly[1].x, armPoly[1].y);
+      armGrad.addColorStop(0, '#090b10');
+      armGrad.addColorStop(0.5, '#151a24');
+      armGrad.addColorStop(1, '#07090d');
+      fillPoly(armPoly, armGrad, 'rgba(255, 255, 255, 0.12)', 0.9);
+    }
+
+    // 3b. Broad Trapezius & Sculpted Torso Base (Tapered Athletic Silhouette)
+    const torsoBase = [
+      pBody(-32, -56, 8),     // left neck base
+      pBody(32, -56, 8),      // right neck base
+      pBody(96, -78, -4),     // right shoulder
+      pBody(104, -124, -18),  // right lat
+      pBody(84, -195, -24),   // right waist
+      pBody(-84, -195, -24),  // left waist
+      pBody(-104, -124, -18), // left lat
+      pBody(-96, -78, -4)     // left shoulder
     ];
-    fillPoly(chestArmor, '#07090e', 'rgba(255, 255, 255, 0.08)', 0.9);
+    const torsoTopPt = pBody(0, -56, -20);
+    const torsoBotPt = pBody(0, -195, -24);
+    const torsoGrad = ctx.createLinearGradient(torsoTopPt.x, torsoTopPt.y, torsoBotPt.x, torsoBotPt.y);
+    torsoGrad.addColorStop(0, '#171c26');
+    torsoGrad.addColorStop(0.45, '#0d1017');
+    torsoGrad.addColorStop(1, '#06080c');
+    fillPoly(torsoBase, torsoGrad, 'rgba(255, 255, 255, 0.15)', 1.1);
 
-    const neckLeftTop = pHead(-13, -44, -18);
-    const neckLeftBot = pCollar(-17, -110, -28);
-    const neckRightTop = pHead(13, -44, -18);
-    const neckRightBot = pCollar(17, -110, -28);
+    // 3c. Articulated Armored Neck Column & Cervical Rings
+    const neckPoly = [
+      pHead(-22, -40, -12),
+      pHead(22, -40, -12),
+      pBody(26, -64, -18),
+      pBody(-26, -64, -18)
+    ];
+    fillPoly(neckPoly, '#0b0e14', 'rgba(255, 255, 255, 0.14)', 0.9);
 
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#1d222e';
-    ctx.lineWidth = 5.5 * neckLeftTop.scale;
-    ctx.beginPath();
-    ctx.moveTo(neckLeftTop.x, neckLeftTop.y);
-    ctx.lineTo(neckLeftBot.x, neckLeftBot.y);
-    ctx.moveTo(neckRightTop.x, neckRightTop.y);
-    ctx.lineTo(neckRightBot.x, neckRightBot.y);
-    ctx.stroke();
-
-    // 4. Front & Side Pleated Lacquer Mantle Collar
-    frontRibs.sort((a, b) => b.avgZ - a.avgZ);
-    for (const r of frontRibs) {
-      const grad = ctx.createLinearGradient(r.topPt.x, r.topPt.y, r.topPtN.x, r.topPtN.y);
-      const hi = Math.round(28 + r.shade * 26);
-      grad.addColorStop(0, `rgb(${hi}, ${hi + 4}, ${hi + 12})`);
-      grad.addColorStop(0.55, '#0c0e14');
-      grad.addColorStop(1, '#06070a');
-
-      fillPoly(
-        [r.topPt, r.topPtN, r.botPtN, r.botPt],
-        grad,
-        'rgba(255, 255, 255, 0.11)',
-        0.75
-      );
-
-      ctx.strokeStyle = `rgba(255, 255, 255, ${0.14 + r.shade * 0.22})`;
-      ctx.lineWidth = 1.2;
+    for (let r = 0; r < 3; r++) {
+      const t = (r + 1) / 4;
+      const ringY = -42 - t * 20;
+      const ringL = pBody(-22 - t * 3, ringY, -16);
+      const ringM = pBody(0, ringY - 2, -23);
+      const ringR = pBody(22 + t * 3, ringY, -16);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(r.topPt.x, r.topPt.y);
-      ctx.lineTo(r.topPtN.x, r.topPtN.y);
+      ctx.moveTo(ringL.x, ringL.y);
+      ctx.quadraticCurveTo(ringM.x, ringM.y, ringR.x, ringR.y);
       ctx.stroke();
     }
 
-    // 5. Sculpted Cyber-Samurai Helmet & Faceplate
-    // 5a. Brushed Chrome Ear / Temple Turbine Pods
+    // 3d. Tailored High Samurai Collar (Eri) framing the Neck
+    for (const s of [-1, 1]) {
+      const collarLapel = [
+        pBody(s * 26, -50, -8),
+        pBody(s * 46, -54, -22),
+        pBody(s * 34, -84, -36),
+        pBody(s * 8, -94, -38),
+        pBody(s * 18, -64, -22)
+      ];
+      const lapelGrad = ctx.createLinearGradient(collarLapel[1].x, collarLapel[1].y, collarLapel[3].x, collarLapel[3].y);
+      lapelGrad.addColorStop(0, '#2a3140');
+      lapelGrad.addColorStop(1, '#0c0f15');
+      fillPoly(collarLapel, lapelGrad, mode.rimLight, 1.0);
+    }
+
+    // 3e. Sculpted Samurai Pectoral Armor Plates (Do-Maru Cuirass)
+    for (const s of [-1, 1]) {
+      const pecPlate = [
+        pBody(s * 6, -86, -38),
+        pBody(s * 44, -76, -32),
+        pBody(s * 82, -88, -18),
+        pBody(s * 76, -132, -26),
+        pBody(s * 12, -136, -42)
+      ];
+      const pg = ctx.createLinearGradient(pecPlate[1].x, pecPlate[1].y, pecPlate[3].x, pecPlate[3].y);
+      pg.addColorStop(0, '#262d3b');
+      pg.addColorStop(0.55, '#11151e');
+      pg.addColorStop(1, '#090b10');
+      fillPoly(pecPlate, pg, 'rgba(255, 255, 255, 0.22)', 1.05);
+
+      // Brushed metallic trim along upper chest edge
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pecPlate[0].x, pecPlate[0].y);
+      ctx.lineTo(pecPlate[1].x, pecPlate[1].y);
+      ctx.lineTo(pecPlate[2].x, pecPlate[2].y);
+      ctx.stroke();
+    }
+
+    // Central Sternum Reactor Crest (Subtle Crimson Power Core)
+    const coreTop = pBody(0, -96, -42);
+    const coreBot = pBody(0, -124, -44);
+    const coreMid = pBody(0, -110, -45);
+    const coreGlow = ctx.createRadialGradient(coreMid.x, coreMid.y, 1, coreMid.x, coreMid.y, 24 * coreMid.scale);
+    coreGlow.addColorStop(0, 'rgba(255, 59, 48, 0.55)');
+    coreGlow.addColorStop(1, 'rgba(255, 59, 48, 0)');
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(coreMid.x, coreMid.y, 24 * coreMid.scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = 2.2 * coreMid.scale;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(coreTop.x, coreTop.y);
+    ctx.lineTo(coreBot.x, coreBot.y);
+    ctx.stroke();
+
+    // 3f. Layered Horizontal Abdominal Armor Lames (Kusazuri / Tassets)
+    for (let row = 0; row < 3; row++) {
+      const yTop = -138 - row * 18;
+      const yBot = yTop - 15;
+      const wTop = 74 - row * 3;
+      const wBot = 71 - row * 3;
+      const lamePoly = [
+        pBody(-wTop, yTop, -26),
+        pBody(0, yTop - 3, -41),
+        pBody(wTop, yTop, -26),
+        pBody(wBot, yBot, -25),
+        pBody(0, yBot - 3, -40),
+        pBody(-wBot, yBot, -25)
+      ];
+      fillPoly(
+        lamePoly,
+        row % 2 === 0 ? '#11151f' : '#0c0f17',
+        'rgba(255, 255, 255, 0.16)',
+        0.95
+      );
+    }
+
+    // 3g. Segmented 4-Plate Samurai Shoulder Pauldrons (Sode)
+    for (const s of [-1, 1]) {
+      for (let p = 0; p < 4; p++) {
+        const pyTop = -72 - p * 14;
+        const pyBot = pyTop - 13;
+        const pxIn = s * (74 + p * 4);
+        const pxOut = s * (114 + p * 5);
+        const pauldronPlate = [
+          pBody(pxIn, pyTop, -18),
+          pBody(pxOut, pyTop - 6, -6),
+          pBody(pxOut + s * 3, pyBot - 6, -6),
+          pBody(pxIn, pyBot, -19)
+        ];
+        const sodeGrad = ctx.createLinearGradient(
+          pauldronPlate[0].x, pauldronPlate[0].y,
+          pauldronPlate[1].x, pauldronPlate[1].y
+        );
+        sodeGrad.addColorStop(0, '#28303e');
+        sodeGrad.addColorStop(0.6, '#121620');
+        sodeGrad.addColorStop(1, '#090b10');
+
+        fillPoly(
+          pauldronPlate,
+          sodeGrad,
+          p === 0 ? mode.rimLight : 'rgba(255, 255, 255, 0.22)',
+          p === 0 ? 1.25 : 0.9
+        );
+      }
+    }
+
+    // ====================================================================
+    // 4. SCULPTED CYBER-SAMURAI HELMET & FACEPLATE (Seated Inside Hat)
+    // ====================================================================
+    // 4a. Brushed Chrome Ear / Temple Turbine Pods
     const sides = [-1, 1];
-    sides.sort((a, b) => {
-      const za = pHead(a * 54, -2, -4).z;
-      const zb = pHead(b * 54, -2, -4).z;
-      return zb - za;
-    });
+    sides.sort((a, b) => pHead(b * 52, -2, -4).z - pHead(a * 52, -2, -4).z);
 
     for (const s of sides) {
-      const podOuter = pHead(s * 56, -2, -2);
-      const podInner = pHead(s * 44, -2, -4);
-      const podRx = 14 * podOuter.scale;
-      const podRy = 20 * podOuter.scale;
+      const podOuter = pHead(s * 52, -2, -2);
+      const podInner = pHead(s * 42, -2, -4);
+      const podRx = 13 * podOuter.scale;
+      const podRy = 18 * podOuter.scale;
 
       ctx.fillStyle = '#11151d';
       ctx.beginPath();
@@ -722,21 +852,21 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // 5b. Main Glossy Obsidian Lacquer Head & Angular Jaw Shell
+    // 4b. Main Glossy Obsidian Lacquer Helmet & Angular Jaw Shell
     const jawPoly = [
-      pHead(-46, 18, -14),
-      pHead(46, 18, -14),
-      pHead(48, -12, -22),
-      pHead(34, -44, -34),
-      pHead(14, -62, -44),
-      pHead(-14, -62, -44),
-      pHead(-34, -44, -34),
-      pHead(-48, -12, -22)
+      pHead(-44, 22, -14),
+      pHead(44, 22, -14),
+      pHead(46, -12, -22),
+      pHead(33, -42, -34),
+      pHead(13, -58, -43),
+      pHead(-13, -58, -43),
+      pHead(-33, -42, -34),
+      pHead(-46, -12, -22)
     ];
 
     const hTop = pHead(0, 32, -20);
-    const hBot = pHead(0, -64, -42);
-    const shellGrad = ctx.createLinearGradient(hTop.x - 40, hTop.y, hBot.x + 40, hBot.y);
+    const hBot = pHead(0, -60, -42);
+    const shellGrad = ctx.createLinearGradient(hTop.x - 38, hTop.y, hBot.x + 38, hBot.y);
     shellGrad.addColorStop(0, '#2a303d');
     shellGrad.addColorStop(0.35, '#12161f');
     shellGrad.addColorStop(0.75, '#090b10');
@@ -748,9 +878,9 @@ export function initAutomatonStage() {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 0.95;
     for (const s of [-1, 1]) {
-      const p1 = pHead(s * 38, -16, -30);
-      const p2 = pHead(s * 22, -36, -42);
-      const p3 = pHead(s * 16, -56, -45);
+      const p1 = pHead(s * 36, -16, -30);
+      const p2 = pHead(s * 21, -34, -41);
+      const p3 = pHead(s * 15, -52, -44);
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
@@ -758,13 +888,13 @@ export function initAutomatonStage() {
       ctx.stroke();
     }
 
-    // 5c. Brushed Metallic Silver Cheekbone Guards
+    // 4c. Brushed Metallic Silver Cheekbone Guards
     for (const s of [-1, 1]) {
       const cheekGuard = [
-        pHead(s * 49, -2, -22),
-        pHead(s * 24, -10, -45),
-        pHead(s * 20, -21, -46),
-        pHead(s * 43, -17, -30)
+        pHead(s * 47, -2, -22),
+        pHead(s * 23, -10, -44),
+        pHead(s * 19, -20, -45),
+        pHead(s * 41, -16, -30)
       ];
       const cg = ctx.createLinearGradient(cheekGuard[0].x, cheekGuard[0].y, cheekGuard[1].x, cheekGuard[1].y);
       cg.addColorStop(0, '#cbd5e1');
@@ -773,49 +903,49 @@ export function initAutomatonStage() {
       fillPoly(cheekGuard, cg, 'rgba(255, 255, 255, 0.45)', 0.9);
     }
 
-    // 5d. Angular Samurai Brow Plate
+    // 4d. Angular Samurai Brow Plate
     const browPlate = [
-      pHead(-45, 20, -18),
-      pHead(0, 26, -34),
-      pHead(45, 20, -18),
-      pHead(34, 2, -42),
-      pHead(0, -3, -49),
-      pHead(-34, 2, -42)
+      pHead(-43, 22, -18),
+      pHead(0, 28, -32),
+      pHead(43, 22, -18),
+      pHead(33, 3, -41),
+      pHead(0, -2, -48),
+      pHead(-33, 3, -41)
     ];
-    const browGrad = ctx.createLinearGradient(hTop.x, hTop.y, hTop.x, hTop.y + 35 * hTop.scale);
+    const browGrad = ctx.createLinearGradient(hTop.x, hTop.y, hTop.x, hTop.y + 32 * hTop.scale);
     browGrad.addColorStop(0, '#333b4a');
     browGrad.addColorStop(1, '#0c0f15');
     fillPoly(browPlate, browGrad, 'rgba(255, 255, 255, 0.24)', 1);
 
-    // 5e. Dark Non-Glowing Recessed Visor Bridge (Clean Armor Detail)
-    const visorFrame = [
-      pHead(-26, -4, -46),
-      pHead(26, -4, -46),
-      pHead(22, -13, -47),
-      pHead(-22, -13, -47)
+    // 4e. Dark Recessed Nasal / Mouth Guard Bridge
+    const mouthPlate = [
+      pHead(-22, -6, -45),
+      pHead(22, -6, -45),
+      pHead(17, -24, -46),
+      pHead(-17, -24, -46)
     ];
-    fillPoly(visorFrame, '#06070a', 'rgba(255, 255, 255, 0.22)', 0.9);
+    fillPoly(mouthPlate, '#080a0f', 'rgba(255, 255, 255, 0.18)', 0.9);
 
-    // 5f. GLOWING CYBER-SAMURAI EYES (Cursor-Tracking Crimson Optical Lenses)
+    // 4f. GLOWING CYBER-SAMURAI EYES (Cursor-Tracking Crimson Lenses)
     const pulse = 0.88 + 0.12 * Math.sin(now * 0.004);
     for (const s of [-1, 1]) {
-      // Dark armored socket
       const socket = [
-        pHead(s * 9, 4, -46),
-        pHead(s * 27, 9, -42),
-        pHead(s * 29, 2, -41),
-        pHead(s * 12, -1, -46)
+        pHead(s * 8.5, 4.5, -45.5),
+        pHead(s * 26.5, 9.5, -41.5),
+        pHead(s * 28.5, 2.5, -40.5),
+        pHead(s * 11.5, -0.5, -45.5)
       ];
-      fillPoly(socket, '#040508', 'rgba(255, 255, 255, 0.26)', 0.85);
+      fillPoly(socket, '#040508', 'rgba(255, 255, 255, 0.28)', 0.85);
 
-      // Eye center with subtle gaze offset toward cursor
+      const gazeShiftX = smoothNormX * 1.5;
+      const gazeShiftY = -smoothNormY * 0.8;
       const eyeCenter = pHead(
-        s * 18.5 + smoothNormX * 1.6,
-        3.6 - smoothNormY * 0.9,
-        -44.5
+        s * 18 + gazeShiftX,
+        4.0 + gazeShiftY,
+        -44.0
       );
 
-      // Crimson optical glow halo around each eye
+      // Crimson optical glow halo
       const eyeGlow = ctx.createRadialGradient(
         eyeCenter.x, eyeCenter.y, 1,
         eyeCenter.x, eyeCenter.y, 26 * eyeCenter.scale
@@ -829,13 +959,11 @@ export function initAutomatonStage() {
       ctx.fill();
 
       // Sharp angular glowing eye lens
-      const gazeShiftX = smoothNormX * 1.5;
-      const gazeShiftY = -smoothNormY * 0.8;
       const eyeLens = [
-        pHead(s * 11.5 + gazeShiftX, 3.2 + gazeShiftY, -46.2),
-        pHead(s * 24.5 + gazeShiftX, 6.8 + gazeShiftY, -43.2),
-        pHead(s * 25.5 + gazeShiftX, 2.2 + gazeShiftY, -42.8),
-        pHead(s * 13.5 + gazeShiftX, 0.4 + gazeShiftY, -46.0)
+        pHead(s * 11 + gazeShiftX, 3.6 + gazeShiftY, -45.8),
+        pHead(s * 24 + gazeShiftX, 7.2 + gazeShiftY, -42.8),
+        pHead(s * 25 + gazeShiftX, 2.6 + gazeShiftY, -42.4),
+        pHead(s * 13 + gazeShiftX, 0.8 + gazeShiftY, -45.6)
       ];
       fillPoly(eyeLens, '#ff3b30', '#ffb4ae', 0.85);
 
@@ -846,12 +974,12 @@ export function initAutomatonStage() {
       ctx.fill();
     }
 
-    // 5g. Sculpted Metallic Chrome Chin Guard
+    // 4g. Sculpted Metallic Chrome Chin Guard
     const chinGuard = [
-      pHead(-13, -48, -45),
-      pHead(13, -48, -45),
-      pHead(10, -63, -45),
-      pHead(-10, -63, -45)
+      pHead(-12, -44, -44),
+      pHead(12, -44, -44),
+      pHead(9, -59, -44),
+      pHead(-9, -59, -44)
     ];
     const chinGrad = ctx.createLinearGradient(chinGuard[0].x, chinGuard[0].y, chinGuard[2].x, chinGuard[2].y);
     chinGrad.addColorStop(0, '#94a3b8');
@@ -860,80 +988,33 @@ export function initAutomatonStage() {
     fillPoly(chinGuard, chinGrad, 'rgba(255,255,255,0.45)', 0.9);
 
     // ====================================================================
-    // 6. COMPACT, WELL-PROPORTIONED 3D CONICAL KASA HAT (48 Radial Flutes)
+    // 5. FRONT HALF OF KASA HAT (Attached Snugly Over Upper Cranium)
     // ====================================================================
-    const hatApexY = 72;
-    const hatBrimY = 18;
-    const hatRadius = 132;
-    const radialSegments = 48;
+    // Inner headband collar securing hat directly onto the helmet crown
+    const crownBand = [
+      pHead(-42, 23, -16),
+      pHead(0, 29, -30),
+      pHead(42, 23, -16),
+      pHead(38, 28, -14),
+      pHead(0, 34, -26),
+      pHead(-38, 28, -14)
+    ];
+    fillPoly(crownBand, '#0c0f16', 'rgba(255, 255, 255, 0.25)', 0.9);
 
-    const apexPt = pHead(0, hatApexY, 0);
-    const brimPts = [];
-    for (let i = 0; i <= radialSegments; i++) {
-      const theta = (i / radialSegments) * Math.PI * 2;
-      const bx = Math.sin(theta) * hatRadius;
-      const bz = -Math.cos(theta) * hatRadius;
-      brimPts.push({
-        theta,
-        pt: pHead(bx, hatBrimY, bz)
-      });
-    }
-
-    // 6a. Underside Shadow Cavity of the Hat (visible when tilting hat upward)
-    fillPoly(
-      brimPts.map(b => b.pt),
-      '#06070a',
-      mode.rimLight,
-      1.35
-    );
-
-    // Subtle concentric structural weave rings on underside of brim
-    for (const ringFrac of [0.48, 0.76, 0.94]) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 0.85;
-      ctx.beginPath();
-      for (let i = 0; i <= radialSegments; i++) {
-        const theta = (i / radialSegments) * Math.PI * 2;
-        const r = hatRadius * ringFrac;
-        const y = hatApexY - (hatApexY - hatBrimY) * ringFrac;
-        const p = pHead(Math.sin(theta) * r, y, -Math.cos(theta) * r);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-    }
-
-    // 6b. Top Conical Surface with 48 Radial Lacquer Ribs (Depth-Sorted)
-    const wedges = [];
-    for (let i = 0; i < radialSegments; i++) {
-      const b0 = brimPts[i];
-      const b1 = brimPts[i + 1];
-      const avgZ = (b0.pt.z + b1.pt.z + apexPt.z) / 3;
-      wedges.push({ i, b0, b1, avgZ });
-    }
-    wedges.sort((a, b) => b.avgZ - a.avgZ);
-
-    for (const w of wedges) {
-      const { i, b0, b1 } = w;
-      const lightAngle = b0.theta - headYaw * 1.1 + 0.45;
-      const spec = Math.pow(Math.max(0, Math.cos(lightAngle)), 2.2);
-      const isHighlightRib = i % 2 === 0;
-
-      const baseLum = isHighlightRib ? Math.round(22 + spec * 34) : Math.round(11 + spec * 16);
-      const ribGrad = ctx.createLinearGradient(apexPt.x, apexPt.y, b0.pt.x, b0.pt.y);
-      ribGrad.addColorStop(0, `rgb(${baseLum + 10}, ${baseLum + 13}, ${baseLum + 20})`);
-      ribGrad.addColorStop(0.65, `rgb(${baseLum}, ${baseLum + 2}, ${baseLum + 7})`);
-      ribGrad.addColorStop(1, '#080a0f');
-
+    // Front inner brim shadow (only between head crown and front brim edge)
+    const frontBrimArc = brimPts.filter(b => b.pt.z <= headPivotCenter.z);
+    if (frontBrimArc.length > 2) {
       fillPoly(
-        [apexPt, b0.pt, b1.pt],
-        ribGrad,
-        isHighlightRib ? `rgba(255, 255, 255, ${0.07 + spec * 0.20})` : 'rgba(0, 0, 0, 0.42)',
-        0.7
+        [headPivotCenter, ...frontBrimArc.map(b => b.pt)],
+        '#06070a',
+        null
       );
     }
 
-    // 6c. Crisp Outer Brim Rim Highlight & Hanging Water Droplets
+    // Front Conical Hat Wedges (Depth-Sorted Back-to-Front)
+    for (const w of frontWedges) drawHatWedge(w);
+
+    // Crisp Full Outer Brim Rim Highlight
     ctx.strokeStyle = mode.rimLight;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -944,6 +1025,7 @@ export function initAutomatonStage() {
     }
     ctx.stroke();
 
+    // Hanging Water Droplets on Front Brim
     if (mode.droplets) {
       for (const d of brimDroplets) {
         const bx = Math.sin(d.angle) * hatRadius;
@@ -1036,7 +1118,7 @@ export function initAutomatonStage() {
 
     ctx.clearRect(0, 0, width, height);
     draw3DEnvironment(now, camYaw, camPitch, mode);
-    drawCyberSamuraiAutomaton(now, camYaw, camPitch, mode);
+    drawCyberSamuraiWarrior(now, camYaw, camPitch, mode);
     draw3DWeather(now, camYaw, camPitch, mode);
   }
 
