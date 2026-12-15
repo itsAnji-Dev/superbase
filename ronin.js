@@ -8,6 +8,7 @@ export function create(canvas) {
     powerPreference: 'low-power',
   })
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(32, 1, 1, 2000)
@@ -376,13 +377,98 @@ export function create(canvas) {
     far: 660,
   })
   key.shadow.normalBias = 1
-  let width, height
+  // Batch rigid pieces in local joint space. Reverse winding on mirrored plates.
+  function batch(root, skip) {
+    root.updateWorldMatrix(true, true)
+    const inv = root.matrixWorld.clone().invert(),
+      sets = new Map()
+    const visit = (g) => {
+      if (g === skip || g.isInstancedMesh || g.isSprite || g.material === silk)
+        return
+      if (!g.isMesh) {
+        g.children.forEach(visit)
+        return
+      }
+      const m = inv.clone().multiply(g.matrixWorld)
+      const geo = g.geometry.index
+        ? g.geometry.toNonIndexed()
+        : g.geometry.clone()
+      geo.applyMatrix4(m)
+      if (m.determinant() < 0)
+        for (const attr of Object.values(geo.attributes)) {
+          for (let i = 0; i < attr.count; i += 3)
+            for (let k = 0; k < attr.itemSize; k++) {
+              const j = i * attr.itemSize + k,
+                l = j + attr.itemSize,
+                v = attr.array[j]
+              attr.array[j] = attr.array[l]
+              attr.array[l] = v
+            }
+        }
+      if (!sets.has(g.material)) sets.set(g.material, [])
+      sets.get(g.material).push({ g, geo })
+    }
+    visit(root)
+    for (const [material, parts] of sets) {
+      if (parts.length === 1) continue
+      const combined = new T.BufferGeometry()
+      for (const key of ['position', 'normal', 'uv']) {
+        const attrs = parts.map(({ geo }) => geo.attributes[key])
+        const data = new Float32Array(
+          attrs.reduce((n, a) => n + a.array.length, 0),
+        )
+        let offset = 0
+        for (const a of attrs) {
+          data.set(a.array, offset)
+          offset += a.array.length
+        }
+        combined.setAttribute(
+          key,
+          new T.BufferAttribute(data, attrs[0].itemSize),
+        )
+      }
+      for (const { g, geo } of parts) {
+        g.removeFromParent()
+        g.geometry.dispose()
+        geo.dispose()
+      }
+      mesh(root, combined, material)
+    }
+  }
+  batch(body)
+  batch(head, hat)
+  batch(hat, tassel)
+  let width,
+    height,
+    left,
+    top,
+    cw,
+    ch,
+    shadowTime = -1
   return {
-    size(w, h, d) {
+    size(w, h, d, cx, cy, r) {
       width = w
       height = h
+      left = Math.max(0, Math.floor(cx - 2.5 * r))
+      top = Math.max(0, Math.floor(cy - 1.08 * r))
+      cw = Math.min(w - left, Math.ceil(cx + 1.94 * r - left))
+      ch = Math.min(h - top, Math.ceil(cy + 2.6 * r - top))
+      const fade =
+        w <= 720 ? (cy > 200 ? [300, 420] : [218, 338]) : [h * 0.57, h * 0.79]
+      Object.assign(canvas.style, {
+        width: cw + 'px',
+        height: ch + 'px',
+        left: left + 'px',
+        top: top + 'px',
+        maskImage:
+          'linear-gradient(black ' +
+          (fade[0] - top) +
+          'px, transparent ' +
+          (fade[1] - top) +
+          'px)',
+      })
       renderer.setPixelRatio(Math.min(d, devicePixelRatio))
-      renderer.setSize(w, h, false)
+      renderer.setSize(cw, ch, false)
     },
     draw(t, x, y, r, mx, my, p, v) {
       let a = Math.sin(p * 1.5) * 0.54
@@ -396,10 +482,10 @@ export function create(canvas) {
       cam.setViewOffset(
         width,
         height,
-        width / 2 - x,
-        height / 2 - y - r * 0.19,
-        width,
-        height,
+        left + width / 2 - x,
+        top + height / 2 - y - r * 0.19,
+        cw,
+        ch,
       )
       cam.updateProjectionMatrix()
       body.rotation.y = mx * 0.1 + 0.08
@@ -415,6 +501,10 @@ export function create(canvas) {
       key.position.x = -190 + mx * 95
       wind.value = t
       gust.value = v + Math.abs(mx)
+      if (t - shadowTime > 0.09) {
+        renderer.shadowMap.needsUpdate = true
+        shadowTime = t
+      }
       renderer.render(scene, cam)
     },
   }

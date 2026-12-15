@@ -286,7 +286,12 @@ function reorder() {
   }
   cards.forEach((c) => {
     c.onpointermove = (e) => {
-      if (e.pointerType !== 'mouse' || root.matches('.lite')) return
+      if (
+        e.pointerType !== 'mouse' ||
+        root.matches('.lite,.compact') ||
+        matchMedia('(prefers-reduced-motion:reduce)').matches
+      )
+        return
       const rect = c.getBoundingClientRect(),
         px = (e.clientX - rect.x) / rect.width,
         py = (e.clientY - rect.y) / rect.height

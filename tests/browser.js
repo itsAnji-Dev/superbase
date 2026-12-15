@@ -63,6 +63,26 @@ try {
     await p.waitForSelector('#home')
     assert.equal(await p.locator('.chapter').count(), 9)
     assert.equal(await p.locator('#ink').isVisible(), true)
+    assert(
+      await p.evaluate(() => {
+        const ink = document.querySelector('#ink')
+        return (
+          document.documentElement.classList.contains('inside') &&
+          ink
+            .getContext('2d')
+            .getImageData(0, 0, ink.width, ink.height)
+            .data.some((v) => v !== 0)
+        )
+      }),
+      'Offline fallback must actually draw the character',
+    )
+    assert.equal(
+      await p
+        .locator('.chapter .card')
+        .first()
+        .evaluate((el) => getComputedStyle(el).position),
+      'relative',
+    )
     await p.click('#menu')
     assert.equal(await p.locator('#chapters a').count(), 11)
     await p.keyboard.press('Escape')

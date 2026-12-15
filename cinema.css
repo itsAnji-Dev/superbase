@@ -44,6 +44,7 @@ body {
 #sky {
   filter: hue-rotate(var(--hue, 0deg));
   transition: filter 1.2s;
+  will-change: transform;
 }
 #ink,
 #model {
@@ -71,9 +72,13 @@ body {
 #world:after {
   background:
     repeating-linear-gradient(112deg, #ffffff04 0, transparent 1px 3px),
-    rgba(5, 6, 15, var(--shade, 0));
+    rgba(5, 6, 15, 0.34);
+}
+#world:after {
+  opacity: var(--shade, 0);
 }
 .light #world:after {
+  opacity: 1;
   background: #fff6ee50;
 }
 header {
@@ -118,7 +123,7 @@ nav,
 #chapters {
   background: #131218ad;
   box-shadow: inset 0 1px #fff1;
-  backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(9px);
   border: 1px solid #fff2;
   color: white;
   border-radius: 25px;
@@ -422,7 +427,7 @@ nav a:hover + a {
   background: #fff1;
 }
 .card {
-  backdrop-filter: blur(24px);
+  backdrop-filter: none;
   transition: border-color 0.3s;
   box-shadow:
     0 24px 65px #04020940,
@@ -460,8 +465,8 @@ nav a:hover + a {
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
-  position: sticky;
-  top: 110px;
+  position: relative;
+  top: 0;
 }
 .chapter:nth-child(even) .card {
   margin-left: 12%;
@@ -592,7 +597,6 @@ nav a:hover + a {
   from {
     opacity: 0;
     transform: translateY(35px) scale(0.97);
-    filter: blur(5px);
   }
 }
 @keyframes reveal {
@@ -602,15 +606,11 @@ nav a:hover + a {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.lite)
-    :is(.seen .card, dialog[open], #cover, #welcome > div, .line) {
+  html:not(.lite) :is(dialog[open], #cover, #welcome > div, .line) {
     animation: rise 0.55s cubic-bezier(0.22, 0.8, 0.3, 1) both;
   }
-  html:not(.lite) :is(#welcome h1, #cover h1, .seen h2) {
+  html:not(.lite) :is(#welcome h1, #cover h1) {
     animation: reveal 0.85s cubic-bezier(0.24, 0.88, 0.37, 1) both;
-  }
-  html:not(.lite) .seen .plot {
-    animation: rise 0.68s 0.12s backwards;
   }
 }
 @media (max-width: 970px) {
@@ -966,8 +966,8 @@ summary {
 @media (min-width: 721px) {
   .chapter {
     align-items: flex-start;
-    padding: 4vh 0 14vh;
-    min-height: 102svh;
+    padding: 5vh 0 8vh;
+    min-height: 78svh;
   }
   .chapter .card {
     padding: clamp(24px, 2.2vw, 34px);
@@ -1012,4 +1012,191 @@ body {
 }
 :root {
   scroll-padding-bottom: 110px;
+}
+
+#home .card {
+  background: linear-gradient(125deg, #ffffff0b, transparent 46%), var(--paper);
+}
+#world #sparks {
+  inset: -7%;
+  width: 114%;
+  height: 114%;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(-5%, 5%, 0);
+  }
+  to {
+    transform: translate3d(5%, -5%, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lite, .compact) #sparks {
+    animation: drift 10s ease-in-out infinite alternate;
+  }
+}
+
+.sun-dial,
+.flare,
+.leaf {
+  position: absolute;
+  pointer-events: none;
+}
+.sun-dial {
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    #ffbf88a8 0 0.38deg,
+    transparent 0.4deg 5deg
+  );
+  mask-image: radial-gradient(closest-side, transparent 96%, #000 97%);
+  opacity: 0.7;
+}
+.sun-dial:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(#ffe4aa 0 1deg, transparent 1deg 45deg);
+  border-radius: inherit;
+}
+.flare {
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow:
+    0 0 25px #fa4e25,
+    inset 0 0 20px #ff923e;
+  border: 1px solid #ffc783;
+}
+.leaf {
+  width: 8px;
+  height: 4px;
+  border-radius: 0 95% 0 95%;
+  background: linear-gradient(90deg, #ff3522, #ffae62);
+  top: 0;
+  opacity: 0;
+  z-index: 3;
+}
+@keyframes leafFall {
+  0% {
+    transform: translate3d(-3vw, -1vh, 0) rotate(-30deg);
+    opacity: 0;
+  }
+  25% {
+    transform: translate3d(3vw, 24vh, 0) rotate(65deg) rotateX(70deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-2vw, 49vh, 0) rotate(135deg) rotateX(170deg);
+    opacity: 0.65;
+  }
+  75% {
+    transform: translate3d(5vw, 74vh, 0) rotate(254deg) rotateX(270deg);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(9vw, 100vh, 0) rotate(340deg) rotateX(350deg);
+    opacity: 0;
+  }
+}
+@keyframes wheelTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes crossing {
+  0% {
+    opacity: 0.22;
+    transform: perspective(1100px) translateY(22px) rotateX(-7deg) scale(0.965);
+  }
+  23%,
+  78% {
+    opacity: 1;
+    transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
+  }
+  100% {
+    opacity: 0.25;
+    transform: perspective(1100px) translateY(-16px) rotateX(5deg) scale(0.98);
+  }
+}
+@keyframes shine {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(105%);
+  }
+}
+@keyframes dashIn {
+  from {
+    transform: scaleX(0.1);
+    opacity: 0.2;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+.chapter small {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.chapter small:after {
+  content: '';
+  height: 1px;
+  width: 85px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  transform-origin: left;
+}
+.chapter .card:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  transform: translateX(-105%);
+  background: linear-gradient(
+    112deg,
+    transparent 31%,
+    #ffd7b713 48%,
+    transparent 66%
+  );
+}
+nav a svg {
+  transition: transform 0.4s cubic-bezier(0.2, 1.6, 0.32, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lite, .compact) .sun-dial {
+    animation: wheelTurn 96s linear infinite;
+  }
+  html:not(.lite, .compact) .leaf {
+    animation-name: leafFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  html:not(.lite, .compact) .seen small:after {
+    animation: dashIn 0.72s ease-out both;
+  }
+  html:not(.lite, .compact) .seen .card:after {
+    animation: shine 1.2s 0.1s ease-out;
+  }
+  nav a:hover svg,
+  nav a:focus-visible svg {
+    transform: rotate(-10deg) scale(1.12);
+  }
+  @supports (animation-timeline: view()) {
+    html:not(.lite, .compact) .chapter .card:not(:focus-within) {
+      animation: crossing linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+  @supports not (animation-timeline: view()) {
+    html:not(.lite, .compact) .seen .card {
+      animation: rise 0.4s ease-out both;
+    }
+  }
+}
+@media (max-width: 720px) {
+  .leaf:nth-child(even) {
+    display: none;
+  }
 }

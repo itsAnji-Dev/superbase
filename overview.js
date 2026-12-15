@@ -442,6 +442,7 @@ let cinema
 try {
   cinema = scene()
 } catch {
+  console.warn('Scene unavailable')
   cinema = { refresh() {}, measure() {} }
 }
 const journey = story({ edit, browse, cinema, groups, modal, backup })
