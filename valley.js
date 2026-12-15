@@ -185,7 +185,7 @@ function paint(w, h, anchor, cy, r) {
     )
   }
 }
-export function scene() {
+export function scene(moduleId = null) {
   let w,
     h,
     cx,
@@ -270,11 +270,11 @@ export function scene() {
     $('motion').disabled = reduced.matches || root.classList.contains('compact')
     w = world.clientWidth
     h = world.clientHeight
-    cx = w * (phone ? 0.5 : home ? 0.705 : 0.302)
-    cy = phone ? (home ? 242 : 166) : h * 0.414
+    cx = w * (phone ? 0.5 : moduleId ? 0.77 : home ? 0.705 : 0.302)
+    cy = phone ? (moduleId ? 153 : home ? 242 : 166) : h * 0.414
     r = phone
-      ? Math.min(w * 0.324, home ? 152 : 115)
-      : Math.min(w * 0.177, h * 0.278)
+      ? Math.min(w * 0.324, moduleId ? 99 : home ? 152 : 115)
+      : Math.min(w * (moduleId ? 0.153 : 0.177), h * 0.278)
     scale = r / 158
     Object.assign(halo.style, {
       left: cx - r * 1.175 + 'px',
@@ -345,7 +345,7 @@ export function scene() {
     }
     velocity = Math.min(1, Math.abs(pos - last) / 85)
     last = pos
-    target = pos < 1 ? 0 : n
+    target = moduleId ? (pos / maxScroll) * 0.86 : pos < 1 ? 0 : n
     meter.value = pos / maxScroll
     const index = Math.floor(n + 0.07)
     if (index !== active) {
@@ -399,8 +399,16 @@ export function scene() {
       1 + phase * (0.035 + 0.16 * Math.cos(scroll * 2.15)) + velocity * 0.045
     sky.style.transform =
       'scale(1.06) translate(' + dx * 0.21 + 'px,' + dy * 0.21 + 'px)'
-    const hue =
-      [0, 0, 15, 35, -30, -58, 176, 201, -17, 10, 0][Math.round(target)] || 0
+    const hue = moduleId
+      ? {
+          tasks: 0,
+          money: 16,
+          assets: 27,
+          invest: -28,
+          portfolio: -53,
+          collections: -12,
+        }[moduleId] || 0
+      : [0, 0, 15, 35, -30, -58, 176, 201, -17, 10, 0][Math.round(target)] || 0
     if (hue !== sunAngle) {
       sunAngle = hue
       sky.style.setProperty('--hue', hue + 'deg')
@@ -411,7 +419,26 @@ export function scene() {
       world.style.setProperty('--shade', String(shade / 40))
     }
     if (!model.hidden)
-      three.draw(t, cx + dx, cy + dy, r * zoom * 1.13, a, b, scroll, velocity)
+      three.draw(
+        t,
+        cx + dx,
+        cy + dy,
+        r * zoom * 1.13,
+        a,
+        b,
+        scroll +
+          (moduleId
+            ? {
+                tasks: 0.2,
+                money: -0.24,
+                invest: 0.56,
+                assets: -0.54,
+                collections: 0.34,
+                portfolio: -0.16,
+              }[moduleId] || 0
+            : 0),
+        velocity,
+      )
     else {
       const c = ink.getContext('2d')
       c.clearRect(0, 0, w, h)

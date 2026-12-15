@@ -144,6 +144,35 @@ try {
     await p.fill('#task-input', 'Review budget')
     await p.click('#task-form button')
     await p.waitForSelector('[data-toggle-id]')
+    await p.click('.task-row .edit')
+    await p.selectOption('#task-priority', 'High')
+    await p.fill('#task-input', 'Review budget now')
+    await p.click('#save-task')
+    await p.getByText('Review budget now', { exact: true }).waitFor()
+    assert.equal(await p.textContent('.priority'), 'High')
+    await p.click('.toggle')
+    await p.waitForSelector('.finished')
+    assert.equal(await p.textContent('#tasks-progress-chip'), '1 of 1 complete')
+    await p.getByRole('button', { name: 'Open', exact: true }).click()
+    assert.equal(await p.locator('.task-row').count(), 0)
+    await p.getByRole('button', { name: 'Done', exact: true }).click()
+    await p.fill('#task-query', 'unmatched')
+    assert.equal(await p.locator('.task-row').count(), 0)
+    await p.fill('#task-query', 'budget')
+    await p.selectOption('#task-sort', 'Priority')
+    await p.click('.toggle')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#tasks-progress-chip').textContent ===
+        '0 of 1 complete',
+    )
+    await p.reload()
+    await p.waitForSelector('.task-row')
+    assert.equal(await p.textContent('.task-title'), 'Review budget now')
+    await p.click('#settings-trigger')
+    await p.waitForSelector('.settings-popover-card')
+    await p.keyboard.press('Escape')
+    assert(!(await p.isVisible('.settings-popover-card')))
     await p.goto(base)
     await p.waitForSelector('#todos button')
     assert.equal(await p.textContent('#net'), '-₹350')
@@ -171,6 +200,39 @@ try {
     ]) {
       await p.goto(base + page + '.html')
       await p.waitForSelector('.demo-label')
+      assert.equal(await p.locator('nav a').count(), 7)
+      assert.equal(
+        await p.locator('nav a[aria-current]').getAttribute('href'),
+        './' + page + '.html',
+      )
+      assert.equal(
+        await p.locator('.brand').getAttribute('href'),
+        './index.html',
+      )
+      assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
+      if (page === 'assets' || page === 'invest') {
+        const asset = page === 'assets'
+        await p.click(asset ? '#btn-open-add-asset' : '#btn-update-inr')
+        await p.waitForSelector(asset ? '#asset-modal' : '#update-modal')
+        await p.click(asset ? '#close-asset-modal' : '#close-update-modal')
+      }
+      if (page === 'collections') {
+        await p.fill('#col-name', 'Demo book')
+        await p.click('#col-form button')
+        await p.waitForSelector('.shelf-item-card')
+      }
+      if (page === 'portfolio') {
+        await p.click('#btn-open-proj-modal')
+        await p.fill('#proj-title', 'Demo project')
+        await p.fill('#proj-stack', 'JS')
+        await p.click('#proj-form button[type=submit]')
+        await p.waitForSelector('.project-glass-card')
+      }
+      if (page === 'immersive') {
+        const first = await p.textContent('#env-btn')
+        await p.click('#env-btn')
+        assert.notEqual(await p.textContent('#env-btn'), first)
+      }
       if (page === 'money') {
         await p.click('#btn-add-income')
         await p.fill('#tx-amount', '1250')
