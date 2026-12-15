@@ -6,10 +6,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#05070c" />
-  <title>Investments • My Hub</title>
+  <title>Investments · LifeHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
@@ -35,12 +35,10 @@
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
     }
   </style>
-</head>
-<body class="has-signal-bg">
+<link rel="stylesheet" href="./modules.css"></head>
+<body data-space="invest" class="has-signal-bg">
   <!-- Full-Viewport Interactive 3D Earth & Cosmos Canvas -->
-  <div class="signal-bg-layer" aria-hidden="true">
-    <canvas id="signal-bg-canvas"></canvas>
-  </div>
+  
   <div id="signal-tooltip" class="signal-tooltip" hidden>
     <strong id="sig-tip-label">Signal</strong>
     <span id="sig-tip-val">VISUAL</span>
@@ -48,27 +46,20 @@
 
   <!-- Floating Capsule Navigation -->
   <header class="floating-header">
-    <nav class="hud-capsule" aria-label="Primary">
-      <a class="hud-pill-btn" href="./index.html">Overview</a>
-      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
-      <a class="hud-pill-btn" href="./money.html">Money</a>
-      <a class="hud-pill-btn active" href="./invest.html">Investments</a>
-      <a class="hud-pill-btn" href="./collections.html">Collections</a>
-      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
-    </nav>
+    <a class="brand" href="./index.html" aria-label="LifeHub overview"><svg viewBox="0 0 52 40" width="39" aria-hidden="true"><path fill="#ff493d" d="M1 22L26 4l25 18-26-4zM5 26l21-5 21 5-21-1z"/><path fill="currentColor" d="M13 28l11 3-2 3zm26 0-11 3 2 3z"/></svg>LifeHub</a><nav class="hud-capsule" aria-label="Modules"></nav>
 
-    <div class="header-right">
+    <div class="header-right"><button id="motion" type="button" aria-label="Pause animation">Ⅱ</button><button id="screen" type="button" aria-label="Fullscreen" hidden>⛶</button>
       <div class="settings-hub-wrap">
         <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
           <span class="sync-dot"></span>
-          <span>Settings ⚙</span>
+          <span>Settings</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Borderless Earnings Stage -->
-  <main class="invest-stage">
+  <main id="home" class="invest-stage"><div class="hub-page-header"><div><div class="invest-eyebrow">EARNINGS</div><h1 class="hub-page-title">Investments</h1></div></div>
     <section class="invest-hero-numbers" aria-label="Investing Earnings Summary">
       <div class="invest-hero-backdrop">
         <div style="margin-bottom:26px;">
@@ -172,7 +163,7 @@
     </div>
   </div>
 
-  <script type="module" src="./liquid-glass.js"></script>
+
   <script type="module" src="./hub-shell.js"></script>
 
   <script type="module" src="./invest.js"></script>

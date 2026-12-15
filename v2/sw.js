@@ -1,5 +1,5 @@
 const cacheName =
-  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-cinema3'
+  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-modules1'
 const files = [
   './',
   'index.html',
@@ -19,7 +19,7 @@ const files = [
   'modules.js',
   'workspaces.js',
   'firebase-sync.js',
-  'style.css',
+  'style.css','modules.css',
   'liquid-glass.js',
   'hub-shell.js',
   'automaton-3d.js',

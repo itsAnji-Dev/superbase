@@ -6,10 +6,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#08080c" />
-  <title>Overview • My Hub</title>
+  <title>Studio · LifeHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
@@ -147,8 +147,8 @@
       }
     }
   </style>
-</head>
-<body class="has-automaton-stage">
+<link rel="stylesheet" href="./modules.css"></head>
+<body data-space="immersive" class="has-automaton-stage">
   <!-- Full-Viewport Interactive 3D Hat Guy & Canyon Stage -->
   <div id="automaton-stage" class="automaton-stage">
     <canvas id="automaton-canvas"></canvas>
@@ -157,17 +157,9 @@
 
   <!-- Top Floating Capsule Navigation & Unified Settings Hub -->
   <header class="floating-header">
-    <nav class="hud-capsule" aria-label="Primary">
-      <a class="hud-pill-btn active" href="./index.html">Overview</a>
-      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
-      <a class="hud-pill-btn" href="./money.html">Money</a>
-      <a class="hud-pill-btn" href="./invest.html">Investments</a>
-      <a class="hud-pill-btn" href="./assets.html">Assets</a>
-      <a class="hud-pill-btn" href="./collections.html">Collections</a>
-      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
-    </nav>
+    <a class="brand" href="./index.html" aria-label="LifeHub overview"><svg viewBox="0 0 52 40" width="39" aria-hidden="true"><path fill="#ff493d" d="M1 22L26 4l25 18-26-4zM5 26l21-5 21 5-21-1z"/><path fill="currentColor" d="M13 28l11 3-2 3zm26 0-11 3 2 3z"/></svg>LifeHub</a><nav class="hud-capsule" aria-label="Modules"></nav>
 
-    <div class="header-right">
+    <div class="header-right"><button id="motion" type="button" aria-label="Pause animation">Ⅱ</button><button id="screen" type="button" aria-label="Fullscreen" hidden>⛶</button>
       <button id="env-btn" class="hud-capsule hud-pill-btn" type="button" title="Switch Sky & Weather">
         ⛅ Dusk
       </button>
@@ -175,7 +167,7 @@
       <div id="home-settings-btn" class="settings-hub-wrap">
         <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
           <span class="sync-dot"></span>
-          <span>Settings ⚙</span>
+          <span>Settings</span>
         </button>
       </div>
     </div>
@@ -184,8 +176,8 @@
   <!-- Minimal Borderless Corner HUD (Leaves 3D Hat Guy Center Unobstructed) -->
   <footer class="automaton-hud-bottom">
     <div class="automaton-title-block">
-      <div class="invest-eyebrow" style="margin-bottom:4px;">MY HUB • OVERVIEW STAGE</div>
-      <div class="automaton-hero-label">Command Center</div>
+      <div class="invest-eyebrow" style="margin-bottom:4px;">LIFEHUB · STUDIO</div>
+      <div class="automaton-hero-label">Red Hat Guy</div>
     </div>
 
     <!-- Real-Time Date, Live Clock & Atmospheric Telemetry -->
@@ -207,7 +199,7 @@
       </div>
 
       <div class="chrono-bottom-chips">
-        <div id="ov-account-chip" class="launch-chip">SYNCED</div>
+        <div id="ov-account-chip" class="launch-chip">LifeHub</div>
       </div>
     </div>
   </footer>
@@ -217,7 +209,7 @@
   <div id="install-modal" class="invest-modal-backdrop" hidden>
     <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
       <div class="invest-modal-head">
-        <h3 id="install-title">Install My Hub App</h3>
+        <h3 id="install-title">Install LifeHub</h3>
         <button id="close-install-modal" class="x" type="button" aria-label="Close">✕</button>
       </div>
       <p class="mute" style="line-height:1.6;">
@@ -230,7 +222,7 @@
     </div>
   </div>
 
-  <script type="module" src="./liquid-glass.js"></script>
+
   <script type="module" src="./hub-shell.js"></script>
 
   <script type="module" src="./immersive.js"></script>

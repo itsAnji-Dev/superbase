@@ -1,5 +1,5 @@
 const DEFAULT_FX = 0
-const OPENING_COUNT_MS = 1650
+const OPENING_COUNT_MS = 650
 
 let state = {
   usd: 0,
@@ -23,12 +23,6 @@ state = { ...state, ...data.investEarnings }
 async function persistState() {
   await saveSection('investEarnings', state)
 }
-if (
-  !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-  !localStorage.getItem('lh-lite') &&
-  window.WebGL2RenderingContext
-)
-  import('./signal-map.js').catch(() => {})
 
 async function refreshLiveFxRate() {
   if (state.customFx) return
@@ -120,7 +114,11 @@ function renderNumbers(animate = true, duration = 550) {
 
   function tick(now) {
     const elapsed = now - startTime
-    const t = Math.min(1, elapsed / duration)
+    const t =
+      document.documentElement.classList.contains('lite') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 1
+        : Math.min(1, elapsed / duration)
     const ease = 1 - Math.pow(1 - t, 4)
 
     const liveTargetTotalInr = targetInr + targetUsd * state.fxRate

@@ -1,142 +1,9 @@
-/* ==========================================================================
-   HUB SHELL — 100% Full-Span Neon Loader, Nav Capsule & Settings Popover
-   ========================================================================== */
-
+import { scene } from './valley.js'
 let deferredInstallPrompt = null
-
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
   deferredInstallPrompt = e
 })
-
-// Full-Viewport 100% Neon Light Loading Beam & MicroSlats Curtain
-export function playNeonLoader() {
-  const existing = document.getElementById('neon-boot-overlay')
-  if (existing) existing.remove()
-
-  const overlay = document.createElement('div')
-  overlay.id = 'neon-boot-overlay'
-  overlay.className = 'neon-boot-overlay'
-  overlay.setAttribute('aria-hidden', 'true')
-  overlay.innerHTML = `
-    <div class="neon-top-track">
-      <div class="neon-top-fill"></div>
-    </div>
-    <div class="neon-sweep-beam"></div>
-    <div class="micro-slats-grid">
-      <span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span>
-    </div>
-  `
-  document.body.appendChild(overlay)
-
-  const fill = overlay.querySelector('.neon-top-fill')
-  requestAnimationFrame(() => {
-    if (fill) fill.style.width = '55%'
-    setTimeout(() => {
-      if (fill) fill.style.width = '100%'
-    }, 150)
-  })
-
-  setTimeout(() => {
-    overlay.classList.add('is-done')
-    setTimeout(() => overlay.remove(), 380)
-  }, 560)
-}
-
-function clearTransitionState() {
-  document.body.classList.remove('is-zoom-leaving')
-  document.body.style.opacity = ''
-  document.body.style.filter = ''
-  document.body.style.pointerEvents = ''
-}
-
-window.addEventListener('pageshow', clearTransitionState)
-window.addEventListener('popstate', clearTransitionState)
-
-export function navigateWithNeon(url) {
-  if (!url) return
-  document.body.classList.add('is-zoom-leaving')
-
-  const overlay = document.createElement('div')
-  overlay.className = 'neon-boot-overlay'
-  overlay.innerHTML = `
-    <div class="neon-top-track">
-      <div class="neon-top-fill" style="width:0%"></div>
-    </div>
-  `
-  document.body.appendChild(overlay)
-  requestAnimationFrame(() => {
-    const fill = overlay.querySelector('.neon-top-fill')
-    if (fill) fill.style.width = '100%'
-  })
-
-  setTimeout(() => {
-    window.location.href = url
-  }, 190)
-}
-
-function normalizeNavTabs() {
-  const currentFile = location.pathname.split('/').pop() || 'index.html'
-
-  document.querySelectorAll('nav.hud-capsule').forEach((nav) => {
-    // Ensure Assets link exists right after Investments
-    if (!nav.querySelector('a[href$="assets.html"]')) {
-      const investLink = nav.querySelector('a[href$="invest.html"]')
-      const assetsLink = document.createElement('a')
-      assetsLink.className = 'hud-pill-btn'
-      assetsLink.href = './assets.html'
-      assetsLink.textContent = 'Assets'
-      if (investLink && investLink.nextSibling) {
-        nav.insertBefore(assetsLink, investLink.nextSibling)
-      } else {
-        nav.appendChild(assetsLink)
-      }
-    }
-
-    // Highlight active tab cleanly
-    nav.querySelectorAll('a.hud-pill-btn').forEach((a) => {
-      const targetFile =
-        (a.getAttribute('href') || '').split('/').pop() || 'index.html'
-      a.classList.toggle('active', targetFile === currentFile)
-    })
-  })
-}
-
-function initTabNavigation() {
-  clearTransitionState()
-
-  document.addEventListener('click', (e) => {
-    const link = e.target.closest('a[href]')
-    if (!link) return
-    if (
-      e.metaKey ||
-      e.ctrlKey ||
-      e.shiftKey ||
-      e.altKey ||
-      link.target === '_blank'
-    )
-      return
-
-    const href = link.getAttribute('href')
-    if (
-      !href ||
-      href.startsWith('#') ||
-      href.startsWith('mailto:') ||
-      href.startsWith('tel:')
-    )
-      return
-
-    const targetUrl = new URL(link.href, window.location.href)
-    if (targetUrl.origin !== window.location.origin) return
-    if (targetUrl.pathname === window.location.pathname && !targetUrl.search)
-      return
-
-    e.preventDefault()
-    navigateWithNeon(targetUrl.href)
-  })
-}
-
 function initSettingsPopover() {
   const trigger = document.getElementById('settings-trigger')
   const wrap = trigger?.closest('.settings-hub-wrap')
@@ -149,21 +16,21 @@ function initSettingsPopover() {
     popover.hidden = true
     popover.innerHTML = `
       <div class="settings-pop-head">
-        <span>Command Settings</span>
-        <span class="settings-sync-chip"><span class="sync-dot"></span> Synced</span>
+        <span>LifeHub</span>
+        
       </div>
       <div class="settings-pop-list">
         <button type="button" class="settings-row-btn" data-action="home">
-          <span>🏠</span><span>Overview Stage</span>
+          <span></span><span>Overview</span>
         </button>
         <button type="button" class="settings-row-btn" data-action="install">
-          <span>📲</span><span>Install App</span>
+          <span></span><span>Install App</span>
         </button>
         <button type="button" class="settings-row-btn" data-action="refresh">
-          <span>🔄</span><span>Check for Updates</span>
+          <span></span><span>Check for Updates</span>
         </button>
         <button type="button" class="settings-row-btn" data-action="signout">
-          <span>🚪</span><span>Sign Out</span>
+          <span></span><span>Sign Out</span>
         </button>
       </div>
     `
@@ -186,7 +53,7 @@ function initSettingsPopover() {
     popover.hidden = true
 
     if (action === 'home') {
-      navigateWithNeon('./index.html')
+      location.assign('./index.html')
     } else if (action === 'install') {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt()
@@ -213,31 +80,108 @@ function initSettingsPopover() {
       } catch (_) {
         return alert('Could not sign out. Retry.')
       }
-      navigateWithNeon('./index.html')
+      location.assign('./index.html')
     }
   })
 }
 
-function bootHubShell() {
-  if (sessionStorage.getItem('lh-demo-tab-v3') === 'yes') {
-    const badge = document.createElement('a')
-    badge.textContent = 'DEMO · LOCAL'
-    badge.href = './index.html'
-    badge.className = 'demo-label'
-    document.body.append(badge)
-  }
-  if (
-    !localStorage.getItem('lh-lite') &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    playNeonLoader()
-  normalizeNavTabs()
-  initTabNavigation()
-  initSettingsPopover()
+const paths = [
+  'M4 12l5 5L20 6',
+  'M3 6h18v13H3zM15 11h6v4h-6zM5 6l12-4v4',
+  'M3 18L10 11l4 4 7-10M15 5h6v6',
+  'M12 2L2 8v9l10 5 10-5V8zM2 8l10 5 10-5M12 13v9',
+  'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  'M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3',
+  'M2 13l10-8 10 8zM6 16l4 2m8-2-4 2',
+]
+const page = document.body.dataset.space
+const nav = document.querySelector('nav.hud-capsule')
+const tags = [
+  'tasks',
+  'money',
+  'invest',
+  'assets',
+  'collections',
+  'portfolio',
+  'immersive',
+]
+const labels = [
+  'Tasks',
+  'Money',
+  'Investments',
+  'Assets',
+  'Collections',
+  'Portfolio',
+  'Studio',
+]
+for (const [i, k] of tags.entries()) {
+  const link = document.createElement('a')
+  link.href = './' + k + '.html'
+  link.title = labels[i]
+  link.setAttribute('aria-label', labels[i])
+  link.innerHTML =
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+    paths[i] +
+    '"/></svg><span>' +
+    labels[i] +
+    '</span>'
+  if (page === k) link.setAttribute('aria-current', 'page')
+  nav.append(link)
 }
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootHubShell)
+const header = document.querySelector('.floating-header')
+document.body.append(nav)
+if (sessionStorage.getItem('lh-demo-tab-v3') === 'yes') {
+  const badge = document.createElement('span')
+  badge.className = 'demo-label'
+  badge.textContent = 'DEMO · LOCAL'
+  header.querySelector('.brand').after(badge)
+}
+const root = document.documentElement
+root.classList.toggle('lite', !!localStorage.getItem('lh-lite'))
+root.classList.toggle(
+  'light',
+  !!localStorage.getItem('lh-light') && page !== 'immersive',
+)
+initSettingsPopover()
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const pop = document.querySelector('.settings-popover-card')
+    if (pop && !pop.hidden) {
+      pop.hidden = true
+      document.getElementById('settings-trigger').focus()
+    }
+  }
+})
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js').catch(() => {})
+const screen = document.getElementById('screen')
+screen.hidden = !document.fullscreenEnabled
+if (page !== 'immersive') {
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    '<div id="world" aria-hidden="true"><canvas id="sky"></canvas><canvas id="model"></canvas><canvas id="ink"></canvas><canvas id="sparks"></canvas></div><progress id="scrollmeter" aria-label="Page progress" max="1" value="0"></progress>',
+  )
+  scene(page)
 } else {
-  bootHubShell()
+  const motion = document.getElementById('motion')
+  const update = () => {
+    const off = root.classList.contains('lite')
+    motion.textContent = off ? '▶' : 'Ⅱ'
+    motion.setAttribute(
+      'aria-label',
+      off ? 'Resume animation' : 'Pause animation',
+    )
+  }
+  motion.disabled = matchMedia('(prefers-reduced-motion: reduce)').matches
+  motion.onclick = () => {
+    if (root.classList.toggle('lite')) localStorage.setItem('lh-lite', '1')
+    else localStorage.removeItem('lh-lite')
+    update()
+    window.dispatchEvent(new Event('studio-motion'))
+  }
+  update()
+  screen.onclick = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : root.requestFullscreen().catch(() => {})
 }

@@ -1,14 +1,8 @@
-const OPENING_COUNT_MS = 1200
+const OPENING_COUNT_MS = 650
 
 import { openSession, saveSection, isDemoMode } from './session.js'
 const data = await openSession(true)
 let state = data.assets ?? { assets: [] }
-if (
-  !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-  !localStorage.getItem('lh-lite') &&
-  window.WebGL2RenderingContext
-)
-  import('./signal-map.js').catch(() => {})
 
 function computeTotals() {
   let totalCurrent = 0
@@ -190,7 +184,11 @@ function renderHeroNumbers(animate = true, duration = 550) {
 
   function tick(now) {
     const elapsed = now - startTime
-    const t = Math.min(1, elapsed / duration)
+    const t =
+      document.documentElement.classList.contains('lite') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 1
+        : Math.min(1, elapsed / duration)
     const ease = 1 - Math.pow(1 - t, 4)
 
     displayedTotal = startTotal + (totalCurrent - startTotal) * ease

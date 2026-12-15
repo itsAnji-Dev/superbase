@@ -557,9 +557,19 @@ export function initAutomatonStage() {
     }
   }
 
+  let frameId
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  function requestFrame(){
+    if(!document.hidden&&!frameId)frameId=requestAnimationFrame(frame)
+  }
+  for(const type of ['resize','studio-motion','hub:mode-changed','visibilitychange'])window.addEventListener(type,requestFrame)
+  reduced.addEventListener('change',requestFrame)
   function frame(now) {
+    frameId=0
+    if(document.hidden)return
+    const paused=reduced.matches||document.documentElement.classList.contains('lite')
     if (!document.body.contains(canvas)) return;
-    requestAnimationFrame(frame);
+    if(!paused)requestFrame();
 
     smoothNormX += (targetNormX - smoothNormX) * 0.055;
     smoothNormY += (targetNormY - smoothNormY) * 0.055;
@@ -571,11 +581,11 @@ export function initAutomatonStage() {
 
     ctx.clearRect(0, 0, width, height);
     draw3DEnvironment(now, camYaw, camPitch, mode);
-    paintWarrior(ctx,project3D,smoothNormX,smoothNormY,now,camYaw,camPitch,mode,brimDroplets);
+    paintWarrior(ctx,project3D,smoothNormX,smoothNormY,now,camYaw,camPitch,{...mode,vermilion:true},brimDroplets);
     draw3DWeather(now, camYaw, camPitch, mode);
   }
 
-  requestAnimationFrame(frame);
+  requestFrame();
 }
 
 export const initAutomaton = initAutomatonStage;

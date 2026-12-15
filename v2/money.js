@@ -1,5 +1,5 @@
 import { categories } from './modules.js'
-const OPENING_COUNT_MS = 1200
+const OPENING_COUNT_MS = 650
 
 const CATEGORIES = {
   income: ['Salary', 'Trading', 'Freelance', 'Transfer', 'Other'],
@@ -9,12 +9,6 @@ const CATEGORIES = {
 import { openSession, saveSection } from './session.js'
 const data = await openSession(true)
 let state = data.money ?? { entries: [] }
-if (
-  !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-  !localStorage.getItem('lh-lite') &&
-  window.WebGL2RenderingContext
-)
-  import('./money-3d.js').catch(() => {})
 
 function computeTotals() {
   let income = 0
@@ -97,7 +91,11 @@ function renderNumbers(animate = true, duration = 550) {
 
   function tick(now) {
     const elapsed = now - startTime
-    const t = Math.min(1, elapsed / duration)
+    const t =
+      document.documentElement.classList.contains('lite') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 1
+        : Math.min(1, elapsed / duration)
     const ease = 1 - Math.pow(1 - t, 4)
 
     displayedNet = startNet + (net - startNet) * ease
