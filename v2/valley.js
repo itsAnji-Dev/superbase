@@ -195,10 +195,9 @@ export function scene() {
     raf,
     then = 0,
     t = 0,
-    frame = 0,
     three,
     loading = false,
-    quality = 1.45,
+    quality = 1.18,
     scroll = 0,
     target = 0,
     velocity = 0,
@@ -208,14 +207,43 @@ export function scene() {
     my = 0,
     still = false,
     last = 0,
-    slow = 0
+    slow = 0,
+    samples = 0,
+    cheap = 0,
+    active = -1,
+    stops = [],
+    maxScroll = 1,
+    links = [],
+    sunAngle = -1,
+    lastShade = -1
   const sky = $('sky'),
     ink = $('ink'),
     fx = $('sparks'),
     world = $('world'),
     model = $('model')
 
-  const sparks = Array.from({ length: 96 }, () => [
+  // Decorative layers are painted once, then moved by the compositor.
+  const halo = document.createElement('div')
+  halo.className = 'sun-dial'
+  world.insertBefore(halo, model)
+  const flare = document.createElement('div')
+  flare.className = 'flare'
+  world.append(flare)
+  Array.from({ length: 12 }, (_, i) => {
+    const leaf = document.createElement('span')
+    leaf.className = 'leaf'
+    leaf.style.cssText =
+      'left:' +
+      ((i * 37) % 97) +
+      '%;animation-delay:-' +
+      i * 2.7 +
+      's;animation-duration:' +
+      (10 + (i % 6) * 2) +
+      's'
+    world.append(leaf)
+    return leaf
+  })
+  const sparks = Array.from({ length: 60 }, () => [
     Math.random(),
     Math.random(),
     Math.random(),
@@ -248,9 +276,22 @@ export function scene() {
       ? Math.min(w * 0.324, home ? 152 : 115)
       : Math.min(w * 0.177, h * 0.278)
     scale = r / 158
+    Object.assign(halo.style, {
+      left: cx - r * 1.175 + 'px',
+      top: cy - r * 1.175 + 'px',
+      width: 2.35 * r + 'px',
+      height: 2.35 * r + 'px',
+    })
+    Object.assign(flare.style, {
+      left: cx - r + 'px',
+      top: cy - r * 0.8 + 'px',
+      width: 2 * r + 'px',
+      height: 2 * r + 'px',
+    })
     for (let canvas of [sky, ink, fx])
       fit(canvas, w, h, Math.min(devicePixelRatio, canvas === fx ? 1 : 1.6))
     paint(w, h, cx, cy, r)
+    paintDust()
     if (
       !three &&
       !loading &&
@@ -271,34 +312,48 @@ export function scene() {
     }
     model.hidden = !three || still
     ink.hidden = !model.hidden
-    if (!model.hidden) three.size(w, h, quality)
+    if (!model.hidden) three.size(w, h, quality, cx, cy, r)
     measure()
     wake()
   }
+  const meter = $('scrollmeter')
   function measure() {
-    const nodes = [...document.querySelectorAll('#welcome,#overview,.chapter')]
-    const top = scrollY + Math.min(innerHeight * 0.22, scrollY * 0.4 + 85)
+    stops = [...document.querySelectorAll('#welcome,#overview,.chapter')].map(
+      (el) => el.getBoundingClientRect().top + scrollY,
+    )
+    links = [...document.querySelectorAll('#chapters a')]
+    maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight)
+    active = -1
+    track()
+  }
+  function track() {
+    const pos = Math.max(0, scrollY),
+      top = pos + Math.min(h * 0.22, pos * 0.4 + 85)
     let n = 0
-    if (!$('home').hidden)
-      nodes.forEach((el, i) => {
-        const next = nodes[i + 1],
-          start = el.offsetTop
-        if (top >= start)
-          n =
-            i +
-            (next
-              ? Math.min(1, (top - start) / Math.max(1, next.offsetTop - start))
-              : 0)
-      })
-    velocity = Math.min(1, Math.abs(scrollY - last) / 75)
-    last = scrollY
-    target = scrollY < 1 ? 0 : n
-    $('scrollmeter').value =
-      scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)
-    const active = Math.floor(n + 0.09)
-    document
-      .querySelectorAll('#chapters a')
-      .forEach((el, i) => el.setAttribute('aria-current', String(i === active)))
+    for (let i = 1; i < stops.length; i++) {
+      if (top < stops[i]) {
+        n =
+          i -
+          1 +
+          Math.max(
+            0,
+            (top - stops[i - 1]) / Math.max(1, stops[i] - stops[i - 1]),
+          )
+        break
+      }
+      n = i
+    }
+    velocity = Math.min(1, Math.abs(pos - last) / 85)
+    last = pos
+    target = pos < 1 ? 0 : n
+    meter.value = pos / maxScroll
+    const index = Math.floor(n + 0.07)
+    if (index !== active) {
+      active = index
+      links.forEach((a, i) =>
+        a.setAttribute('aria-current', String(i === index)),
+      )
+    }
     wake()
   }
   function wake() {
@@ -309,22 +364,27 @@ export function scene() {
     const dt = Math.min(60, now - then)
     then = now
     if (document.hidden) return
-    if (!still && dt > 28 && three && ++slow === 34) {
-      quality = 0.92
-      three.size(w, h, quality)
-    }
-    if (!still && slow > 45 && dt < 30) {
-      wake()
-      then = now - dt
-      return
+    // Adjust resolution over rolling windows without discarding any input frames.
+    if (!still && three && dt > 0) {
+      slow += dt > 24 ? 1 : 0
+      if (++samples >= 100) {
+        cheap = slow < 3 ? cheap + 1 : 0
+        const next = slow > 15 ? 0.88 : cheap >= 3 ? 1.18 : quality
+        if (next !== quality) {
+          quality = next
+          three.size(w, h, quality, cx, cy, r)
+          cheap = 0
+        }
+        samples = slow = 0
+      }
     }
     if (!still) t += dt * 0.001
-    x += (mx - x) * 0.064
-    y += (my - y) * 0.064
+    x += (mx - x) * (1 - Math.exp(-dt / 105))
+    y += (my - y) * (1 - Math.exp(-dt / 105))
     scroll = still
       ? target
-      : scroll + (target - scroll) * Math.min(1, dt * 0.009)
-    velocity *= 0.87
+      : scroll + (target - scroll) * (1 - Math.exp(-dt / 82))
+    velocity *= Math.exp(-dt / 110)
     let phase = still ? 0 : Math.min(1, scroll),
       swing = still ? 0 : Math.sin(scroll * 1.46)
     if (still) {
@@ -339,13 +399,17 @@ export function scene() {
       1 + phase * (0.035 + 0.16 * Math.cos(scroll * 2.15)) + velocity * 0.045
     sky.style.transform =
       'scale(1.06) translate(' + dx * 0.21 + 'px,' + dy * 0.21 + 'px)'
-    world.style.setProperty(
-      '--hue',
-      Math.round(
-        [0, 0, 15, 35, -30, -58, 176, 201, -17, 10, 0][Math.round(target)] || 0,
-      ) + 'deg',
-    )
-    world.style.setProperty('--shade', String(phase * 0.39))
+    const hue =
+      [0, 0, 15, 35, -30, -58, 176, 201, -17, 10, 0][Math.round(target)] || 0
+    if (hue !== sunAngle) {
+      sunAngle = hue
+      sky.style.setProperty('--hue', hue + 'deg')
+    }
+    const shade = Math.round(phase * 40)
+    if (shade !== lastShade) {
+      lastShade = shade
+      world.style.setProperty('--shade', String(shade / 40))
+    }
     if (!model.hidden)
       three.draw(t, cx + dx, cy + dy, r * zoom * 1.13, a, b, scroll, velocity)
     else {
@@ -369,11 +433,14 @@ export function scene() {
       )
       c.restore()
     }
+    if (!still) wake()
+  }
+  function paintDust() {
     const c = fx.getContext('2d')
     c.clearRect(0, 0, w, h)
     for (let [u, v, p, q] of sparks) {
       let size = 1 + p * p * p * 6,
-        px = (u * w + t * (4 + q * 21) + dx * q + 2 * w) % w,
+        px = u * w,
         py =
           ((((v - t * (0.008 + p * 0.033) - scroll * 0.038 * q) % 1) + 1) % 1) *
           h
@@ -390,8 +457,6 @@ export function scene() {
       c.fill()
       c.restore()
     }
-    frame++
-    if (!still) wake()
   }
   addEventListener(
     'pointermove',
@@ -403,13 +468,27 @@ export function scene() {
   )
   addEventListener('pointerdown', (e) => {
     if (!still && Math.hypot(cx - e.clientX, cy - e.clientY) < r) {
+      if (e.target.closest('button,a,input,dialog,.card,select')) return
+      flare.animate(
+        [
+          { transform: 'scale(.25)', opacity: 0 },
+          { transform: 'scale(.55)', opacity: 0.9, offset: 0.25 },
+          { transform: 'scale(1.45)', opacity: 0 },
+        ],
+        { duration: 760, easing: 'ease-out' },
+      )
       my = -1
       y = 1
       velocity = 1
     }
   })
-  addEventListener('scroll', measure, { passive: true })
-  addEventListener('resize', refresh)
+  addEventListener('scroll', track, { passive: true })
+  new ResizeObserver(measure).observe($('home'))
+  let resizeTimer
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer)
+    resizeTimer = setTimeout(refresh, 120)
+  })
   reduced.addEventListener('change', refresh)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
