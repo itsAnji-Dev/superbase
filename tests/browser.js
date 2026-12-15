@@ -31,6 +31,34 @@ const base = 'http://127.0.0.1:' + server.address().port + '/'
 const browser = await chromium.launch()
 try {
   await isolation(browser, base)
+  const zoomed = await browser.newPage({
+    viewport: { width: 825, height: 568 },
+    reducedMotion: 'reduce',
+  })
+  await zoomed.route('https://**', (r) => r.abort())
+  await zoomed.goto(base)
+  await zoomed.click('#demo')
+  await zoomed.waitForSelector('#home')
+  assert(
+    await zoomed.evaluate(
+      () =>
+        document.querySelector('#scrollHint').getBoundingClientRect().bottom <
+        document.querySelector('nav').getBoundingClientRect().top,
+    ),
+  )
+  await zoomed.click('#menu')
+  assert(
+    await zoomed.evaluate(
+      () =>
+        document.querySelector('#chapters a:last-child').getBoundingClientRect()
+          .bottom <= innerHeight,
+    ),
+  )
+  await zoomed.click('#chapters a:last-child')
+  await zoomed.waitForFunction(
+    () => document.querySelector('#scrollmeter').value > 0.8,
+  )
+  await zoomed.close()
   for (const width of [1280, 390]) {
     const context = await browser.newContext({
       viewport: { width, height: 844 },

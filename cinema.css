@@ -1200,3 +1200,45 @@ nav a svg {
     display: none;
   }
 }
+
+/* Preserve the jump link above the dock in zoomed desktop windows. */
+@media (min-width: 721px) and (max-width: 990px) {
+  #scrollHint {
+    bottom: 110px;
+  }
+  #welcome {
+    padding-bottom: 157px;
+    min-height: max(500px, calc(100svh - 69px));
+  }
+  #welcome h1 {
+    font-size: clamp(54px, min(8vw, 11svh), 74px);
+    margin: 16px 0;
+  }
+  #welcome .row {
+    margin-top: 18px;
+  }
+}
+@media (max-height: 705px) {
+  #chapters {
+    padding: 10px 16px;
+  }
+  #chapters a {
+    padding: clamp(7px, calc((100dvh - 331px) / 22), 14px) 12px;
+    line-height: 21px;
+  }
+  #chapters button {
+    padding: 8px 14px;
+  }
+}
+@media (min-width: 721px) and (max-height: 620px) {
+  nav {
+    bottom: 10px;
+    padding: 5px;
+  }
+  nav a {
+    padding: 6px 11px;
+  }
+  #home .chapter {
+    padding-bottom: 110px;
+  }
+}
