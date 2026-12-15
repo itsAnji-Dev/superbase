@@ -10,6 +10,8 @@ import {
   restore,
 } from './session.js'
 import { summarize, kinds, monthKey, displayDate } from './model.js'
+import { scene } from './valley.js'
+import { story } from './story.js'
 import { orbit } from './orbit.js'
 const $ = (s) => document.querySelector(s)
 const make = (tag, text, parent) => {
@@ -436,10 +438,45 @@ function edit(r, preset = 'Goal', prefill = '', initialDate = today) {
     })
   ;(title.disabled ? category : title).focus()
 }
+let cinema
+try {
+  cinema = scene()
+} catch {
+  cinema = { refresh() {}, measure() {} }
+}
+const journey = story({ edit, browse, cinema, groups, modal, backup })
 function render() {
+  try {
+    journey(data, list())
+  } catch {
+    $('#story').replaceChildren()
+    $('#brief').textContent =
+      'Charts unavailable. Open Overview to manage your records.'
+  }
   spaces.render()
   const { net, cash, assets, debt, months } = summarize(data)
-  $('#net').textContent = money(net)
+  const netEl = $('#net')
+  cancelAnimationFrame(netEl.countFrame)
+  const from = netEl.lastNet
+  netEl.lastNet = net
+  netEl.textContent = money(net)
+  if (
+    Number.isFinite(from) &&
+    Number.isFinite(net) &&
+    from !== net &&
+    !root.matches('.lite,.compact') &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    const started = performance.now()
+    function tick(now) {
+      const p = Math.min(1, Math.max(0, (now - started) / 380))
+      netEl.textContent = money(
+        p === 1 ? net : from + (net - from) * (1 - (1 - p) ** 3),
+      )
+      if (p < 1) netEl.countFrame = requestAnimationFrame(tick)
+    }
+    netEl.countFrame = requestAnimationFrame(tick)
+  }
   $('#net').classList.toggle('wide', money(net).length > 9)
   $('#warning').hidden = !!data.records && !data.blocked.length
   if (data.blocked.length) {
@@ -452,13 +489,13 @@ function render() {
   if (data.blocked.includes('money')) $('#flow').hidden = true
   if (data.blocked.includes('tasks')) $('#focus').hidden = true
   $('#add').disabled = !data.records
-  $('.stats').replaceChildren()
+  $('.hero .stats').replaceChildren()
   for (const [name, value] of [
     ['Balance', cash],
     ['Assets', assets],
     ['Liabilities', debt],
   ]) {
-    const block = make('div', null, $('.stats'))
+    const block = make('div', null, $('.hero .stats'))
     make('small', name, block)
     make('b', money(value), block)
   }
@@ -554,6 +591,7 @@ $('#settings').onclick = () => {
         ? localStorage.removeItem(key)
         : localStorage.setItem(key, '1')
       preferences()
+      cinema.refresh()
       update()
     })
     function update() {
@@ -672,6 +710,7 @@ $('#browse').onclick = () => browse('Timeline')
 $('#add').onclick = () => edit()
 $('#privacy').onclick = () => {
   const hidden = root.classList.toggle('mask')
+  $('#brief').hidden = hidden
   $('#privacy').textContent = hidden ? 'Reveal' : 'Hide'
   $('#settings').hidden = hidden
 }
@@ -717,7 +756,8 @@ async function start() {
       make('a', title, $('nav')).href = './' + page + '.html'
     render()
     $('#gate').hidden = true
-    $('#tools').hidden = $('#home').hidden = false
+    $('#tools').hidden = $('#home').hidden = $('#menu').hidden = false
+    cinema.refresh()
   } catch (error) {
     const stage = data ? 'display' : signedIn ? 'records' : 'session'
     const code = [
@@ -770,5 +810,5 @@ async function start() {
     }
   }
 }
-orbit($('#gate canvas'))
+
 start()

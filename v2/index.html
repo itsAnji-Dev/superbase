@@ -14,60 +14,143 @@
     <link rel="icon" href="./icon.svg" />
     <link rel="stylesheet" href="./overview.css" />
     <script type="module" src="./overview.js"></script>
+    <link rel="stylesheet" href="./cinema.css" />
   </head>
   <body>
+    <div id="world" aria-hidden="true">
+      <canvas id="sky"></canvas><canvas id="model"></canvas
+      ><canvas id="ink"></canvas><canvas id="sparks"></canvas>
+    </div>
     <header>
-      <strong><i></i> LifeHub</strong
-      ><small id="mode">PERSONAL WORKSPACE</small>
+      <button id="menu" aria-label="Open chapters" hidden>☰</button>
+      <strong
+        ><svg viewBox="0 0 52 40" width="40" aria-hidden="true">
+          <path
+            fill="#ff493d"
+            d="M1 22L26 4l25 18-26-4zM5 26l21-5 21 5-21-1z"
+          />
+          <path fill="currentColor" d="M13 28l11 3-2 3zm26 0-11 3 2 3z" /></svg
+        >LifeHub</strong
+      ><small id="mode">PERSONAL OS</small>
       <div id="tools" hidden>
         <button id="find">Search <kbd>⌘ K</kbd></button
         ><button id="privacy">Hide</button
         ><button id="settings">Settings</button
         ><button id="exit">Sign out</button>
       </div>
+      <aside>
+        <button
+          id="motion"
+          title="Toggle battery saver"
+          aria-label="Pause animation"
+        >
+          Ⅱ</button
+        ><button id="screen" title="Fullscreen" aria-label="Fullscreen">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+          >
+            <path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13" />
+          </svg>
+        </button>
+      </aside>
     </header>
+    <progress
+      id="scrollmeter"
+      max="1"
+      value="0"
+      aria-label="Reading progress"
+    ></progress>
     <main id="gate">
-      <div>
-        <small>01 &nbsp; / &nbsp; LIFEHUB</small>
-        <h1>Your life,<br /><em>in focus.</em></h1>
-        <p>One place for your money, projects and plans.</p>
-        <canvas width="800" height="600" aria-hidden="true"></canvas>
+      <div id="cover">
+        <small>01 &nbsp; ━━━ &nbsp; RED HAT GUY</small>
+        <h1>Your life, in focus<span>.</span></h1>
+        <p>Money, habits and milestones in one place.</p>
       </div>
       <form id="auth" class="card">
-        <h2>Open your workspace</h2>
-        <button type="button" id="google" disabled>Continue with Google</button>
+        <h2>Welcome back</h2>
+        <button type="button" id="google" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              stroke="#4285f4"
+              stroke-width="4.5"
+              fill="none"
+              d="M12 12h9.4q0 6-4 8"
+            />
+            <path
+              stroke="#34a853"
+              stroke-width="4.5"
+              fill="none"
+              d="M18.6 19a10 10 0 01-15-3"
+            />
+            <path
+              stroke="#fbbc05"
+              stroke-width="4.5"
+              fill="none"
+              d="M3.6 16a9 9 0 010-8"
+            />
+            <path
+              stroke="#ea4335"
+              stroke-width="4.5"
+              fill="none"
+              d="M3.6 8a9.5 9.5 0 0115-3"
+            /></svg
+          >Continue with Google
+        </button>
+        <div class="divider">or sign in with email</div>
         <label
-          >Email<input id="email" type="email" autocomplete="email" required
+          >Email<input
+            id="email"
+            placeholder="you@example.com"
+            type="email"
+            autocomplete="email"
+            required
         /></label>
         <label
           >Password<input
             id="password"
+            placeholder="Enter your password"
             type="password"
             autocomplete="current-password"
             required
             minlength="6"
         /></label>
-        <button class="primary" id="signin" disabled>Sign in</button>
-        <button id="create" disabled>Create account</button>
+        <button class="primary" id="signin" disabled>Sign in &nbsp; →</button>
+        <div class="signup">
+          New here? <button id="create" disabled>Create account</button>
+        </div>
         <button type="button" id="retry" hidden>Retry connection</button>
         <p id="status" role="status">Checking session…</p>
         <button type="button" id="demo">Explore local demo ↗</button>
         <small
-          >Demo data stays in this browser and is shared by its users. Use
-          sample information only.</small
+          >Demo data is shared on this browser. Use sample data only.</small
         >
         <button type="button" id="disconnect" hidden>Sign out</button>
       </form>
     </main>
     <main id="home" hidden>
-      <section class="row">
+      <section id="welcome">
         <div>
           <small id="today"></small>
-          <h1>Overview</h1>
+          <h1>Welcome <br />back<span>.</span></h1>
+          <p id="brief"></p>
+          <div class="row">
+            <button id="add" class="primary">＋ Add record</button
+            ><button id="compact">Compact view</button>
+          </div>
         </div>
-        <button id="add" class="primary">＋ Add record</button>
+        <a href="#overview" id="scrollHint">↓ &nbsp; Explore overview</a>
       </section>
-      <nav></nav>
+      <nav aria-label="Modules"></nav>
+      <dialog id="chapters"></dialog>
+      <section id="overview">
+        <small>02 &nbsp; / &nbsp; PERSONAL OVERVIEW</small>
+        <h2>At a glance</h2>
+      </section>
       <p id="warning" role="alert" hidden>
         Records unavailable. Check the connection and Firestore rules. Net worth
         and backups are paused.
@@ -153,6 +236,7 @@
           <div id="recent"></div>
         </article>
       </div>
+      <div id="story"></div>
     </main>
     <dialog id="panel">
       <div class="row">
