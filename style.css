@@ -994,3 +994,9 @@ textarea:focus {
   color: #ffffff;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
 }
+
+.demo-label{position:fixed;bottom:7px;left:10px;background:#212331;color:#eee;border-radius:9px;padding:5px 9px;font:11px system-ui;z-index:999}
+@media(max-width:600px){#task-form{grid-template-columns:minmax(0,1fr) auto!important}#task-input{grid-column:span 2;min-width:0}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.26s}}

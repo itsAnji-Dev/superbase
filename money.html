@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#06070b" />
-  <title>Money • My Hub</title>
+  <title>Money · LifeHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
@@ -52,36 +54,27 @@
       border-color: #ffffff;
     }
   </style>
-</head>
-<body class="has-signal-bg">
+<link rel="stylesheet" href="./modules.css"></head>
+<body data-space="money" class="has-signal-bg">
   <!-- Full-Viewport Interactive 3D Gold & Obsidian Gyroscope Canvas -->
-  <div class="signal-bg-layer" aria-hidden="true">
-    <canvas id="money-3d-canvas"></canvas>
-  </div>
+  
 
   <!-- Floating Capsule Navigation -->
   <header class="floating-header">
-    <nav class="hud-capsule" aria-label="Primary">
-      <a class="hud-pill-btn" href="./index.html">Overview</a>
-      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
-      <a class="hud-pill-btn active" href="./money.html">Money</a>
-      <a class="hud-pill-btn" href="./invest.html">Investments</a>
-      <a class="hud-pill-btn" href="./collections.html">Collections</a>
-      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
-    </nav>
+    <a class="brand" href="./index.html" aria-label="LifeHub overview"><svg viewBox="0 0 52 40" width="39" aria-hidden="true"><path fill="#ff493d" d="M1 22L26 4l25 18-26-4zM5 26l21-5 21 5-21-1z"/><path fill="currentColor" d="M13 28l11 3-2 3zm26 0-11 3 2 3z"/></svg>LifeHub</a><nav class="hud-capsule" aria-label="Modules"></nav>
 
-    <div class="header-right">
+    <div class="header-right"><button id="motion" type="button" aria-label="Pause animation">Ⅱ</button><button id="screen" type="button" aria-label="Fullscreen" hidden>⛶</button>
       <div class="settings-hub-wrap">
         <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
           <span class="sync-dot"></span>
-          <span>Settings ⚙</span>
+          <span>Settings</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Borderless Cashflow & Balance Stage -->
-  <main class="invest-stage">
+  <main id="home" class="invest-stage"><div class="hub-page-header"><div><div class="invest-eyebrow">CASH FLOW</div><h1 class="hub-page-title">Money</h1></div></div>
     <section class="invest-hero-numbers" aria-label="Money & Cashflow Summary">
       <div class="money-hero-backdrop">
         <div style="margin-bottom:26px;">
@@ -182,358 +175,9 @@
     </div>
   </div>
 
-  <script type="module" src="./liquid-glass.js"></script>
+
   <script type="module" src="./hub-shell.js"></script>
 
-  <script type="module">
-    import { initMoney3D } from './money-3d.js';
-    initMoney3D();
-
-    const STORAGE_KEY = 'myhub_money_v1';
-    const OPENING_COUNT_MS = 1650;
-
-    const CATEGORIES = {
-      income: ['Salary', 'Trading', 'Freelance', 'Transfer', 'Other'],
-      expense: ['Food', 'Travel', 'Bills', 'Shopping', 'Home', 'Other']
-    };
-
-    let state = {
-      entries: []
-    };
-
-    // Load saved state (and migrate any legacy transaction array if present)
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.entries)) state.entries = parsed.entries;
-      } else {
-        for (const legacyKey of ['myhub_money', 'money_txs', 'transactions']) {
-          const legacyRaw = localStorage.getItem(legacyKey);
-          if (!legacyRaw) continue;
-          const legacy = JSON.parse(legacyRaw);
-          const list = Array.isArray(legacy) ? legacy : Array.isArray(legacy?.entries) ? legacy.entries : [];
-          if (list.length) {
-            state.entries = list.map((item, idx) => {
-              const amt = Number(item.amount ?? item.val ?? 0);
-              const isOut = item.type === 'expense' || item.type === 'out' || amt < 0;
-              return {
-                id: item.id || `${Date.now()}_${idx}`,
-                type: isOut ? 'expense' : 'income',
-                amount: Math.abs(Math.round(amt)),
-                category: item.category || item.cat || (isOut ? 'Other' : 'Salary'),
-                note: item.note || item.title || item.desc || (isOut ? 'Expense' : 'Income'),
-                ts: item.ts || item.date || new Date().toISOString()
-              };
-            }).filter((x) => x.amount > 0);
-            break;
-          }
-        }
-      }
-    } catch (_) {}
-
-    let fbSync = null;
-    try {
-      fbSync = await import('./firebase-sync.js');
-    } catch (_) {}
-
-    function computeTotals() {
-      let income = 0;
-      let expense = 0;
-      let inCount = 0;
-      let outCount = 0;
-
-      for (const item of state.entries) {
-        const amt = Number(item.amount) || 0;
-        if (item.type === 'income') {
-          income += amt;
-          inCount++;
-        } else {
-          expense += amt;
-          outCount++;
-        }
-      }
-
-      const net = income - expense;
-      const savingsRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
-      return { income, expense, net, inCount, outCount, savingsRate };
-    }
-
-    async function persistState() {
-      const { net } = computeTotals();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        localStorage.setItem('myhub_money_balance_inr', String(Math.round(net)));
-        localStorage.setItem('myhub_balance_inr', String(Math.round(net)));
-      } catch (_) {}
-
-      if (fbSync) {
-        try {
-          if (typeof fbSync.saveSection === 'function') {
-            await fbSync.saveSection('money', state);
-          } else if (typeof fbSync.syncState === 'function') {
-            await fbSync.syncState({ money: state });
-          }
-        } catch (_) {}
-      }
-    }
-
-    const fmtINR = (n) => {
-      const sign = n < 0 ? '-' : '';
-      return sign + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
-    };
-
-    let displayedNet = 0;
-    let displayedIncome = 0;
-    let displayedExpense = 0;
-    let animFrameId = null;
-
-    function renderNumbers(animate = true, duration = 550) {
-      if (animFrameId) {
-        cancelAnimationFrame(animFrameId);
-        animFrameId = null;
-      }
-
-      const { income, expense, net, inCount, outCount, savingsRate } = computeTotals();
-
-      const netEl = document.getElementById('hero-net-balance');
-      const incEl = document.getElementById('hero-income');
-      const expEl = document.getElementById('hero-expense');
-      const incSubEl = document.getElementById('hero-income-sub');
-      const expSubEl = document.getElementById('hero-expense-sub');
-      const savingsPill = document.getElementById('savings-status-pill');
-
-      incSubEl.textContent = `${inCount} ${inCount === 1 ? 'credit' : 'credits'} logged`;
-      expSubEl.textContent = `${outCount} ${outCount === 1 ? 'debit' : 'debits'} logged`;
-      savingsPill.textContent = `SAVINGS RATE • ${savingsRate}%`;
-
-      const alreadyAtTarget =
-        Math.abs(displayedNet - net) < 0.5 &&
-        Math.abs(displayedIncome - income) < 0.5 &&
-        Math.abs(displayedExpense - expense) < 0.5;
-
-      if (!animate || alreadyAtTarget) {
-        displayedNet = net;
-        displayedIncome = income;
-        displayedExpense = expense;
-        netEl.textContent = fmtINR(net);
-        incEl.textContent = `+${fmtINR(income)}`;
-        expEl.textContent = `-${fmtINR(expense)}`;
-        return;
-      }
-
-      const startNet = displayedNet;
-      const startInc = displayedIncome;
-      const startExp = displayedExpense;
-      const startTime = performance.now();
-
-      function tick(now) {
-        const elapsed = now - startTime;
-        const t = Math.min(1, elapsed / duration);
-        const ease = 1 - Math.pow(1 - t, 4);
-
-        displayedNet = startNet + (net - startNet) * ease;
-        displayedIncome = startInc + (income - startInc) * ease;
-        displayedExpense = startExp + (expense - startExp) * ease;
-
-        netEl.textContent = fmtINR(displayedNet);
-        incEl.textContent = `+${fmtINR(displayedIncome)}`;
-        expEl.textContent = `-${fmtINR(displayedExpense)}`;
-
-        if (t < 1) {
-          animFrameId = requestAnimationFrame(tick);
-        } else {
-          displayedNet = net;
-          displayedIncome = income;
-          displayedExpense = expense;
-          netEl.textContent = fmtINR(net);
-          incEl.textContent = `+${fmtINR(income)}`;
-          expEl.textContent = `-${fmtINR(expense)}`;
-          animFrameId = null;
-        }
-      }
-
-      animFrameId = requestAnimationFrame(tick);
-    }
-
-    function playOpeningCountUp() {
-      displayedNet = 0;
-      displayedIncome = 0;
-      displayedExpense = 0;
-      renderNumbers(true, OPENING_COUNT_MS);
-    }
-
-    // Add Income / Expense Modal Controls
-    const txModal = document.getElementById('tx-modal');
-    const txAmountInput = document.getElementById('tx-amount');
-    const txNoteInput = document.getElementById('tx-note');
-    const chipsContainer = document.getElementById('tx-category-chips');
-
-    let activeTxType = 'expense';
-    let selectedCategory = 'Food';
-
-    function renderCategoryChips() {
-      const list = CATEGORIES[activeTxType];
-      if (!list.includes(selectedCategory)) selectedCategory = list[0];
-      chipsContainer.innerHTML = list
-        .map(
-          (cat) => `
-          <button
-            type="button"
-            class="cat-chip ${cat === selectedCategory ? 'is-selected' : ''}"
-            data-cat="${cat}"
-          >${cat}</button>
-        `
-        )
-        .join('');
-    }
-
-    chipsContainer.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-cat]');
-      if (!chip) return;
-      selectedCategory = chip.getAttribute('data-cat');
-      renderCategoryChips();
-    });
-
-    function openTxModal(type) {
-      activeTxType = type;
-      document.getElementById('tx-modal-title').textContent =
-        type === 'income' ? 'Add Income (₹)' : 'Log Expense (₹)';
-      document.getElementById('tx-submit-btn').textContent =
-        type === 'income' ? 'Add Income' : 'Save Expense';
-      txAmountInput.value = '';
-      txNoteInput.value = '';
-      selectedCategory = CATEGORIES[type][0];
-      renderCategoryChips();
-      txModal.hidden = false;
-      txAmountInput.focus();
-    }
-
-    document.getElementById('btn-add-income').addEventListener('click', () => openTxModal('income'));
-    document.getElementById('btn-add-expense').addEventListener('click', () => openTxModal('expense'));
-    document.getElementById('close-tx-modal').addEventListener('click', () => { txModal.hidden = true; });
-    document.getElementById('cancel-tx-btn').addEventListener('click', () => { txModal.hidden = true; });
-
-    document.getElementById('tx-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const rawVal = parseFloat(txAmountInput.value);
-      if (Number.isNaN(rawVal) || rawVal <= 0) return;
-
-      const amount = Math.round(rawVal);
-      const note = txNoteInput.value.trim() || selectedCategory;
-
-      state.entries.unshift({
-        id: Date.now().toString(36),
-        type: activeTxType,
-        amount,
-        category: selectedCategory,
-        note,
-        ts: new Date().toISOString()
-      });
-
-      if (state.entries.length > 250) state.entries.length = 250;
-
-      txModal.hidden = true;
-      renderNumbers(true, 550);
-      await persistState();
-    });
-
-    // Ledger Modal Controls
-    const ledgerModal = document.getElementById('ledger-modal');
-    const filterAllBtn = document.getElementById('filter-all-btn');
-    const filterInBtn = document.getElementById('filter-in-btn');
-    const filterOutBtn = document.getElementById('filter-out-btn');
-    let ledgerFilter = 'all';
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-
-    function renderLedger() {
-      const listEl = document.getElementById('ledger-list');
-      filterAllBtn.classList.toggle('ghost', ledgerFilter !== 'all');
-      filterInBtn.classList.toggle('ghost', ledgerFilter !== 'income');
-      filterOutBtn.classList.toggle('ghost', ledgerFilter !== 'expense');
-
-      const filtered = state.entries.filter((item) =>
-        ledgerFilter === 'all' ? true : item.type === ledgerFilter
-      );
-
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="mute" style="padding:20px 0; text-align:center;">No transactions in this view yet.</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered
-        .map((item) => {
-          const isIncome = item.type === 'income';
-          const dateStr = new Date(item.ts).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit'
-          });
-          return `
-            <div class="li">
-              <div class="g">
-                <div style="font-weight:600;">${escapeHtml(item.note)}</div>
-                <div class="mute">${escapeHtml(item.category)} • ${dateStr}</div>
-              </div>
-              <div class="${isIncome ? 'pos' : 'neg'}" style="font-weight:700; font-variant-numeric:tabular-nums;">
-                ${isIncome ? '+' : '-'}${fmtINR(item.amount)}
-              </div>
-              <button class="x" type="button" data-del-id="${item.id}" title="Remove entry">✕</button>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    document.getElementById('btn-open-ledger').addEventListener('click', () => {
-      ledgerFilter = 'all';
-      renderLedger();
-      ledgerModal.hidden = false;
-    });
-    document.getElementById('close-ledger-modal').addEventListener('click', () => { ledgerModal.hidden = true; });
-    document.getElementById('done-ledger-btn').addEventListener('click', () => { ledgerModal.hidden = true; });
-
-    filterAllBtn.addEventListener('click', () => { ledgerFilter = 'all'; renderLedger(); });
-    filterInBtn.addEventListener('click', () => { ledgerFilter = 'income'; renderLedger(); });
-    filterOutBtn.addEventListener('click', () => { ledgerFilter = 'expense'; renderLedger(); });
-
-    document.getElementById('ledger-list').addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-del-id]');
-      if (!btn) return;
-      const id = btn.getAttribute('data-del-id');
-      const idx = state.entries.findIndex((x) => x.id === id);
-      if (idx === -1) return;
-
-      state.entries.splice(idx, 1);
-      renderLedger();
-      renderNumbers(true, 500);
-      await persistState();
-    });
-
-    document.getElementById('reset-money-btn').addEventListener('click', async () => {
-      state = { entries: [] };
-      renderLedger();
-      renderNumbers(true, 450);
-      await persistState();
-    });
-
-    [txModal, ledgerModal].forEach((backdrop) => {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.hidden = true;
-      });
-    });
-
-    window.addEventListener('pageshow', (e) => {
-      if (e.persisted) playOpeningCountUp();
-    });
-
-    playOpeningCountUp();
-  </script>
+  <script type="module" src="./money.js"></script>
 </body>
 </html>

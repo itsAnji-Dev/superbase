@@ -1,28 +1,25 @@
-/* ==========================================================================
-   FIREBASE AUTH & CLOUD SYNC — Project: lifehub-707d3
-   Matches Firestore Rule: match /users/{userId}
-   ========================================================================== */
-import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {
+  initializeApp,
+  getApps,
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js'
 import {
   getAuth,
   GoogleAuthProvider,
-  setPersistence,
-  browserLocalPersistence,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
-  signOut
-} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js'
 import {
   getFirestore,
   doc,
-  getDoc,
-  setDoc,
-  serverTimestamp
-} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+  getDoc as getDocFromServer,
+  getDocs as getDocsFromServer,
+  collection,
+  runTransaction,
+  serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore-lite.js'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCeytQpmpWd6ZusBRWeLFDoToCJBnIptHQ',
@@ -31,233 +28,97 @@ const firebaseConfig = {
   storageBucket: 'lifehub-707d3.firebasestorage.app',
   messagingSenderId: '903096356180',
   appId: '1:903096356180:web:9d68137537ff2dd52eccc1',
-  measurementId: 'G-Q9J6R7YCE8'
-};
-
-const DEMO_FLAG_KEY = 'myhub_demo_mode';
-
-const SECTION_TO_STORAGE = {
-  tasks: 'myhub_tasks_v1',
-  money: 'myhub_money_v1',
-  investEarnings: 'myhub_invest_earnings_v1',
-  assets: 'myhub_assets_v1',
-  collections: 'myhub_collections_v1',
-  portfolio: 'myhub_portfolio_v1'
-};
-
-const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-setPersistence(auth, browserLocalPersistence).catch(() => {});
-
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
-
-export function formatAuthError(err) {
-  const code = err?.code || '';
-  if (code === 'auth/unauthorized-domain') {
-    return `Domain "${window.location.hostname}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`;
-  }
-  if (code === 'auth/operation-not-allowed') {
-    return 'Google Sign-In is not enabled yet. Enable Google under Firebase Console → Authentication → Sign-in method.';
-  }
-  if (code === 'auth/popup-closed-by-user') {
-    return 'Google Sign-In window was closed before finishing.';
-  }
-  if (code === 'auth/network-request-failed') {
-    return 'Network error while connecting to Google. Check your connection and try again.';
-  }
-  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-    return 'Invalid email or password. Try again or click Create account.';
-  }
-  if (code === 'auth/email-already-in-use') {
-    return 'This email is already registered. Click Sign in instead.';
-  }
-  if (code === 'auth/weak-password') {
-    return 'Password must be at least 6 characters.';
-  }
-  return err?.message || 'Sign-in failed. Please try again.';
+  measurementId: 'G-Q9J6R7YCE8',
 }
 
-export async function checkRedirectSignIn() {
-  try {
-    const result = await getRedirectResult(auth);
-    if (result?.user) {
-      localStorage.removeItem(DEMO_FLAG_KEY);
-      await pullCloudToLocal(result.user.uid);
-      return result.user;
-    }
-  } catch (err) {
-    console.warn('Redirect sign-in notice:', err);
-    throw err;
-  }
-  return null;
+import { same, taskSection } from './model.js'
+const app = getApps()[0] || initializeApp(firebaseConfig)
+const auth = getAuth(app)
+const db = getFirestore(app)
+const provider = new GoogleAuthProvider()
+provider.setCustomParameters({ prompt: 'select_account' })
+export async function login(mode, email, password) {
+  if (mode === 'google') {
+    await signInWithPopup(auth, provider)
+  } else
+    await (
+      mode === 'create'
+        ? createUserWithEmailAndPassword
+        : signInWithEmailAndPassword
+    )(auth, email, password)
 }
-
-export async function signInWithGoogle() {
-  localStorage.removeItem(DEMO_FLAG_KEY);
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    if (result?.user) {
-      await pullCloudToLocal(result.user.uid);
-      return result.user;
+export const logout = () => signOut(auth)
+export const current = () => auth.currentUser?.uid
+export async function identify() {
+  await auth.authStateReady()
+  const uid = current()
+  onAuthStateChanged(auth, (user) => {
+    if (user?.uid !== uid) {
+      document.body.replaceChildren()
+      location.replace('./index.html')
     }
-  } catch (err) {
+  })
+  return uid
+}
+import { rowStore } from './rows.js'
+const store = rowStore(
+  {
+    doc,
+    collection,
+    getDocsFromServer,
+    getDocFromServer,
+    runTransaction,
+    serverTimestamp,
+  },
+  db,
+  current,
+)
+const root = (uid) => doc(db, 'users', uid)
+const journal = (uid) => collection(root(uid), 'records')
+export async function load(uid, sectionsOnly) {
+  const data = await store.read(uid, root(uid), sectionsOnly)
+  delete data.records
+  if (!sectionsOnly) {
+    try {
+      const list = await getDocsFromServer(journal(uid))
+      data.records = list.docs.map((d) => ({ ...d.data(), id: d.id }))
+    } catch {
+      data.records = null
+    }
+  }
+  return data
+}
+export async function change(uid, key, before, after, id) {
+  if (!id && (await store.write(uid, key, before, after))) return
+  const ref = id ? doc(journal(uid), id) : root(uid)
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const remote = id ? snap.data() : snap.data()?.[key]
     if (
-      err?.code === 'auth/popup-blocked' ||
-      err?.code === 'auth/cancelled-popup-request' ||
-      String(err?.message || '').toLowerCase().includes('popup')
-    ) {
-      await signInWithRedirect(auth, googleProvider);
-      return null;
-    }
-    throw err;
-  }
-  return null;
-}
-
-export async function signInWithEmail(email, password) {
-  localStorage.removeItem(DEMO_FLAG_KEY);
-  const cred = await signInWithEmailAndPassword(auth, email, password);
-  if (cred?.user) {
-    await pullCloudToLocal(cred.user.uid);
-  }
-  return cred.user;
-}
-
-export async function createAccountWithEmail(email, password) {
-  localStorage.removeItem(DEMO_FLAG_KEY);
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
-  if (cred?.user) {
-    await pushLocalToCloud(cred.user.uid);
-  }
-  return cred.user;
-}
-
-export function launchDemoMode() {
-  localStorage.setItem(DEMO_FLAG_KEY, '1');
-}
-
-export function isDemoMode() {
-  return localStorage.getItem(DEMO_FLAG_KEY) === '1';
-}
-
-export async function signOutUser() {
-  localStorage.removeItem(DEMO_FLAG_KEY);
-  try {
-    await signOut(auth);
-  } catch (_) {}
-}
-
-export function onAuthUpdate(callback) {
-  return onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      await pullCloudToLocal(user.uid);
-    }
-    callback(user);
-  });
-}
-
-// Writes directly to /users/{uid} to match: match /users/{userId}
-export async function saveSection(sectionName, data) {
-  const storageKey = SECTION_TO_STORAGE[sectionName];
-  if (storageKey) {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
-    } catch (_) {}
-  }
-
-  const uid = auth.currentUser?.uid;
-  if (!uid) return;
-
-  const userDocRef = doc(db, 'users', uid);
-
-  try {
-    await setDoc(
-      userDocRef,
-      {
-        [sectionName]: data,
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-  } catch (err) {
-    // If large embedded asset photos exceed Firestore's 1MB doc limit, sync metadata safely
-    if (sectionName === 'assets' && Array.isArray(data?.assets)) {
-      try {
-        const lightweightAssets = {
-          assets: data.assets.map((a) => ({
-            ...a,
-            photos: Array.isArray(a.photos)
-              ? a.photos.filter((p) => typeof p === 'string' && p.startsWith('http'))
-              : []
-          }))
-        };
-        await setDoc(
-          userDocRef,
-          {
-            assets: lightweightAssets,
-            updatedAt: serverTimestamp()
-          },
-          { merge: true }
-        );
-      } catch (_) {}
+      current() !== uid ||
+      !same(!id && key === 'tasks' ? taskSection(remote) : remote, before)
+    )
+      throw Error('Conflict')
+    if (id) {
+      if (after) tx.set(ref, after)
+      else tx.delete(ref)
     } else {
-      console.warn(`Firestore sync skipped for ${sectionName}:`, err?.message);
-    }
-  }
-}
-
-export async function syncState(partialObj) {
-  if (!partialObj || typeof partialObj !== 'object') return;
-  for (const [key, val] of Object.entries(partialObj)) {
-    await saveSection(key, val);
-  }
-}
-
-export async function pullCloudToLocal(uid) {
-  if (!uid) return;
-  try {
-    const userDocRef = doc(db, 'users', uid);
-    const snap = await getDoc(userDocRef);
-    if (!snap.exists()) {
-      await pushLocalToCloud(uid);
-      return;
-    }
-    const cloudData = snap.data() || {};
-    for (const [section, storageKey] of Object.entries(SECTION_TO_STORAGE)) {
-      if (cloudData[section] !== undefined) {
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(cloudData[section]));
-        } catch (_) {}
+      const patch = { [key]: after, updatedAt: serverTimestamp() }
+      // Full-root validation requires a list wrapper on legacy accounts.
+      // Preserve the transaction's current list when another section is saved.
+      const tasks = snap.data()?.tasks
+      if (
+        key !== 'tasks' &&
+        tasks !== undefined &&
+        !Array.isArray(tasks?.tasks)
+      ) {
+        const wrapped = taskSection(tasks)
+        if (!Array.isArray(wrapped?.tasks)) throw Error('Unsupported tasks')
+        patch.tasks = wrapped
       }
+      tx.set(ref, patch, { mergeFields: Object.keys(patch) })
     }
-  } catch (err) {
-    console.warn('Firestore pull notice:', err?.message);
-  }
+  })
 }
 
-export async function pushLocalToCloud(uid) {
-  if (!uid) return;
-  const payload = { updatedAt: serverTimestamp() };
-  let hasData = false;
-
-  for (const [section, storageKey] of Object.entries(SECTION_TO_STORAGE)) {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) continue;
-      payload[section] = JSON.parse(raw);
-      hasData = true;
-    } catch (_) {}
-  }
-
-  if (!hasData) return;
-
-  try {
-    const userDocRef = doc(db, 'users', uid);
-    await setDoc(userDocRef, payload, { merge: true });
-  } catch (err) {
-    console.warn('Firestore push notice:', err?.message);
-  }
-}
+export const recover = store.recover

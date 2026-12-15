@@ -1,0 +1,39 @@
+# LifeHub development checklist
+
+## Audit and implementation
+
+The starting point was lifehub-v2 at e938365, compared with the supplied main archive. The original README overstated live synchronization and security verification.
+
+- [x] Review cache isolation (8a88402). Clearing shared keys on sign-out or account changes lost legacy data. Individual pages read storage before Firebase resolved, and Money independently trusted old transaction keys. Replace these paths with one auth boundary, no implicit migration, separate demo storage and immutable per-page identity checks.
+- [x] Review consent and auth gate (5e705d8). Remove unused IP lookup fallbacks, keep explicit weather consent, gate direct module navigation and stop auto-loading the immersive scene on the dashboard.
+- [x] Review offline behavior (e938365). Scope cache cleanup to this installation, precache the release as a unit, exclude arbitrary requests and avoid returning HTML to failed script requests. Old myhub caches are left alone to avoid deleting unrelated data.
+- [x] Extract embedded scripts, constrain CSP, escape record attributes, restrict project links, remove hardcoded profile and portfolio examples, remove history truncation and stop retrying cloud saves without the embedded photos.
+- [x] Preserve existing document structure with compare-before-write transactions. Add separate planner documents and deny-by-default candidate rules. Deny Cloud Storage access until private uploads are ready.
+- [x] Build dashboard estimates, six-month chart, task completion, editable planner, timeline, global search, hide control, settings, export, recovery, optional 3D environment and a projected task completion ring.
+- [x] Run production assembly, syntax checks, unit tests, Chromium at 1280×844 and 390×844, mocked auth race, offline demo navigation, planner create/edit/delete, ledger input, task creation and completion, backup round trip, injection text rendering, and local Firestore rules tests. Inspect desktop and narrow-screen captures. No real personal data needed.
+
+## Second milestone on lifehub-v2
+
+- [x] Add owner-only per-document access for tasks, transactions, collections and projects. Deny client changes to migration markers, inactive runs, frozen legacy fields, invalid record shapes and root field deletions.
+- [x] Implement the [operator migration](tools/migration/README.md) with dry inspection, exclusive backup, stable IDs, checksums, idempotent staging, verified activation, conflict checks and guarded rollback. Test in a disposable emulator, including over 150 tasks, tampering, stale updates and rollback after new edits.
+- [x] Add nine dashboard workspaces with search, editing, deletion, filtering, reports and JSON exports. Connect budgets to the ledger and dates to the planner. Treat accounts, lending and family totals as separate reports.
+- [x] Add passphrase-protected backups, strict inbound schema validation, wrong-owner and corruption tests, empty-account restore and transactional recovery tests. Validate desktop and mobile-width demo round trips.
+- [x] Run dependency audits for the application, SDK test harness and operator tool.
+
+## Release blockers and follow-up
+
+- [ ] Validate deployed rules independently. Exercise sign-in, redirect, logout, account switching, concurrent edits, offline transitions and cloud restore with two staging accounts. Verify Google provider settings, CSP, frame sources and mobile Safari redirect behavior.
+- [ ] Verify a physical iPhone 13, Zenbook, light mode, keyboard and screen reader flows, low-power operation, WebGL failure and old-worker upgrade. Check all legacy editors including existing complex assets. Verify hosted CI, full browser matrix, rate-source timestamps and additional input validation. The legacy pages still use their own visual system.
+- [ ] Review shared-origin risks on GitHub Pages and external script dependencies. Prefer an isolated origin for sensitive data. Add framing restrictions through the host if available. The static CSP cannot protect against all third-party or same-origin risks.
+- [ ] Validate cloud backups at scale and implement audited recovery for partial workspaces. Add a per-account encrypted offline store, durable pending writes, conflict UI, live refresh and safe deletion with reauthentication and subcollection cleanup.
+- [ ] Migrate remaining asset photos and investment logs after staging the four supported sections. Legacy arrays stay frozen in the root for rollback and still count toward its size. Add pagination, cross-device change notifications, scalable restore and a reconciled retirement procedure for retained runs. The original document still has a 1 MiB ceiling. Legacy rules constrain owner and top-level shapes, not every nested entry.
+- [ ] Implement private photo and document storage, authorization tests, upload validation and retention before enabling sensitive uploads. No health records or secrets in demo.
+- [ ] Extend reporting into bank reconciliation, recurring transaction posting, holdings and returns, loan schedules, depreciation, detailed inventory, course planning and professional profiles. Add a calendar, recurring tasks, secure health records and private files. Complete linked analytics, historical net worth, module-level CRUD/filter/export, dashboard customization and adaptive 3D.
+
+## Deployment and rollback
+
+1. Keep main unchanged during testing. Snapshot the current Pages artifact, deployed rules and cloud data. Keep secrets and data off GitHub. Compare deployed rules with these files before changing any policies, including unrelated app paths. Never assume a branch push deploys rules.
+2. In an isolated Firebase staging project first, configure the web project and CSP frame origin. Run both test suites and inspect candidate rules. Confirm Storage deny-all would not interrupt existing clients. Test both account boundaries and the backup workflow. Block release on failures.
+3. Restore the target public web configuration for production. Bump the cache suffix in sw.js on every asset change. Build from a clean checkout. Verify dist contains only public assets. Publish that directory as the Pages artifact under the existing base path only after the security checks pass. Apply reviewed backend rules separately. Close previous tabs so the waiting worker can activate. Verify offline navigation, login and record reads after deployment.
+4. If problems arise, freeze writes and use a maintenance page or the last independently verified safe release. Avoid reviving the old auto-upload client. Rebuild with a fresh cache suffix, restore only reviewed restrictive rules and retain the records subcollection. Old clients do not understand the new records. Reconcile from verified backups on staging before resuming writes. Never wipe browser storage to force an update.
+

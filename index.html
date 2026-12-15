@@ -1,583 +1,250 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#08080c" />
-  <title>Overview • My Hub</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./style.css" />
-  <style>
-    /* Premium Real-Time Clock & Editorial Date HUD (Bottom-Right Corner) */
-    .realtime-chrono-hud {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      text-align: right;
-      gap: 4px;
-      padding: 12px 16px;
-      border-radius: 22px;
-      background: radial-gradient(
-        120% 120% at 100% 100%,
-        rgba(8, 11, 18, 0.72) 0%,
-        rgba(8, 11, 18, 0.28) 70%,
-        rgba(8, 11, 18, 0) 100%
-      );
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      user-select: none;
-    }
-
-    .chrono-meta-row {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: rgba(226, 232, 240, 0.75);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
-    }
-
-    .chrono-live-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #38bdf8;
-      box-shadow: 0 0 10px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.7);
-      animation: chronoPulse 2s ease-in-out infinite;
-    }
-
-    @keyframes chronoPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-
-    .chrono-time-row {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 6px;
-      cursor: pointer;
-      transition: transform 0.18s ease, opacity 0.18s ease;
-    }
-
-    .chrono-time-row:hover {
-      transform: translateY(-1px);
-      opacity: 0.95;
-    }
-
-    .chrono-time-main {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(32px, 4.4vw, 54px);
-      font-weight: 700;
-      line-height: 0.96;
-      letter-spacing: -0.045em;
-      font-variant-numeric: tabular-nums;
-      background: linear-gradient(180deg, #ffffff 15%, rgba(226, 232, 240, 0.78) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.85));
-    }
-
-    .chrono-time-sec {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(14px, 1.6vw, 20px);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: #7dd3fc;
-      text-shadow: 0 2px 14px rgba(56, 189, 248, 0.45);
-    }
-
-    .chrono-ampm {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      color: rgba(243, 245, 248, 0.72);
-      margin-left: 2px;
-    }
-
-    .chrono-date-line {
-      font-family: 'Instrument Serif', Georgia, serif;
-      font-size: clamp(20px, 2.2vw, 27px);
-      font-weight: 400;
-      letter-spacing: 0.01em;
-      line-height: 1.15;
-      color: rgba(255, 255, 255, 0.94);
-      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92);
-    }
-
-    .chrono-date-line em {
-      font-style: italic;
-      color: #bae6fd;
-    }
-
-    .chrono-bottom-chips {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 720px) {
-      .automaton-hud-bottom {
-        flex-direction: column-reverse;
-        align-items: flex-start;
-        bottom: 16px;
-        left: 16px;
-        right: 16px;
-      }
-      .realtime-chrono-hud {
-        align-items: flex-start;
-        text-align: left;
-        padding: 8px 10px;
-      }
-      .chrono-bottom-chips {
-        justify-content: flex-start;
-      }
-    }
-  </style>
-</head>
-<body class="has-automaton-stage">
-  <!-- Full-Viewport Interactive 3D Hat Guy & Canyon Stage -->
-  <div id="automaton-stage" class="automaton-stage">
-    <canvas id="automaton-canvas"></canvas>
-    <div id="scan-reticle" class="scan-reticle" aria-hidden="true"></div>
-  </div>
-
-  <!-- Top Floating Capsule Navigation & Unified Settings Hub -->
-  <header class="floating-header">
-    <nav class="hud-capsule" aria-label="Primary">
-      <a class="hud-pill-btn active" href="./index.html">Overview</a>
-      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
-      <a class="hud-pill-btn" href="./money.html">Money</a>
-      <a class="hud-pill-btn" href="./invest.html">Investments</a>
-      <a class="hud-pill-btn" href="./assets.html">Assets</a>
-      <a class="hud-pill-btn" href="./collections.html">Collections</a>
-      <a class="hud-pill-btn" href="./portfolio.html">Portfolio</a>
-    </nav>
-
-    <div class="header-right">
-      <button id="env-btn" class="hud-capsule hud-pill-btn" type="button" title="Switch Sky & Weather">
-        ⛅ Dusk
-      </button>
-
-      <div id="home-settings-btn" class="settings-hub-wrap">
-        <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
-          <span class="sync-dot"></span>
-          <span>Settings ⚙</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101019" />
+    <title>LifeHub · Overview</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./overview.css" />
+    <script type="module" src="./overview.js"></script>
+    <link rel="stylesheet" href="./cinema.css" />
+  </head>
+  <body>
+    <div id="world" aria-hidden="true">
+      <canvas id="sky"></canvas><canvas id="model"></canvas
+      ><canvas id="ink"></canvas><canvas id="sparks"></canvas>
+    </div>
+    <header>
+      <button id="menu" aria-label="Open chapters" hidden>☰</button>
+      <strong
+        ><svg viewBox="0 0 52 40" width="40" aria-hidden="true">
+          <path
+            fill="#ff493d"
+            d="M1 22L26 4l25 18-26-4zM5 26l21-5 21 5-21-1z"
+          />
+          <path fill="currentColor" d="M13 28l11 3-2 3zm26 0-11 3 2 3z" /></svg
+        >LifeHub</strong
+      ><small id="mode">PERSONAL OS</small>
+      <div id="tools" hidden>
+        <button id="find">Search <kbd>⌘ K</kbd></button
+        ><button id="privacy">Hide</button
+        ><button id="settings">Settings</button
+        ><button id="exit">Sign out</button>
+      </div>
+      <aside>
+        <button
+          id="motion"
+          title="Toggle battery saver"
+          aria-label="Pause animation"
+        >
+          Ⅱ</button
+        ><button id="screen" title="Fullscreen" aria-label="Fullscreen">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+          >
+            <path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13" />
+          </svg>
         </button>
+      </aside>
+    </header>
+    <progress
+      id="scrollmeter"
+      max="1"
+      value="0"
+      aria-label="Reading progress"
+    ></progress>
+    <main id="gate">
+      <div id="cover">
+        <small>01 &nbsp; ━━━ &nbsp; RED HAT GUY</small>
+        <h1>Your life, in focus<span>.</span></h1>
+        <p>Money, habits and milestones in one place.</p>
       </div>
-    </div>
-  </header>
-
-  <!-- Minimal Borderless Corner HUD (Leaves 3D Hat Guy Center Unobstructed) -->
-  <footer class="automaton-hud-bottom">
-    <div class="automaton-title-block">
-      <div class="invest-eyebrow" style="margin-bottom:4px;">MY HUB • OVERVIEW STAGE</div>
-      <div class="automaton-hero-label">Command Center</div>
-    </div>
-
-    <!-- Real-Time Date, Live Clock & Atmospheric Telemetry -->
-    <div class="realtime-chrono-hud" aria-label="Real-time Date and Clock">
-      <div class="chrono-meta-row">
-        <span class="chrono-live-dot"></span>
-        <span id="chrono-tz-label">IST • REAL-TIME</span>
-        <span id="chrono-weather-label" hidden>• --°C</span>
-      </div>
-
-      <div id="chrono-time-toggle" class="chrono-time-row" title="Click to switch 12H / 24H format">
-        <span id="chrono-hm" class="chrono-time-main">00:00</span>
-        <span id="chrono-sec" class="chrono-time-sec">:00</span>
-        <span id="chrono-ampm" class="chrono-ampm">PM</span>
-      </div>
-
-      <div id="chrono-date-text" class="chrono-date-line">
-        <em>Loading</em>, 00 Month 2026
-      </div>
-
-      <div class="chrono-bottom-chips">
-        <div id="ov-account-chip" class="launch-chip">SYNCED</div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Sign-In Overlay (Hidden automatically once signed in or in Demo Mode) -->
-  <div id="auth-gate-overlay" class="invest-modal-backdrop" hidden>
-    <div class="auth-glass-card" style="width:100%; max-width:430px;">
-      <h2 class="auth-card-title">Enter My Hub</h2>
-      <p class="auth-card-sub">Sign in to sync across devices or launch local demo mode.</p>
-
-      <div id="auth-feedback" class="auth-feedback" hidden></div>
-
-      <button id="btn-google-signin" class="btn-google-white" type="button">
-        <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-        </svg>
-        <span id="google-btn-label">Continue with Google</span>
-      </button>
-
-      <div class="auth-divider"><span>or with email</span></div>
-
-      <form id="email-auth-form" class="auth-form">
-        <input id="auth-email" type="email" autocomplete="email" placeholder="Email address" required />
-        <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" required />
-
-        <div class="auth-btn-pair">
-          <button id="btn-email-signin" type="submit">Sign in</button>
-          <button id="btn-email-signup" class="ghost" type="button">Create account</button>
+      <form id="auth" class="card">
+        <h2>Welcome back</h2>
+        <button type="button" id="google" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              stroke="#4285f4"
+              stroke-width="4.5"
+              fill="none"
+              d="M12 12h9.4q0 6-4 8"
+            />
+            <path
+              stroke="#34a853"
+              stroke-width="4.5"
+              fill="none"
+              d="M18.6 19a10 10 0 01-15-3"
+            />
+            <path
+              stroke="#fbbc05"
+              stroke-width="4.5"
+              fill="none"
+              d="M3.6 16a9 9 0 010-8"
+            />
+            <path
+              stroke="#ea4335"
+              stroke-width="4.5"
+              fill="none"
+              d="M3.6 8a9.5 9.5 0 0115-3"
+            /></svg
+          >Continue with Google
+        </button>
+        <div class="divider">or sign in with email</div>
+        <label
+          >Email<input
+            id="email"
+            placeholder="you@example.com"
+            type="email"
+            autocomplete="email"
+            required
+        /></label>
+        <label
+          >Password<input
+            id="password"
+            placeholder="Enter your password"
+            type="password"
+            autocomplete="current-password"
+            required
+            minlength="6"
+        /></label>
+        <button class="primary" id="signin" disabled>Sign in &nbsp; →</button>
+        <div class="signup">
+          New here? <button id="create" disabled>Create account</button>
         </div>
+        <button type="button" id="retry" hidden>Retry connection</button>
+        <p id="status" role="status">Checking session…</p>
+        <button type="button" id="demo">Explore local demo ↗</button>
+        <small
+          >Demo data is shared on this browser. Use sample data only.</small
+        >
+        <button type="button" id="disconnect" hidden>Sign out</button>
       </form>
-
-      <button id="btn-launch-demo" class="btn-demo-full" type="button">
-        Launch Demo Mode (Local)
-      </button>
-    </div>
-  </div>
-
-  <!-- Install App Instructions Modal -->
-  <div id="install-modal" class="invest-modal-backdrop" hidden>
-    <div class="invest-modal-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
-      <div class="invest-modal-head">
-        <h3 id="install-title">Install My Hub App</h3>
-        <button id="close-install-modal" class="x" type="button" aria-label="Close">✕</button>
-      </div>
-      <p class="mute" style="line-height:1.6;">
-        • <strong>Desktop (Chrome / Edge):</strong> Click the <strong>Install</strong> icon in the right side of the address bar.<br />
-        • <strong>Android / iOS:</strong> Tap browser menu (<strong>⋮</strong> or <strong>Share</strong>) → <strong>Add to Home screen</strong>.
+    </main>
+    <main id="home" hidden>
+      <section id="welcome">
+        <div>
+          <small id="today"></small>
+          <h1>Welcome <br />back<span>.</span></h1>
+          <p id="brief"></p>
+          <div class="row">
+            <button id="add" class="primary">＋ Add record</button
+            ><button id="compact">Compact view</button>
+          </div>
+        </div>
+        <a href="#overview" id="scrollHint">↓ &nbsp; Explore overview</a>
+      </section>
+      <nav aria-label="Modules"></nav>
+      <dialog id="chapters"></dialog>
+      <section id="overview">
+        <small>02 &nbsp; / &nbsp; PERSONAL OVERVIEW</small>
+        <h2>At a glance</h2>
+      </section>
+      <p id="warning" role="alert" hidden>
+        Records unavailable. Check the connection and Firestore rules. Net worth
+        and backups are paused.
       </p>
-      <div class="row" style="margin-top:14px; margin-bottom:0;">
-        <button id="done-install-btn" type="button" style="width:100%;">Got it</button>
+      <div class="grid">
+        <article class="card hero">
+          <canvas
+            width="800"
+            height="600"
+            aria-label="Interactive 3D ring showing task completion"
+          ></canvas>
+          <small>ESTIMATED NET WORTH</small>
+          <h1 id="net"></h1>
+          <p>
+            Ledger balance + asset estimates − liabilities.<br />Investment
+            earnings tracked separately.
+          </p>
+          <div class="row stats"></div>
+        </article>
+        <article class="card" id="flow">
+          <small>MONTHLY CASH FLOW</small>
+          <h2 id="total"></h2>
+          <div id="bars"></div>
+          <p id="legend"></p>
+        </article>
+        <article class="card" id="workspace">
+          <div class="row">
+            <select id="area" aria-label="Workspace"></select>
+            <input id="period" type="month" aria-label="Report month" />
+            <button class="primary" id="log">＋ New entry</button>
+          </div>
+          <div class="workspace-body">
+            <div>
+              <div class="stats" id="metrics"></div>
+              <p id="explanation"></p>
+              <div id="details"></div>
+            </div>
+            <div>
+              <div class="row">
+                <input
+                  type="search"
+                  id="query"
+                  aria-label="Search this workspace"
+                  placeholder="Search entries"
+                />
+                <select id="type" aria-label="Record type"></select>
+                <select id="sort" aria-label="Sort entries">
+                  <option>Newest</option>
+                  <option>Oldest</option>
+                  <option>Title</option>
+                  <option>Highest value</option>
+                </select>
+                <button
+                  id="download"
+                  title="Export filtered entries as plaintext JSON"
+                >
+                  Export
+                </button>
+              </div>
+              <div id="results"></div>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="focus">
+          <div class="row">
+            <h2>Tasks</h2>
+            <a href="./tasks.html">Manage ↗</a>
+          </div>
+          <div id="todos"></div>
+        </article>
+        <article class="card" id="plans">
+          <div class="row">
+            <h2>Planner</h2>
+            <button id="all">View all</button>
+          </div>
+          <div id="upcoming"></div>
+        </article>
+        <article class="card" id="history">
+          <div class="row">
+            <h2>Timeline</h2>
+            <button id="browse">Browse</button>
+          </div>
+          <div id="recent"></div>
+        </article>
       </div>
-    </div>
-  </div>
-
-  <script type="module" src="./liquid-glass.js"></script>
-  <script type="module" src="./hub-shell.js"></script>
-
-  <script type="module">
-    import * as AutomatonMod from './automaton-3d.js';
-    import {
-      checkRedirectSignIn,
-      signInWithGoogle,
-      signInWithEmail,
-      createAccountWithEmail,
-      launchDemoMode,
-      isDemoMode,
-      onAuthUpdate,
-      formatAuthError
-    } from './firebase-sync.js';
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
-    // ======================================================================
-    // REAL-TIME CLOCK, EDITORIAL DATE & GPS-ACCURATE WEATHER TELEMETRY APIS
-    // ======================================================================
-    const hmEl = document.getElementById('chrono-hm');
-    const secEl = document.getElementById('chrono-sec');
-    const ampmEl = document.getElementById('chrono-ampm');
-    const dateEl = document.getElementById('chrono-date-text');
-    const tzEl = document.getElementById('chrono-tz-label');
-    const weatherEl = document.getElementById('chrono-weather-label');
-
-    let use24Hour = localStorage.getItem('myhub_clock_24h') === '1';
-    let networkTimeOffsetMs = 0;
-    let detectedCity = '';
-    let userTouchedEnv = false;
-
-    document.getElementById('env-btn')?.addEventListener('click', () => {
-      userTouchedEnv = true;
-    });
-
-    document.getElementById('chrono-time-toggle').addEventListener('click', () => {
-      use24Hour = !use24Hour;
-      localStorage.setItem('myhub_clock_24h', use24Hour ? '1' : '0');
-      updateChronoDisplay();
-    });
-
-    function describeWeatherCode(code) {
-      if (code === 0) return { label: 'CLEAR', isRain: false };
-      if (code >= 1 && code <= 3) return { label: 'CLOUDY', isRain: false };
-      if (code === 45 || code === 48) return { label: 'FOG', isRain: false };
-      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: 'RAIN', isRain: true };
-      if (code >= 95) return { label: 'STORM', isRain: true };
-      return { label: 'LIVE', isRain: false };
-    }
-
-    function updateChronoDisplay() {
-      const now = new Date(Date.now() + networkTimeOffsetMs);
-
-      let hours = now.getHours();
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const seconds = String(now.getSeconds()).padStart(2, '0');
-
-      if (use24Hour) {
-        hmEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}`;
-        ampmEl.textContent = '24H';
-      } else {
-        const period = hours >= 12 ? 'PM' : 'AM';
-        hours = hours % 12 || 12;
-        hmEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}`;
-        ampmEl.textContent = period;
-      }
-      secEl.textContent = `:${seconds}`;
-
-      const weekday = now.toLocaleDateString('en-IN', { weekday: 'long' });
-      const dayNum = now.toLocaleDateString('en-IN', { day: '2-digit' });
-      const monthName = now.toLocaleDateString('en-IN', { month: 'long' });
-      const yearNum = now.getFullYear();
-
-      dateEl.innerHTML = `<em>${weekday}</em>, ${dayNum} ${monthName} ${yearNum}`;
-
-      try {
-        const tzParts = Intl.DateTimeFormat('en-IN', { timeZoneName: 'short' }).formatToParts(now);
-        const tzName = tzParts.find((p) => p.type === 'timeZoneName')?.value || 'IST';
-        tzEl.textContent = detectedCity ? `${tzName} • ${detectedCity}` : `${tzName} • REAL-TIME`;
-      } catch (_) {
-        tzEl.textContent = detectedCity ? `IST • ${detectedCity}` : 'IST • REAL-TIME';
-      }
-    }
-
-    updateChronoDisplay();
-    setInterval(updateChronoDisplay, 250);
-
-    async function reverseGeocodeCity(lat, lon) {
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`,
-          { headers: { 'Accept-Language': 'en' } }
-        );
-        if (res.ok) {
-          const data = await res.json();
-          const addr = data?.address || {};
-          const place = addr.city || addr.town || addr.village || addr.state_district || addr.county;
-          if (place) detectedCity = String(place).toUpperCase();
-        }
-      } catch (_) {}
-    }
-
-    function getBrowserGPS(timeoutMs = 5000) {
-      return new Promise((resolve, reject) => {
-        if (!('geolocation' in navigator)) return reject(new Error('No GPS'));
-        navigator.geolocation.getCurrentPosition(
-          (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-          (err) => reject(err),
-          { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 10 * 60 * 1000 }
-        );
-      });
-    }
-
-    async function detectLocationCoords() {
-      // 1. Exact Browser GPS / Wi-Fi Location (Updates automatically wherever you travel)
-      try {
-        const gps = await getBrowserGPS();
-        await reverseGeocodeCity(gps.lat, gps.lon);
-        return gps;
-      } catch (_) {}
-
-      // 2. Fallback: IP Geolocation (GeoJS -> IPWho)
-      try {
-        const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' });
-        if (geoRes.ok) {
-          const g = await geoRes.json();
-          const lat = parseFloat(g.latitude);
-          const lon = parseFloat(g.longitude);
-          if (Number.isFinite(lat) && Number.isFinite(lon)) {
-            if (g.city) detectedCity = String(g.city).toUpperCase();
-            return { lat, lon };
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const ipRes = await fetch('https://ipwho.is/', { cache: 'no-store' });
-        if (ipRes.ok) {
-          const d = await ipRes.json();
-          if (d?.success && Number.isFinite(d.latitude) && Number.isFinite(d.longitude)) {
-            if (d.city) detectedCity = String(d.city).toUpperCase();
-            return { lat: d.latitude, lon: d.longitude };
-          }
-        }
-      } catch (_) {}
-
-      return null;
-    }
-
-    async function syncLiveTelemetryAPIs() {
-      // 1. Atomic Time Sync (WorldTimeAPI)
-      try {
-        const t0 = performance.now();
-        const res = await fetch('https://worldtimeapi.org/api/ip', { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          const rtt = (performance.now() - t0) / 2;
-          if (data?.unixtime) {
-            networkTimeOffsetMs = data.unixtime * 1000 + rtt - Date.now();
-            updateChronoDisplay();
-          }
-        }
-      } catch (_) {}
-
-      // 2. GPS / IP City + Live Weather Sync (Open-Meteo API)
-      try {
-        const coords = await detectLocationCoords();
-        updateChronoDisplay();
-        if (!coords) return;
-
-        const wRes = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code`,
-          { cache: 'no-store' }
-        );
-        if (wRes.ok) {
-          const wData = await wRes.json();
-          const temp = wData?.current?.temperature_2m;
-          const wCode = wData?.current?.weather_code;
-          if (typeof temp === 'number') {
-            const info = describeWeatherCode(wCode);
-            weatherEl.textContent = `• ${Math.round(temp)}°C ${info.label}`;
-            weatherEl.hidden = false;
-
-            // Auto-sync 3D Hat Guy canyon weather to Rain if it is actually raining outside
-            if (info.isRain && !userTouchedEnv) {
-              const envBtn = document.getElementById('env-btn');
-              if (envBtn && !envBtn.textContent.toLowerCase().includes('rain')) {
-                envBtn.click();
-              }
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    syncLiveTelemetryAPIs();
-    setInterval(syncLiveTelemetryAPIs, 15 * 60 * 1000);
-
-    // ======================================================================
-    // BOOT 3D HAT GUY & CANYON BACKDROP
-    // ======================================================================
-    const boot3D =
-      AutomatonMod.initAutomatonStage ||
-      AutomatonMod.initAutomaton3D ||
-      AutomatonMod.initAutomaton ||
-      AutomatonMod.default;
-    if (typeof boot3D === 'function') {
-      boot3D();
-    }
-
-    const authOverlay = document.getElementById('auth-gate-overlay');
-    const feedbackEl = document.getElementById('auth-feedback');
-    const googleBtn = document.getElementById('btn-google-signin');
-    const googleLabel = document.getElementById('google-btn-label');
-    const accountChip = document.getElementById('ov-account-chip');
-
-    function enterStage(user = null) {
-      authOverlay.hidden = true;
-      accountChip.textContent = user?.email ? user.email : 'DEMO MODE (LOCAL)';
-    }
-
-    function requireAuth() {
-      authOverlay.hidden = false;
-    }
-
-    function showFeedback(message, type = 'info') {
-      feedbackEl.hidden = false;
-      feedbackEl.className = `auth-feedback is-${type}`;
-      feedbackEl.textContent = message;
-    }
-
-    if (isDemoMode()) {
-      enterStage(null);
-    }
-
-    checkRedirectSignIn()
-      .then((user) => {
-        if (user) enterStage(user);
-      })
-      .catch((err) => {
-        showFeedback(formatAuthError(err), 'error');
-      });
-
-    onAuthUpdate((user) => {
-      if (user) {
-        enterStage(user);
-      } else if (isDemoMode()) {
-        enterStage(null);
-      } else {
-        requireAuth();
-      }
-    });
-
-    googleBtn.addEventListener('click', async () => {
-      googleBtn.disabled = true;
-      googleLabel.textContent = 'Opening Google Sign-In...';
-      showFeedback('Connecting to Google Authentication...', 'info');
-      try {
-        const user = await signInWithGoogle();
-        if (user) enterStage(user);
-      } catch (err) {
-        showFeedback(formatAuthError(err), 'error');
-      } finally {
-        googleBtn.disabled = false;
-        googleLabel.textContent = 'Continue with Google';
-      }
-    });
-
-    const emailInput = document.getElementById('auth-email');
-    const passInput = document.getElementById('auth-password');
-
-    document.getElementById('email-auth-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = emailInput.value.trim();
-      const pass = passInput.value;
-      if (!email || !pass) return;
-
-      showFeedback('Signing in...', 'info');
-      try {
-        const user = await signInWithEmail(email, pass);
-        if (user) enterStage(user);
-      } catch (err) {
-        showFeedback(formatAuthError(err), 'error');
-      }
-    });
-
-    document.getElementById('btn-email-signup').addEventListener('click', async () => {
-      const email = emailInput.value.trim();
-      const pass = passInput.value;
-      if (!email || !pass) {
-        showFeedback('Enter an email address and password (6+ chars) first.', 'error');
-        return;
-      }
-
-      showFeedback('Creating your cloud account...', 'info');
-      try {
-        const user = await createAccountWithEmail(email, pass);
-        if (user) enterStage(user);
-      } catch (err) {
-        showFeedback(formatAuthError(err), 'error');
-      }
-    });
-
-    document.getElementById('btn-launch-demo').addEventListener('click', () => {
-      launchDemoMode();
-      enterStage(null);
-    });
-
-    const installModal = document.getElementById('install-modal');
-    document.getElementById('close-install-modal')?.addEventListener('click', () => { installModal.hidden = true; });
-    document.getElementById('done-install-btn')?.addEventListener('click', () => { installModal.hidden = true; });
-  </script>
-</body>
+      <div id="story"></div>
+    </main>
+    <dialog id="panel">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="content"></div>
+      <p role="alert" id="error"></p>
+    </dialog>
+  </body>
 </html>

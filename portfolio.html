@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#08080c" />
-  <title>Portfolio • My Hub</title>
+  <title>Portfolio · LifeHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
@@ -39,50 +41,31 @@
       color: #7dd3fc;
     }
   </style>
-</head>
-<body>
+<link rel="stylesheet" href="./modules.css"></head>
+<body data-space="portfolio">
   <header class="floating-header">
-    <nav class="hud-capsule" aria-label="Primary">
-      <a class="hud-pill-btn" href="./index.html">Overview</a>
-      <a class="hud-pill-btn" href="./tasks.html">Tasks</a>
-      <a class="hud-pill-btn" href="./money.html">Money</a>
-      <a class="hud-pill-btn" href="./invest.html">Investments</a>
-      <a class="hud-pill-btn" href="./assets.html">Assets</a>
-      <a class="hud-pill-btn" href="./collections.html">Collections</a>
-      <a class="hud-pill-btn active" href="./portfolio.html">Portfolio</a>
-    </nav>
+    <a class="brand" href="./index.html" aria-label="LifeHub overview"><svg viewBox="0 0 52 40" width="39" aria-hidden="true"><path fill="#ff493d" d="M1 22L26 4l25 18-26-4zM5 26l21-5 21 5-21-1z"/><path fill="currentColor" d="M13 28l11 3-2 3zm26 0-11 3 2 3z"/></svg>LifeHub</a><nav class="hud-capsule" aria-label="Modules"></nav>
 
-    <div class="header-right">
+    <div class="header-right"><button id="motion" type="button" aria-label="Pause animation">Ⅱ</button><button id="screen" type="button" aria-label="Fullscreen" hidden>⛶</button>
       <div class="settings-hub-wrap">
         <button id="settings-trigger" class="hud-capsule hud-pill-btn settings-trigger-btn" type="button">
           <span class="sync-dot"></span>
-          <span>Settings ⚙</span>
+          <span>Settings</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="hub-page-shell">
+  <main class="hub-page-shell" id="home">
     <div class="hub-page-header">
       <div>
-        <div class="invest-eyebrow">BUILDER IDENTITY &amp; SHIPPED BUILDS</div>
+        <div class="invest-eyebrow">PROJECTS</div>
         <h1 class="hub-page-title">Portfolio</h1>
       </div>
       <button id="btn-open-proj-modal" type="button">+ Add Project</button>
     </div>
 
-    <!-- Profile Identity Banner -->
-    <section class="card" style="margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px;">
-      <div>
-        <div style="font-size:24px; font-weight:700;">Anji Budhiredla</div>
-        <div class="mute" style="margin-top:4px; max-width:640px;">
-          Web App Builder, Cybersecurity Analyst &amp; Swing Trader • Building 3D interactive web apps, cloud-synced tools, and equity trackers.
-        </div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a class="hud-pill-btn" style="border:1px solid rgba(255,255,255,0.2);" href="https://github.com/itsAnji-Dev" target="_blank" rel="noopener">GitHub ↗</a>
-      </div>
-    </section>
+    
 
     <!-- Projects Showcase Grid -->
     <section id="projects-grid" class="projects-grid"></section>
@@ -98,7 +81,7 @@
       <form id="proj-form" class="invest-modal-form">
         <input id="proj-title" type="text" maxlength="60" placeholder="Project Name (e.g. My Hub OS)" required />
         <input id="proj-stack" type="text" maxlength="60" placeholder="Tech Stack (e.g. Three.js • Firebase • PWA)" required />
-        <input id="proj-url" type="url" placeholder="Live Link (https://...)" />
+        <input id="proj-url" maxlength="2048" pattern="https://.+" type="url" placeholder="Live Link (https://...)" />
         <textarea id="proj-desc" rows="3" maxlength="180" placeholder="Short summary of what this project does"></textarea>
         <div class="row" style="margin-top:6px; margin-bottom:0;">
           <button type="submit" style="flex:1;">Save Project</button>
@@ -108,96 +91,9 @@
     </div>
   </div>
 
-  <script type="module" src="./liquid-glass.js"></script>
+
   <script type="module" src="./hub-shell.js"></script>
 
-  <script type="module">
-    const STORAGE_KEY = 'myhub_portfolio_v1';
-    const DEFAULT_PROJECTS = [
-      {
-        id: 'p_myhub',
-        title: 'My Hub • Personal Command Center',
-        stack: 'Three.js • Firebase • Liquid Glass PWA',
-        url: 'https://itsanji-dev.github.io/superbase/',
-        desc: 'Multi-module personal wealth, real estate assets, cashflow, and task execution hub with 3D WebGL stages.'
-      },
-      {
-        id: 'p_firearena',
-        title: 'Fire Arena 3D',
-        stack: 'WebGL • Three.js • JavaScript',
-        url: 'https://github.com/itsAnji-Dev',
-        desc: 'Interactive 3D browser arena environment and asset engine.'
-      }
-    ];
-
-    let state = { projects: DEFAULT_PROJECTS };
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      if (Array.isArray(raw.projects) && raw.projects.length) state.projects = raw.projects;
-    } catch (_) {}
-
-    let fbSync = null;
-    try { fbSync = await import('./firebase-sync.js'); } catch (_) {}
-
-    async function persist() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (fbSync?.saveSection) await fbSync.saveSection('portfolio', state);
-    }
-
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-
-    function renderProjects() {
-      const grid = document.getElementById('projects-grid');
-      grid.innerHTML = state.projects.map((p) => `
-        <article class="project-glass-card">
-          <div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-              <span class="tag-pill">${escapeHtml(p.stack)}</span>
-              <button type="button" class="x" data-del-id="${p.id}" title="Remove project">✕</button>
-            </div>
-            <h3 style="margin:0 0 8px; font-size:20px;">${escapeHtml(p.title)}</h3>
-            <p class="mute" style="margin:0; line-height:1.55;">${escapeHtml(p.desc || '')}</p>
-          </div>
-          ${p.url ? `<a class="hud-pill-btn" style="align-self:flex-start; border:1px solid rgba(255,255,255,0.2);" href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Launch Project ↗</a>` : ''}
-        </article>
-      `).join('');
-    }
-
-    const modal = document.getElementById('proj-modal');
-    document.getElementById('btn-open-proj-modal').addEventListener('click', () => { modal.hidden = false; });
-    document.getElementById('close-proj-modal').addEventListener('click', () => { modal.hidden = true; });
-    document.getElementById('cancel-proj-btn').addEventListener('click', () => { modal.hidden = true; });
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
-
-    document.getElementById('proj-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const title = document.getElementById('proj-title').value.trim();
-      const stack = document.getElementById('proj-stack').value.trim();
-      const url = document.getElementById('proj-url').value.trim();
-      const desc = document.getElementById('proj-desc').value.trim();
-      if (!title) return;
-
-      state.projects.unshift({ id: Date.now().toString(36), title, stack, url, desc });
-      modal.hidden = true;
-      e.target.reset();
-      renderProjects();
-      await persist();
-    });
-
-    document.getElementById('projects-grid').addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-del-id]');
-      if (!btn) return;
-      const id = btn.getAttribute('data-del-id');
-      state.projects = state.projects.filter((x) => x.id !== id);
-      renderProjects();
-      await persist();
-    });
-
-    renderProjects();
-  </script>
+  <script type="module" src="./portfolio.js"></script>
 </body>
 </html>

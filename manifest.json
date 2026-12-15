@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "My Hub — Personal Command Center",
-  "short_name": "My Hub",
+  "name": "LifeHub — Personal Command Center",
+  "short_name": "LifeHub",
   "description": "Personal command center for tasks, ₹ cashflow, investments, and collections.",
   "start_url": "./index.html",
   "scope": "./",
