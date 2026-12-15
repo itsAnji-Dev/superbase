@@ -1,11 +1,20 @@
-# LifeHub development checklist
+# LifeHub 2.0 development checklist
+
+[Open LifeHub 2.0](https://itsanji-dev.github.io/superbase/v2/) · [Published files](https://github.com/itsAnji-Dev/superbase/tree/main/v2)
+
+## Published interface
+
+- [x] Bring Red Hat Guy to the overview and share the cinematic theme and navigation across all seven modules.
+- [x] Add task editing, priority and title sorting, status filters, search and a completion bar.
+- [x] Test the live pages with demo data at desktop and phone widths. Verify offline navigation, the Canvas fallback and the animated scene in Brave on a Zenbook.
+- [x] Add compact view, widget reordering, adjustable rendering quality and local net-worth comparisons from matching backups.
 
 ## Audit and implementation
 
 The starting point was lifehub-v2 at e938365, compared with the supplied main archive. The original README overstated live synchronization and security verification.
 
 - [x] Review cache isolation (8a88402). Clearing shared keys on sign-out or account changes lost legacy data. Individual pages read storage before Firebase resolved, and Money independently trusted old transaction keys. Replace these paths with one auth boundary, no implicit migration, separate demo storage and immutable per-page identity checks.
-- [x] Review consent and auth gate (5e705d8). Remove unused IP lookup fallbacks, keep explicit weather consent, gate direct module navigation and stop auto-loading the immersive scene on the dashboard.
+- [x] Review consent and auth gate (5e705d8). Remove unused IP lookup fallbacks, keep explicit weather consent, gate direct module navigation and keep the standalone Studio controls separate from the overview.
 - [x] Review offline behavior (e938365). Scope cache cleanup to this installation, precache the release as a unit, exclude arbitrary requests and avoid returning HTML to failed script requests. Old myhub caches are left alone to avoid deleting unrelated data.
 - [x] Extract embedded scripts, constrain CSP, escape record attributes, restrict project links, remove hardcoded profile and portfolio examples, remove history truncation and stop retrying cloud saves without the embedded photos.
 - [x] Preserve existing document structure with compare-before-write transactions. Add separate planner documents and deny-by-default candidate rules. Deny Cloud Storage access until private uploads are ready.
@@ -23,12 +32,12 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 ## Release blockers and follow-up
 
 - [ ] Validate deployed rules independently. Exercise sign-in, redirect, logout, account switching, concurrent edits, offline transitions and cloud restore with two staging accounts. Verify Google provider settings, CSP, frame sources and mobile Safari redirect behavior.
-- [ ] Verify a physical iPhone 13, Zenbook, light mode, keyboard and screen reader flows, low-power operation, WebGL failure and old-worker upgrade. Check all legacy editors including existing complex assets. Verify hosted CI, full browser matrix, rate-source timestamps and additional input validation. The legacy pages still use their own visual system.
+- [ ] Verify a physical iPhone 13, light mode, keyboard and screen reader flows, low-power operation, WebGL failure and old-worker upgrade. Check all legacy editors including existing complex assets. Extend browser coverage and verify rate-source timestamps and additional input validation.
 - [ ] Review shared-origin risks on GitHub Pages and external script dependencies. Prefer an isolated origin for sensitive data. Add framing restrictions through the host if available. The static CSP cannot protect against all third-party or same-origin risks.
 - [ ] Validate cloud backups at scale and implement audited recovery for partial workspaces. Add a per-account encrypted offline store, durable pending writes, conflict UI, live refresh and safe deletion with reauthentication and subcollection cleanup.
 - [ ] Migrate remaining asset photos and investment logs after staging the four supported sections. Legacy arrays stay frozen in the root for rollback and still count toward its size. Add pagination, cross-device change notifications, scalable restore and a reconciled retirement procedure for retained runs. The original document still has a 1 MiB ceiling. Legacy rules constrain owner and top-level shapes, not every nested entry.
 - [ ] Implement private photo and document storage, authorization tests, upload validation and retention before enabling sensitive uploads. No health records or secrets in demo.
-- [ ] Extend reporting into bank reconciliation, recurring transaction posting, holdings and returns, loan schedules, depreciation, detailed inventory, course planning and professional profiles. Add a calendar, recurring tasks, secure health records and private files. Complete linked analytics, historical net worth, module-level CRUD/filter/export, dashboard customization and adaptive 3D.
+- [ ] Extend reporting into bank reconciliation, recurring transaction posting, holdings and returns, loan schedules, depreciation, detailed inventory, course planning and professional profiles. Add a calendar, recurring tasks, secure health records and private files. Extend automatic history, linked analytics and module-level editing, filters and exports.
 
 ## Deployment and rollback
 
