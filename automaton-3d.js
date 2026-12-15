@@ -502,6 +502,93 @@ export function initAutomatonStage() {
   // EXACT 3D CHARACTER POINT TRANSFORM
   // Local Space: +X = Right, +Y = Up, -Z = Front (facing viewer)
   // ========================================================================
+  function draw3DWeather(now, camYaw, camPitch, mode) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      if (mode.weather === 'rain') {
+        p.wy -= p.speed * 8.2;
+        p.wx -= p.speed * 0.9;
+        if (p.wy < -190) { p.wy = 300; p.wx = (Math.random() - 0.5) * 850; }
+        const top = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
+        const bot = project3D(p.wx - 2.0, p.wy - 16, p.wz, camYaw, camPitch);
+        ctx.strokeStyle = 'rgba(215, 230, 248, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(top.x, top.y);
+        ctx.lineTo(bot.x, bot.y);
+        ctx.stroke();
+      } else if (mode.weather === 'snow') {
+        p.wy -= p.speed * 1.1;
+        p.wx += Math.sin(now * 0.0012 + p.phase) * 0.55;
+        if (p.wy < -190) { p.wy = 300; p.wx = (Math.random() - 0.5) * 850; }
+        const pt = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
+        ctx.fillStyle = 'rgba(240, 249, 255, 0.58)';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, p.size * pt.scale * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (mode.weather === 'sakura') {
+        p.wy -= p.speed * 0.9;
+        p.wx += Math.sin(now * 0.0015 + p.phase) * 0.85 + 0.35;
+        if (p.wy < -190) { p.wy = 300; p.wx = (Math.random() - 0.5) * 850; }
+        const pt = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(now * 0.002 + p.phase);
+        ctx.fillStyle = 'rgba(251, 207, 232, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * pt.scale * 1.5, p.size * pt.scale * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        p.wx += Math.sin(now * 0.0006 + p.phase) * 0.25;
+        p.wy += Math.cos(now * 0.0008 + p.phase) * 0.18;
+        const pt = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
+        const alpha = mode.weather === 'fireflies'
+          ? 0.25 + 0.45 * Math.sin(now * 0.003 + p.phase)
+          : 0.18;
+        ctx.fillStyle = mode.weather === 'fireflies'
+          ? `rgba(147, 197, 253, ${Math.max(0.05, alpha)})`
+          : `rgba(255, 224, 182, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, p.size * pt.scale * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function frame(now) {
+    if (!document.body.contains(canvas)) return;
+    requestAnimationFrame(frame);
+
+    smoothNormX += (targetNormX - smoothNormX) * 0.055;
+    smoothNormY += (targetNormY - smoothNormY) * 0.055;
+    updateHUD();
+
+    const mode = MODE_LIST[currentModeIdx];
+    const camYaw = smoothNormX * 0.14;
+    const camPitch = -smoothNormY * 0.09;
+
+    ctx.clearRect(0, 0, width, height);
+    draw3DEnvironment(now, camYaw, camPitch, mode);
+    paintWarrior(ctx,project3D,smoothNormX,smoothNormY,now,camYaw,camPitch,mode,brimDroplets);
+    draw3DWeather(now, camYaw, camPitch, mode);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+export const initAutomaton = initAutomatonStage;
+export const mountAutomaton = initAutomatonStage;
+export default initAutomatonStage;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAutomatonStage);
+} else {
+  initAutomatonStage();
+}
+
+export function paintWarrior(ctx,project3D,smoothNormX,smoothNormY,now,camYaw,camPitch,mode,brimDroplets=[]){
   function projectCharPoint(lx, ly, lz, yaw, pitch, roll, pivotY, charZ, camYaw, camPitch) {
     const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
     const y1 = ly * cosP - lz * sinP;
@@ -610,9 +697,13 @@ export function initAutomatonStage() {
 
       const baseLum = isHighlightRib ? Math.round(22 + spec * 34) : Math.round(11 + spec * 16);
       const ribGrad = ctx.createLinearGradient(apexPt.x, apexPt.y, b0.pt.x, b0.pt.y);
+      if(mode.vermilion){
+        ribGrad.addColorStop(0,'#fa6143');ribGrad.addColorStop(.65,'rgb('+(100+baseLum*1.4)+',13,21)');ribGrad.addColorStop(1,'#520912')
+      }else{
       ribGrad.addColorStop(0, `rgb(${baseLum + 10}, ${baseLum + 13}, ${baseLum + 20})`);
       ribGrad.addColorStop(0.65, `rgb(${baseLum}, ${baseLum + 2}, ${baseLum + 7})`);
       ribGrad.addColorStop(1, '#080a0f');
+      }
 
       fillPoly(
         [apexPt, b0.pt, b1.pt],
@@ -1030,88 +1121,5 @@ export function initAutomatonStage() {
     }
   }
 
-  function draw3DWeather(now, camYaw, camPitch, mode) {
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-
-      if (mode.weather === 'rain') {
-        p.wy -= p.speed * 8.2;
-        p.wx -= p.speed * 0.9;
-        if (p.wy < -190) { p.wy = 300; p.wx = (Math.random() - 0.5) * 850; }
-        const top = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
-        const bot = project3D(p.wx - 2.0, p.wy - 16, p.wz, camYaw, camPitch);
-        ctx.strokeStyle = 'rgba(215, 230, 248, 0.24)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(top.x, top.y);
-        ctx.lineTo(bot.x, bot.y);
-        ctx.stroke();
-      } else if (mode.weather === 'snow') {
-        p.wy -= p.speed * 1.1;
-        p.wx += Math.sin(now * 0.0012 + p.phase) * 0.55;
-        if (p.wy < -190) { p.wy = 300; p.wx = (Math.random() - 0.5) * 850; }
-        const pt = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
-        ctx.fillStyle = 'rgba(240, 249, 255, 0.58)';
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, p.size * pt.scale * 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (mode.weather === 'sakura') {
-        p.wy -= p.speed * 0.9;
-        p.wx += Math.sin(now * 0.0015 + p.phase) * 0.85 + 0.35;
-        if (p.wy < -190) { p.wy = 300; p.wx = (Math.random() - 0.5) * 850; }
-        const pt = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
-        ctx.save();
-        ctx.translate(pt.x, pt.y);
-        ctx.rotate(now * 0.002 + p.phase);
-        ctx.fillStyle = 'rgba(251, 207, 232, 0.52)';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size * pt.scale * 1.5, p.size * pt.scale * 0.75, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else {
-        p.wx += Math.sin(now * 0.0006 + p.phase) * 0.25;
-        p.wy += Math.cos(now * 0.0008 + p.phase) * 0.18;
-        const pt = project3D(p.wx, p.wy, p.wz, camYaw, camPitch);
-        const alpha = mode.weather === 'fireflies'
-          ? 0.25 + 0.45 * Math.sin(now * 0.003 + p.phase)
-          : 0.18;
-        ctx.fillStyle = mode.weather === 'fireflies'
-          ? `rgba(147, 197, 253, ${Math.max(0.05, alpha)})`
-          : `rgba(255, 224, 182, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, p.size * pt.scale * 0.85, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  function frame(now) {
-    if (!document.body.contains(canvas)) return;
-    requestAnimationFrame(frame);
-
-    smoothNormX += (targetNormX - smoothNormX) * 0.055;
-    smoothNormY += (targetNormY - smoothNormY) * 0.055;
-    updateHUD();
-
-    const mode = MODE_LIST[currentModeIdx];
-    const camYaw = smoothNormX * 0.14;
-    const camPitch = -smoothNormY * 0.09;
-
-    ctx.clearRect(0, 0, width, height);
-    draw3DEnvironment(now, camYaw, camPitch, mode);
-    drawCyberSamuraiWarrior(now, camYaw, camPitch, mode);
-    draw3DWeather(now, camYaw, camPitch, mode);
-  }
-
-  requestAnimationFrame(frame);
-}
-
-export const initAutomaton = initAutomatonStage;
-export const mountAutomaton = initAutomatonStage;
-export default initAutomatonStage;
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initAutomatonStage);
-} else {
-  initAutomatonStage();
+  drawCyberSamuraiWarrior(now,camYaw,camPitch,mode);
 }

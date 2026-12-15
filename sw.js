@@ -1,5 +1,5 @@
 const cacheName =
-  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-8'
+  'lifehub-shell-' + encodeURIComponent(self.registration.scope) + '-cinema1'
 const files = [
   './',
   'index.html',
@@ -8,6 +8,10 @@ const files = [
   'overview.js',
   'overview.css',
   'orbit.js',
+  'cinema.css',
+  'valley.js',
+  'ronin.js',
+  'story.js',
   'session.js',
   'model.js',
   'backup.js',
