@@ -1,4 +1,6 @@
-import { maps, spawn, clear, move, tick, sight } from './arena.js'
+import { maps, pursuit, spawn, clear, move, tick, sight } from './arena.js'
+// Set to the reviewed HTTPS service origin and allow it in game.html after provisioning.
+const matchOrigin = ''
 const $ = (id) => document.getElementById(id),
   world = location.hash === '#world',
   local = location.origin === 'http://127.0.0.1:8787'
@@ -10,15 +12,21 @@ if (world) {
   $('back').href = './tasks.html'
 }
 async function init() {
-  const T =
-    await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')
+  const T = await import('./three-local.js')
   const canvas = $('view'),
     renderer = new T.WebGLRenderer({ canvas, antialias: false }),
     scene = new T.Scene(),
     camera = new T.PerspectiveCamera(68, 1, 0.035, 120)
   scene.add(camera)
-  let scale = 1,
-    low = false
+  const gl = renderer.getContext(),
+    provider = gl.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    provider &&
+    /SwiftShader|llvmpipe|basic render/i.test(
+      gl.getParameter(provider.UNMASKED_RENDERER_WEBGL),
+    )
+  let scale = software ? 0.75 : 1,
+    low = localStorage.getItem('ironQuality') === 'eco'
   function resize() {
     renderer.setPixelRatio(low ? 0.65 : scale)
     renderer.setSize(innerWidth, innerHeight, false)
@@ -29,125 +37,64 @@ async function init() {
   addEventListener('resize', resize)
   $('quality').onclick = () => {
     low = !low
+    localStorage.setItem('ironQuality', low ? 'eco' : 'auto')
+    renderer.shadowMap.enabled = !low && !software
     $('quality').textContent = low ? 'Eco' : 'Auto'
     resize()
   }
-  const orange = 0xff4928,
-    ice = 0x46efff,
-    dark = 0x1a1b34
-  const cube = new T.BoxGeometry(),
-    materials = new Map()
-  function piece(
-    parent,
-    x,
-    y,
-    z,
-    w,
-    h,
-    d,
-    color,
-    glow = false,
-    geometry = cube,
-  ) {
-    const key = color + '-' + glow
-    if (!materials.has(key))
-      materials.set(
-        key,
-        glow
-          ? new T.MeshBasicMaterial({ color })
-          : new T.MeshStandardMaterial({
-              color,
-              metalness: 0.32,
-              roughness: 0.52,
-            }),
-      )
-    const mesh = new T.Mesh(geometry, materials.get(key))
-    mesh.position.set(x, y, z)
-    mesh.scale.set(w, h, d)
-    parent.add(mesh)
-    return mesh
-  }
-  const sky = new T.HemisphereLight(0xffeaff, 0x8078ff, 1.85),
-    sun = new T.DirectionalLight(0xffbb82, 3)
-  sun.position.set(-9, 8, 4)
-  scene.add(sky, sun)
-  const disc = piece(
+
+  $('quality').textContent = low ? 'Eco' : 'Auto'
+  const { foundry } = await import('./foundry.js')
+  const { bot, gun, animate, update, build } = await foundry(
+    renderer,
     scene,
-    9,
-    9,
-    -42,
-    7,
-    7,
-    1,
-    0xffdb98,
-    true,
-    new T.CircleGeometry(1, 48),
+    camera,
+    world,
+    (i, n) => ($('start').textContent = 'Loading models · ' + i + ' / ' + n),
   )
-  const grid = new T.GridHelper(24, 24, 0x9681b6, 0x514564)
-  grid.position.y = 0.005
-  scene.add(grid)
-  piece(scene, 0, -0.2, 0, 25, 0.4, 25, 0x292440)
-  for (let i = 0; i < 64; i++) {
-    const a = i * 2.4,
-      r = 19 + (i % 19),
-      h = 4 + 9 * (1 + Math.sin(i * 23))
-    const x = Math.sin(a) * r,
-      z = Math.cos(a) * r
-    piece(scene, x, h / 2 - 4, z, 3, h, 3, 0x222140)
-    piece(scene, x, h - 4, z, 3.03, 0.18, 3.03, i % 2 ? orange : ice, true)
+  const viewModel = new T.Scene(),
+    weaponCamera = new T.PerspectiveCamera(68, camera.aspect, 0.015, 4)
+  viewModel.add(weaponCamera)
+  weaponCamera.add(gun)
+  viewModel.add(new T.HemisphereLight(0xfff4e7, 0x9aadc0, 1.8))
+  const fill = new T.DirectionalLight(0xffd5a0, 3)
+  fill.position.set(-1, 2, 0)
+  viewModel.add(fill)
+  renderer.shadowMap.enabled = !low && !software
+  let pitch = 0,
+    scope = false,
+    slot = 0,
+    ads = 0,
+    audio,
+    muted = localStorage.getItem('ironMuted') === 'yes',
+    lastAmmo = 16,
+    lastHP = 100
+  $('sound').textContent = muted ? 'Audio off' : 'Audio on'
+  $('sound').onclick = () => {
+    muted = !muted
+    localStorage.setItem('ironMuted', muted ? 'yes' : 'no')
+    $('sound').textContent = muted ? 'Audio off' : 'Audio on'
   }
-  let arena = new T.Group()
-  scene.add(arena)
-  function build(n) {
-    arena.clear()
-    scene.background = new T.Color(n ? 0x659ade : 0xe66c63)
-    scene.fog = new T.FogExp2(n ? 0x579bd5 : 0xb85872, 0.035)
-    disc.material.color.setHex(n ? 0xc1ffff : 0xffdb98)
-    for (const [x, z, w, d] of [
-      [-12.25, 0, 0.5, 24],
-      [12.25, 0, 0.5, 24],
-      [0, -12.25, 25, 0.5],
-      [0, 12.25, 25, 0.5],
-      ...maps[n],
-    ]) {
-      const h = Math.max(w, d) > 20 ? 2.4 : 3.3
-      piece(arena, x, h / 2, z, w, h, d, dark)
-      for (const y of [0.12, h - 0.18])
-        piece(arena, x, y, z, w + 0.02, 0.055, d + 0.02, n ? ice : orange, true)
-      for (const sign of [-1, 1])
-        piece(
-          arena,
-          x + sign * (w / 2 - 0.14),
-          h / 2,
-          z,
-          0.19,
-          h,
-          d + 0.08,
-          0x64617a,
-        )
-    }
+  $('sens').value = localStorage.getItem('ironSens') || 5
+  $('sens').oninput = () => localStorage.setItem('ironSens', $('sens').value)
+  function sound(hit = false) {
+    if (!audio || muted) return
+    const buf = audio.createBuffer(
+        1,
+        Math.floor(audio.sampleRate * 0.23),
+        audio.sampleRate,
+      ),
+      samples = buf.getChannelData(0)
+    for (let i = 0; i < samples.length; i++)
+      samples[i] = (Math.random() * 2 - 1) * Math.exp((-i / samples.length) * 6)
+    const noise = audio.createBufferSource(),
+      filter = audio.createBiquadFilter()
+    filter.frequency.value = hit ? 3300 : 1100
+    filter.type = hit ? 'bandpass' : 'lowpass'
+    noise.buffer = buf
+    noise.connect(filter).connect(audio.destination)
+    noise.start()
   }
-  const bot = new T.Group()
-  scene.add(bot)
-  const sphere = new T.SphereGeometry(1, 20, 14)
-  piece(bot, 0, 1.3, 0, 0.46, 0.57, 0.36, 0x41364c, false, sphere)
-  piece(bot, 0, 1.94, 0, 0.32, 0.35, 0.32, dark, false, sphere)
-  piece(bot, 0, 1.94, -0.23, 0.51, 0.105, 0.22, ice, true)
-  piece(bot, 0, 1.43, -0.33, 0.36, 0.1, 0.1, orange, true)
-  for (const s of [-1, 1]) {
-    piece(bot, s * 0.21, 0.52, 0, 0.28, 1, 0.33, dark).rotation.z = s * 0.09
-    piece(bot, s * 0.51, 1.49, 0, 0.21, 0.25, 0.26, orange, false, sphere)
-    piece(bot, s * 0.54, 1.28, -0.26, 0.21, 0.27, 0.66, dark)
-    piece(bot, s * 0.54, 1.3, -0.59, 0.15, 0.11, 0.02, ice, true)
-  }
-  const gun = new T.Group()
-  camera.add(gun)
-  gun.position.set(0.16, -0.17, -0.39)
-  piece(gun, 0, 0, 0, 0.12, 0.14, 0.46, dark)
-  piece(gun, 0, 0.065, -0.01, 0.09, 0.03, 0.36, 0x737186)
-  piece(gun, 0, 0.088, 0.06, 0.045, 0.013, 0.08, ice, true)
-  piece(gun, 0, 0, -0.28, 0.07, 0.08, 0.18, dark)
-  const blast = piece(gun, 0, 0, -0.4, 0.06, 0.06, 0.13, 0xffc641, true, sphere)
   let m,
     playing = false,
     index = 0,
@@ -158,15 +105,30 @@ async function init() {
     xp = 0
   const keys = new Set(),
     stick = { x: 0, z: 0 }
+  let paused = false
+  function pauseGame() {
+    if (!playing || world || room) return
+    paused = !paused
+    $('hud').classList.remove('locked')
+    if (paused) document.exitPointerLock?.()
+    reset()
+    $('pause').textContent = paused ? 'Resume' : 'Pause'
+    tell(paused ? 'Paused · Press P to resume' : '')
+  }
+  $('pause').onclick = pauseGame
   function reset() {
     keys.clear()
+    scope = false
     stick.x = stick.z = 0
     $('stick').firstElementChild.style.transform = ''
   }
   addEventListener('blur', reset)
   addEventListener('keydown', (e) => {
     if (!playing) return
+    if (e.code === 'KeyP' && !e.repeat) pauseGame()
+    if (paused) return
     keys.add(e.code)
+    if (e.code === 'KeyQ' && !e.repeat) slot = 1 - slot
     if (e.code === 'Space') e.preventDefault()
     if (world && e.code === 'KeyE' && !e.repeat) $('fire').click()
   })
@@ -196,16 +158,57 @@ async function init() {
     },
     reset,
   )
-  let last = 0
+
+  function look(dx, dy) {
+    const gain = Number($('sens').value) * 0.00055 * (scope ? 0.48 : 1)
+    aim += dx * gain
+    pitch = Math.max(-1.25, Math.min(1.25, pitch - dy * gain))
+  }
+  let last = 0,
+    lastY = 0
   drag(
     canvas,
-    (x) => {
-      aim += (x - last) * 0.005
+    (x, y) => {
+      if (!document.pointerLockElement)
+        look((x - last) * 1.6, (y - lastY) * 1.6)
       last = x
+      lastY = y
     },
-    () => (last = 0),
+    () => {
+      last = lastY = 0
+    },
   )
+  $('combat').hidden = world
   if (!world) {
+    canvas.oncontextmenu = (e) => e.preventDefault()
+    document.addEventListener('mousemove', (e) => {
+      if (playing && document.pointerLockElement === canvas)
+        look(e.movementX, e.movementY)
+    })
+    canvas.addEventListener('mousedown', (e) => {
+      if (!playing || paused || e.sourceCapabilities?.firesTouchEvents) return
+      if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.()?.catch(() => {})
+        return
+      }
+      if (e.button === 0) keys.add('Space')
+      if (e.button === 2) scope = true
+    })
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) keys.delete('Space')
+      if (e.button === 2) scope = false
+    })
+    document.addEventListener('pointerlockchange', () => {
+      reset()
+      $('hud').classList.toggle('locked', !!document.pointerLockElement)
+    })
+    $('swap').onclick = () => (slot = 1 - slot)
+    $('zoom').onclick = () => (scope = !scope)
+    $('jump').onclick = () => {
+      keys.add('KeyF')
+      setTimeout(() => keys.delete('KeyF'), 180)
+    }
+
     $('fire').onpointerdown = (e) => {
       $('fire').setPointerCapture(e.pointerId)
       keys.add('Space')
@@ -217,6 +220,11 @@ async function init() {
     const held = (k) => +keys.has(k)
     return {
       a: aim,
+      pitch,
+      slot,
+      run: keys.has('ShiftLeft'),
+      duck: keys.has('KeyC'),
+      jump: keys.has('KeyF'),
       x: held('KeyD') - held('KeyA') + stick.x,
       z: held('KeyW') - held('KeyS') + stick.z,
       fire: keys.has('Space'),
@@ -235,6 +243,9 @@ async function init() {
   }
   function lobby(msg = '') {
     playing = false
+    document.exitPointerLock?.()
+    pitch = 0
+    scope = false
     ready = false
     room = null
     reset()
@@ -246,6 +257,16 @@ async function init() {
     build($('map').selectedIndex)
   }
   function start(net = false) {
+    if (!world && !muted && window.AudioContext) {
+      audio ??= new AudioContext()
+      audio.resume()
+    }
+    pitch = 0
+    waypoint = null
+    step = 0
+    slot = 0
+    lastAmmo = 16
+    lastHP = 100
     m = {
       map: $('map').selectedIndex,
       players: [spawn(0), spawn(1)],
@@ -253,6 +274,11 @@ async function init() {
     }
     index = room?.index || 0
     aim = m.players[index].a
+    paused = false
+    $('hud').classList.remove('locked')
+    $('pause').hidden = net || world
+    $('pause').textContent = 'Pause'
+    $('radar').hidden = world
     playing = true
     ready = !net
     $('menu').hidden = true
@@ -269,7 +295,7 @@ async function init() {
   }
 
   async function post(data) {
-    const res = await fetch('/arena', {
+    const res = await fetch(matchOrigin + '/arena', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -285,11 +311,31 @@ async function init() {
     $('start').disabled = true
     let session
     try {
-      session = await post({ action, code, map: $('map').selectedIndex })
+      const identity = local
+        ? undefined
+        : await (await import('./firebase-sync.js')).arenaIdentity()
+      if (!local && !identity) throw Error()
+      session = await post({
+        action,
+        code,
+        map: $('map').selectedIndex,
+        identity,
+      })
       room = session
       start(true)
       while (room === session) {
-        const state = await post({ ...session, ...input() })
+        let state
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (room !== session) return
+          try {
+            state = await post({ ...session, ...input() })
+            break
+          } catch (error) {
+            if (attempt === 2) throw error
+            tell('Reconnecting…')
+            await new Promise((r) => setTimeout(r, 460))
+          }
+        }
         if (room !== session) return
         keys.delete('KeyR')
         if (!ready && state.ready) build(state.map)
@@ -310,6 +356,9 @@ async function init() {
       $('start').disabled = false
     }
   }
+  let waypoint,
+    nextRoute = 0,
+    step = 0
   let refresh = () => {}
   if (world) {
     const { openSession, saveSection, isDemoMode } =
@@ -333,19 +382,32 @@ async function init() {
     $('tasks').hidden = false
     $('aux').textContent = 'Locate'
     $('quit').textContent = 'Classic'
-    const gem = piece(
-      scene,
-      0,
-      1,
-      0,
-      0.42,
-      0.62,
-      0.42,
-      ice,
-      true,
-      new T.OctahedronGeometry(),
+
+    const gem = new T.Mesh(
+      new T.OctahedronGeometry(0.34),
+      new T.MeshBasicMaterial(),
     )
+    scene.add(gem)
+    const other = new T.InstancedMesh(
+      gem.geometry,
+      new T.MeshBasicMaterial({ color: 0x68eafa }),
+      48,
+    )
+    other.frustumCulled = false
+    scene.add(other)
+    $('edit').onclick = () => {
+      const t = state.tasks[selected]
+      if (!t || busy) return
+      const title = prompt('Edit task', t.title)?.trim()
+      if (title && title.length <= 150)
+        save(
+          state.tasks.map((r, i) => (i === selected ? { ...r, title } : r)),
+          selected,
+        )
+    }
     function show() {
+      other.count = 0
+
       const t = state.tasks[selected]
       $('title').textContent = t
         ? selected +
@@ -356,8 +418,9 @@ async function init() {
           t.title +
           (t.done ? ' ✓' : '')
         : 'Add a task to light the beacon'
-      for (const id of ['fire', 'place', 'prev', 'next', 'aux'])
+      for (const id of ['edit', 'fire', 'place', 'prev', 'next', 'aux'])
         $(id).disabled = !t
+      $('fire').hidden = !t
       gem.visible = !!t
       if (!t) return
       const locations = [
@@ -366,7 +429,22 @@ async function init() {
         [-8, -2],
         [0, 6],
       ]
-      const [x, z] = style.slots['#' + t.id] || locations[selected % 4]
+      for (let u = -10; u <= 10; u += 3)
+        for (let v = -10; v <= 10; v += 3)
+          if (clear(m.map, u, v, 1)) locations.push([u, v])
+      const pos = (r, i) =>
+        style.slots['#' + r.id] || locations[i % locations.length]
+      state.tasks.slice(0, 48).forEach((r, i) => {
+        if (i !== selected && !r.done) {
+          const [u, v] = pos(r, i)
+          other.setMatrixAt(
+            other.count++,
+            new T.Matrix4().makeScale(0.65, 0.65, 0.65).setPosition(u, 1.35, v),
+          )
+        }
+      })
+      other.instanceMatrix.needsUpdate = true
+      const [x, z] = pos(t, selected)
       gem.position.set(x, 1, z)
       gem.material.color.setHex(t.done ? 0x61ff86 : 0xffcb40)
       $('fire').textContent = t.done ? 'Done ✓' : 'Finish'
@@ -463,12 +541,13 @@ async function init() {
     locate()
   } else {
     lobby()
-    if (local) {
+    if (local || matchOrigin) {
       $('network').hidden = false
       for (const id of ['join', 'queue', 'create'])
         $(id).onclick = () => duel(id)
-      $('back').hidden = true
-    } else if (sessionStorage.getItem('lh-demo-tab-v3') !== 'yes') {
+      $('back').hidden = local
+    }
+    if (!local && sessionStorage.getItem('lh-demo-tab-v3') !== 'yes') {
       import('./firebase-sync.js')
         .then((f) => f.identify())
         .then(async (uid) => {
@@ -489,16 +568,39 @@ async function init() {
     $('start').disabled = false
     $('start').textContent = '▶　 Train against bot'
   }
+  const radar = $('radar').getContext('2d')
+  function plot(p, q) {
+    radar.clearRect(0, 0, 132, 132)
+    radar.fillStyle = '#fff7'
+    for (const [x, z, w, d] of maps[m.map])
+      radar.fillRect(66 + 5 * (x - w / 2), 66 + 5 * (z - d / 2), w * 5, d * 5)
+    radar.save()
+    radar.translate(66 + p.x * 5, 66 + p.z * 5)
+    radar.rotate(aim)
+    radar.fillStyle = '#93ffdd'
+    radar.beginPath()
+    radar.moveTo(0, -7)
+    radar.lineTo(-5, 4)
+    radar.lineTo(5, 4)
+    radar.fill()
+    radar.restore()
+    if (ready && q.flash > 0) {
+      radar.fillStyle = '#ff7344'
+      radar.beginPath()
+      radar.arc(66 + 5 * q.x, 66 + 5 * q.z, 5, 0, 7)
+      radar.fill()
+    }
+  }
   let before = 0,
     frames = 0,
-    elapsed = 0,
-    step = 0
+    elapsed = 0
   function frame(time) {
     requestAnimationFrame(frame)
-    if (document.hidden || (low && time - before < 32)) return
-    const dt = Math.min(0.06, (time - before) / 1000)
+    if ((playing && paused) || document.hidden || (low && time - before < 32))
+      return
+    const dt = Math.min(0.12, (time - before) / 1000)
     before = time
-    if (!low && (elapsed += dt) > 2) {
+    if (!software && !low && (elapsed += dt) > 2) {
       const prior = scale
       scale = Math.max(
         0.55,
@@ -509,11 +611,16 @@ async function init() {
     }
     frames++
     bot.visible = gun.visible = !world
+    update(dt, slot, playing && m.players[index].flash > 0)
+    ads += ((scope ? 1 : 0) - ads) * Math.min(1, dt * 14)
+    camera.fov = 68 - 24 * ads
+    camera.updateProjectionMatrix()
     if (!playing) {
-      camera.position.set(0, 1.55, 4)
-      camera.rotation.set(0, 0.24, 0)
-      bot.position.set(0, 0.05 * Math.sin(time * 0.002), 1.35)
-      bot.rotation.y = 3.5 + 0.26 * Math.sin(time * 0.0006)
+      animate('Idle')
+      camera.position.set(0, 1.42, innerWidth > 720 ? 3.39 : 3.95)
+      camera.rotation.set(0, innerWidth > 720 ? 0.32 : 0.16, 0)
+      bot.position.set(0, 0, 1.82)
+      bot.rotation.y = -0.62 + 0.16 * Math.sin(time * 0.0006)
       gun.visible = false
     } else {
       aim += dt * 2.4 * (keys.has('ArrowRight') - keys.has('ArrowLeft'))
@@ -526,16 +633,30 @@ async function init() {
         if (!room) {
           step += dt
           while (step >= 0.02) {
-            const a = Math.atan2(p.x - q.x, q.z - p.z)
+            const visible = sight(m.map, q, p)
+            if (!visible && (!waypoint || time >= nextRoute)) {
+              waypoint = pursuit(m.map, q, p)
+              nextRoute = time + 260
+            }
+            const target = visible ? p : waypoint
+            const a = Math.atan2(target.x - q.x, q.z - target.z)
             tick(
               m,
               [
                 input(),
                 {
                   a,
-                  x: Math.sin(time * 0.001) * 0.6,
-                  z: Math.hypot(p.x - q.x, p.z - q.z) > 6 ? 0.45 : 0,
-                  fire: true,
+                  x: visible ? Math.sin(time * 0.001) * 0.54 : 0,
+                  z: !visible
+                    ? 0.8
+                    : Math.hypot(p.x - q.x, p.z - q.z) > 6
+                      ? 0.45
+                      : 0,
+                  fire: visible,
+                  pitch: Math.atan2(
+                    p.y - q.y - (p.duck ? 0.6 : 0),
+                    Math.hypot(p.x - q.x, p.z - q.z),
+                  ),
                 },
               ],
               0.02,
@@ -559,12 +680,45 @@ async function init() {
             }
           }
         }
+        plot(p, q)
         bot.visible = ready
-        bot.position.set(q.x, 0, q.z)
-        bot.rotation.y = -q.a
-        blast.visible = p.flash > 0
-        gun.position.z = -0.39 + Math.max(0, p.flash) * 0.45
-        gun.rotation.x = p.reload > 0 ? -0.8 : 0
+        bot.position.set(q.x, q.y, q.z)
+        bot.rotation.y = Math.PI - q.a
+        animate(
+          q.y
+            ? 'Jump'
+            : q.duck
+              ? 'Duck'
+              : q.flash > 0
+                ? 'Idle_Shoot'
+                : 'Run_Gun',
+        )
+        const kick = Math.max(0, p.flash),
+          reload = Math.sin((Math.max(0, p.reload) * Math.PI) / 1.1)
+        const walking = Math.min(1, Math.hypot(input().x, input().z))
+        gun.position.set(
+          (Math.min(0.176, camera.aspect * 0.18) +
+            0.01 * walking * Math.sin(time * 0.01)) *
+            (1 - ads),
+          -0.19 -
+            0.009 * walking * Math.cos(time * 0.02) +
+            0.062 * ads -
+            0.16 * reload,
+          -0.48 + 0.55 * kick,
+        )
+        gun.rotation.set(
+          0.62 * kick - 0.54 * reload,
+          0.072 * (1 - ads),
+          -0.66 * reload,
+        )
+        if (p.ammo < lastAmmo) sound()
+        $('hud').classList.toggle('locked', !!document.pointerLockElement)
+        if (p.hp < lastHP) {
+          sound(true)
+          $('hud').animate([{ boxShadow: 'inset 0 0 130px #ff2600' }, {}], 330)
+        }
+        lastHP = p.hp
+        lastAmmo = p.ammo
         $('stats').textContent =
           p.hp +
           ' HP　 ' +
@@ -575,10 +729,21 @@ async function init() {
           (p.reload > 0 ? 'Reloading' : p.ammo + ' / 16')
         $('aim').textContent = p.hit > 0 ? '✕' : '＋'
       }
-      camera.position.set(p.x, 1.5, p.z)
-      camera.rotation.set(0, -aim, 0)
+      camera.position.set(p.x, p.y + (p.duck ? 1 : 1.5), p.z)
+      camera.rotation.set(pitch, -aim, 0, 'YXZ')
     }
+    renderer.autoClear = true
+    gun.visible = false
     renderer.render(scene, camera)
+    if (playing && !world) {
+      renderer.autoClear = false
+      renderer.clearDepth()
+      gun.visible = true
+      viewModel.environment = scene.environment
+      weaponCamera.aspect = camera.aspect
+      weaponCamera.updateProjectionMatrix()
+      renderer.render(viewModel, weaponCamera)
+    }
   }
   requestAnimationFrame(frame)
 }

@@ -190,3 +190,115 @@ i {
     background: linear-gradient(90deg, #0c1026de, transparent);
   }
 }
+
+#combat {
+  position: fixed;
+  bottom: 2vh;
+  left: 4vw;
+  pointer-events: auto;
+}
+#sens {
+  width: 84px;
+  accent-color: #ff6335;
+  vertical-align: middle;
+}
+label {
+  font-size: 12px;
+  margin-right: 18px;
+}
+#sound {
+  padding: 9px;
+}
+#stats {
+  background: #101416ad;
+  padding: 10px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#aim {
+  font-weight: 300;
+  color: white;
+}
+#notice {
+  bottom: 19%;
+  z-index: 4;
+}
+#menu {
+  background: linear-gradient(
+    90deg,
+    #0a0f12ef,
+    rgba(9, 16, 21, 0.66) 30%,
+    transparent 71%
+  );
+}
+#menu h1 {
+  font-size: clamp(65px, 9vw, 135px);
+  letter-spacing: -0.073em;
+}
+#menu select,
+.primary {
+  border-radius: 3px;
+}
+@media (pointer: fine) {
+  #stick,
+  #combat {
+    display: none;
+  }
+  #fire,
+  #aux {
+    opacity: 0.68;
+  }
+}
+@media (max-width: 700px) {
+  #menu {
+    padding-top: 15vh;
+    background: linear-gradient(90deg, #0a0f12df, transparent);
+  }
+  #stick {
+    bottom: 13vh;
+  }
+  #quit {
+    bottom: 13vh;
+  }
+  #notice {
+    bottom: 32%;
+  }
+  #combat {
+    bottom: 3vh;
+  }
+}
+
+#pause {
+  position: fixed;
+  bottom: 7vh;
+  left: calc(50% - 125px);
+}
+#radar {
+  position: fixed;
+  inset: 82px auto auto 4vw;
+  width: 112px;
+  height: 112px;
+  border: 1px solid #fff6;
+  border-radius: 10px;
+  background: #080f18b8;
+  pointer-events: none;
+}
+#hud.locked button {
+  visibility: hidden;
+}
+#hud #aim {
+  font-family: monospace;
+  font-size: 21px;
+  font-weight: bold;
+}
+@media (max-width: 700px) {
+  #radar {
+    width: 76px;
+    height: 76px;
+    top: 72px;
+  }
+  #pause {
+    left: calc(50% - 39px);
+    bottom: 21vh;
+  }
+}

@@ -47,14 +47,15 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 4. If problems arise, freeze writes and use a maintenance page or the last independently verified safe release. Avoid reviving the old auto-upload client. Rebuild with a fresh cache suffix, restore only reviewed restrictive rules and retain the records subcollection. Old clients do not understand the new records. Reconcile from verified backups on staging before resuming writes. Never wipe browser storage to force an update.
 
 
-## Night Relay milestone
 
-- [x] [Gaming Arena](https://itsanji-dev.github.io/superbase/v2/game.html) has a standalone WebGL lobby, two layouts, solo bot duels, touch and keyboard input, adaptive resolution and Eco mode. Game files are excluded from the shell precache. Arena XP is cosmetic and stored on this browser for the guest or identified pilot.
-- [x] [Explore 3D World](https://itsanji-dev.github.io/superbase/v2/game.html#world) loads the Tasks section with existing session and conflict checks. Select one beacon at a time, use Locate to face it, then walk within two metres to finish. Place here stores a position on this browser. Task XP reflects the current completed count. Classic Tasks retains full editing. Demo mode uses sandbox records.
-- [x] Local development duels support a queue and private room codes. Two independent Chromium sessions finished a network match over loopback. Run `node build.js` then `node arena-server.js` with Node 24. Open http://127.0.0.1:8787/game.html in two tabs. The 40 Hz server owns movement, hits and scores. Guest rooms live in memory and expire after 15 seconds without input updates. No database or paid service is needed for this test.
-- [ ] Public multiplayer requires a persistent HTTPS service, authenticated sessions with server-side Firebase ID token verification, origin and rate controls, reconnect handling, latency tests, monitoring and isolated progression storage. Keep the development server on loopback. GitHub Pages hosts only the static client. No hosted match service has been provisioned.
-- [ ] Further work includes teams, invitations, friends, voice, more modes and maps, detailed character art, audio, furnishings and simultaneous task objects. Test real account sync and frame pacing on physical devices before claiming device performance.
+## Iron Relay reconstruction
 
-### Asset credits
+[Play Iron Relay](https://itsanji-dev.github.io/superbase/v2/game.html) · [Explore the task world](https://itsanji-dev.github.io/superbase/v2/game.html#world) · [Asset register, engine review and server setup](ARENA.md)
 
-Night Relay uses original procedural geometry and materials. [Three.js r170](https://github.com/mrdoob/three.js/blob/r170/LICENSE) is distributed under MIT and loaded via jsDelivr. No external game models or audio are included.
+- [x] Replace primitive visuals with local glTF assets, animated operator, scanned surfaces, environment lighting, shadows, particles and instanced factory modules. Three compact layouts use the same kit. Game files stay outside ordinary precaching.
+- [x] Add vertical aiming, pointer lock, jump, sprint, slide, crouch, two equipment choices, aim zoom, pause, radar, sound effects and persistent browser settings.
+- [x] Preserve the classic task session, support editing and show multiple task markers among desks and sofas. Layout and room choice are local.
+- [x] Exercise two-browser loopback matches, private session admission, mobile demo task completion, rejection of invalid credentials and bot navigation.
+- [ ] Provision HTTPS service, verify production Firebase identities, test durable results, reconnect and matchmaking with two physical devices. Expand beyond duels only after load testing.
+- [ ] Add social graph, parties, team modes, moderation, extended accessibility controls and cloud progression.
+- [ ] Improve realism with higher fidelity characters, first-person arm animation, additional architectural kits and spatial sound. Expand the task rooms with movable furniture, trophies and placement sync. Check mobile Safari on hardware.

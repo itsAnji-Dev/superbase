@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn as run } from 'node:child_process'
 import { once } from 'node:events'
-import { spawn, move, sight, tick } from '../arena.js'
+import { pursuit, spawn, move, sight, tick } from '../arena.js'
 test('walls block movement and hits, forged scores ignored', () => {
   const p = spawn(0),
     q = spawn(1)
@@ -36,4 +36,29 @@ test('private duel admits two clients, rejects unknown tokens and expires on exi
   assert.equal((await (await post(a)).json()).ready, true)
   await post({ ...b, action: 'leave' })
   assert.equal((await post(a)).status, 400)
+})
+
+test('jump lands, high aim misses, pursuit moves around central cover', () => {
+  const p = spawn(0),
+    q = spawn(1)
+  tick(
+    { map: 0, players: [p, q] },
+    [{ pitch: 1.1, fire: true, jump: true }, {}],
+    0.02,
+  )
+  assert.equal(q.hp, 100)
+  assert(p.y > 0)
+  for (let i = 0; i < 60; i++) move(0, p, {}, 0.02)
+  assert.equal(p.y, 0)
+  assert(!sight(2, q, p))
+  for (let i = 0; i < 300 && !sight(2, q, p); i++) {
+    const target = pursuit(2, q, p)
+    move(2, q, { a: Math.atan2(target.x - q.x, q.z - target.z), z: 0.8 }, 0.02)
+  }
+  assert(sight(2, q, p))
+})
+test('hosted login rejects malformed credentials', async () => {
+  const { player } = await import('../arena-auth.js')
+  await assert.rejects(player('invalid'))
+  await assert.rejects(player('e30.e30.A'))
 })

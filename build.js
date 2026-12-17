@@ -6,7 +6,37 @@ const files = runInNewContext(
   { self: { registration: { scope: 'build' } } },
 )
 mkdirSync('dist', { recursive: true })
-files.push('game.html','game.js','arena.js','game.css')
+files.push(
+  'game.html',
+  'game.js',
+  'arena.js',
+  'game.css',
+  'foundry.js',
+  ...[
+    'barrel.glb',
+    'barrier.glb',
+    'carbine.glb',
+    'crate.glb',
+    'desk.glb',
+    'operator.glb',
+    'rifle.glb',
+    'sofa.glb',
+    'wall.glb',
+    'dusk.webp',
+    'hangar.webp',
+    'road-n.webp',
+    'road-r.webp',
+    'road.webp',
+    'snow-n.webp',
+    'snow-r.webp',
+    'snow.webp',
+    'stone-n.webp',
+    'stone-r.webp',
+    'stone.webp',
+    'yard.webp',
+    'three-local.js',
+  ],
+)
 for (const file of files.slice(1)) {
   if (file.endsWith('.js')) execFileSync(process.execPath, ['--check', file])
   if (file.endsWith('.html')) {

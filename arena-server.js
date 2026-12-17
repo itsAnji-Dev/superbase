@@ -1,14 +1,27 @@
-// Loopback development server. No Firebase credentials or workspace access.
+import { player } from './arena-auth.js'
+import { appendFileSync } from 'node:fs'
+const hosted = process.env.ARENA_HOSTED === '1'
+const limits = new Map()
+setInterval(() => limits.clear(), 10000).unref()
+
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { spawn, tick } from './arena.js'
 const rooms = new Map()
 const id = (n) => randomBytes(n).toString('hex')
-function update(body) {
+function update(body, owner) {
   const { code, token, action, map } = body
   let r = rooms.get(code)
   if (action === 'create' || action === 'queue' || action === 'join') {
+    if (
+      owner &&
+      [...rooms.values()].some(
+        (x) => x.match.winner == null && x.users.some((u) => u.owner === owner),
+      )
+    )
+      throw Error()
+    if (action === 'create') r = null
     if (action === 'queue')
       r = [...rooms.values()].find((x) => x.queue && !x.started)
     if (!r && action !== 'join') {
@@ -18,18 +31,21 @@ function update(body) {
         code: key,
         queue: action === 'queue',
         users: [],
-        match: { map: map === 1 ? 1 : 0, players: [spawn(0), spawn(1)] },
+        match: {
+          map: map === 2 ? 2 : map === 1 ? 1 : 0,
+          players: [spawn(0), spawn(1)],
+        },
       }
       rooms.set(key, r)
     }
     if (!r || r.started) throw Error()
-    const user = { token: id(24), last: Date.now(), input: {} }
+    const user = { owner, token: id(24), last: Date.now(), input: {} }
     r.users.push(user)
     if (r.users.length === 2) r.started = true
     return { code: r.code, token: user.token, index: r.users.length - 1 }
   }
   const u = r?.users.find((p) => p.token === token)
-  if (!u) throw Error()
+  if (!u || typeof token !== 'string') throw Error()
   if (action === 'leave') {
     rooms.delete(code)
     return {}
@@ -39,6 +55,11 @@ function update(body) {
     x: body.x,
     z: body.z,
     a: body.a,
+    pitch: body.pitch,
+    slot: body.slot,
+    run: body.run === true,
+    jump: body.jump === true,
+    duck: body.duck === true,
     fire: body.fire === true,
     reload: body.reload === true,
   }
@@ -46,10 +67,32 @@ function update(body) {
 }
 const server = createServer(async (req, res) => {
   try {
-    if (req.headers.host !== '127.0.0.1:' + server.address().port) throw Error()
+    if (hosted) {
+      if (req.method === 'GET' && req.url === '/health') return res.end('ok')
+      if (
+        req.headers.origin !== 'https://itsanji-dev.github.io' ||
+        req.url !== '/arena'
+      )
+        throw Error()
+      res.setHeader(
+        'Access-Control-Allow-Origin',
+        'https://itsanji-dev.github.io',
+      )
+      res.setHeader('Access-Control-Allow-Headers', 'content-type')
+      res.setHeader('Access-Control-Allow-Methods', 'POST')
+      res.setHeader('Access-Control-Max-Age', '600')
+      if (req.method === 'OPTIONS') return res.writeHead(204).end()
+      const ip = req.socket.remoteAddress
+      const count = (limits.get(ip) || 0) + 1
+      if (count > 1500) throw Error()
+      limits.set(ip, count)
+    } else if (req.headers.host !== '127.0.0.1:' + server.address().port)
+      throw Error()
     if (
       req.method === 'GET' &&
-      /^\/(game\.html|game\.css|arena\.js|game\.js)$/.test(req.url)
+      /^\/(icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
+        req.url,
+      )
     ) {
       const ext = req.url.split('.').pop()
       res.setHeader(
@@ -61,17 +104,22 @@ const server = createServer(async (req, res) => {
     if (
       req.url !== '/arena' ||
       req.method !== 'POST' ||
-      req.headers.origin !== 'http://' + req.headers.host ||
+      (!hosted && req.headers.origin !== 'http://' + req.headers.host) ||
       req.headers['content-type'] !== 'application/json'
     )
       throw Error()
     let raw = ''
     for await (const chunk of req) {
       raw += chunk
-      if (raw.length > 1024) throw Error()
+      if (raw.length > (hosted ? 6000 : 1024)) throw Error()
     }
     res.setHeader('Cache-Control', 'no-store')
-    res.end(JSON.stringify(update(JSON.parse(raw))))
+    const data = JSON.parse(raw)
+    const owner =
+      hosted && ['queue', 'join', 'create'].includes(data.action)
+        ? await player(data.identity)
+        : null
+    res.end(JSON.stringify(update(data, owner)))
   } catch {
     res.writeHead(400).end()
   }
@@ -89,8 +137,32 @@ setInterval(() => {
         r.users.map((u) => (age(u) < 300 ? u.input : {})),
         0.025,
       )
+    if (!r.saved && r.match.winner != null) {
+      r.saved = true
+      if (process.env.ARENA_RESULTS)
+        try {
+          appendFileSync(
+            process.env.ARENA_RESULTS,
+            JSON.stringify({
+              at: Date.now(),
+              map: r.match.map,
+              players: r.users.map((u) => u.owner),
+              score: r.match.players.map((p) => p.score),
+            }) + '\n',
+          )
+        } catch {
+          console.error('Arena result storage unavailable')
+        }
+    }
   }
 }, 25).unref()
-server.listen(Number(process.env.PORT ?? 8787), '127.0.0.1', () =>
-  console.log('http://127.0.0.1:' + server.address().port + '/game.html'),
+server.listen(
+  Number(process.env.PORT ?? 8787),
+  hosted ? '0.0.0.0' : '127.0.0.1',
+  () =>
+    console.log(
+      hosted
+        ? 'Arena listening behind TLS proxy'
+        : 'http://127.0.0.1:' + server.address().port + '/game.html',
+    ),
 )
