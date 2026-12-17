@@ -49,6 +49,7 @@ const routes = {
   Collections: 'collections',
   Portfolio: 'portfolio',
   'Hat Guy ↗': 'immersive',
+  'Gaming Arena': 'game',
 }
 const root = document.documentElement
 const content = $('#content'),

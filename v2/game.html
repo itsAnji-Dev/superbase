@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Night Relay · LifeHub Arena</title>
+    <link rel="stylesheet" href="./game.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <header>
+      <a id="back" href="./index.html">← LifeHub</a
+      ><b id="stats">GAMING ARENA</b><button id="quality">Auto</button>
+    </header>
+    <main id="menu">
+      <small>01　 /　 LIFEHUB　 +　 ARENA</small>
+      <h1>NIGHT<br /><em>RELAY</em></h1>
+      <p id="profile">Solo training · Device progress</p>
+      <select aria-label="Location" id="map">
+        <option>01　Dusk Terminal</option>
+        <option>02　Glacier Station</option>
+      </select>
+      <button class="primary" id="start" disabled>Loading arena…</button>
+      <section id="network" hidden>
+        <button id="queue">Find duel</button
+        ><button id="create">Private duel</button
+        ><button id="join">Join code</button>
+      </section>
+      <p>
+        First to 3 · WASD to move · Drag or ← → to aim · Hold fire or Space · R
+        to reload
+      </p>
+    </main>
+    <div id="notice" role="status"></div>
+    <aside hidden id="hud">
+      <div id="aim">＋</div>
+      <div id="stick"><i></i></div>
+      <button id="fire">FIRE</button><button id="aux">Reload</button
+      ><button id="quit">Exit</button>
+    </aside>
+    <section hidden id="tasks">
+      <strong id="title"></strong>
+      <div>
+        <button id="prev">←</button><button id="next">→</button
+        ><button id="place">Place here</button
+        ><button id="theme">Room</button><button id="add">＋ Task</button>
+      </div>
+    </section>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

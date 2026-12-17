@@ -93,6 +93,7 @@ const paths = [
   'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   'M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3',
   'M2 13l10-8 10 8zM6 16l4 2m8-2-4 2',
+  'M4 6h16l2 13-6-4H8l-6 4zM6 11h5M8.5 8.5v5M16 10h2M15 12h2',
 ]
 const page = document.body.dataset.space
 const nav = document.querySelector('nav.hud-capsule')
@@ -104,6 +105,7 @@ const tags = [
   'collections',
   'portfolio',
   'immersive',
+  'game',
 ]
 const labels = [
   'Tasks',
@@ -113,6 +115,7 @@ const labels = [
   'Collections',
   'Portfolio',
   'Studio',
+  'Arena',
 ]
 for (const [i, k] of tags.entries()) {
   const link = document.createElement('a')
