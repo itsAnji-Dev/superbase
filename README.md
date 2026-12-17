@@ -6,6 +6,10 @@ Track tasks, money, projects and goals in one personal workspace. Sign in with G
 
 [![LifeHub 2.0 overview in local demo mode with Red Hat Guy and the floating module dock](docs/lifehub-overview.jpg)](https://itsanji-dev.github.io/superbase/v2/)
 
+## [Play Iron Relay ↗](https://itsanji-dev.github.io/superbase/v2/game.html)
+
+Choose **Private room** → **Copy invite link** to play with friends. Everyone can join as a guest. Pick from five modes and four maps, find an online match or practice with bots. The free server may need a minute to wake up. [Controls and multiplayer guide](https://github.com/itsAnji-Dev/superbase/blob/lifehub-v2/ARENA.md)
+
 ## Jump to a module
 
 | Open | What you can do |
