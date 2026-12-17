@@ -919,3 +919,86 @@ body:has(#hud.locked) #matchUI button {
     bottom: calc(18vh + 80px);
   }
 }
+
+#panels {
+  container-type: inline-size;
+  overflow-x: hidden;
+}
+#menu #modeTitle.long,
+#menu #partyTitle.long {
+  font-size: min(12.7cqw, 68px);
+  line-height: 1;
+}
+#menu #partyTitle {
+  font-size: min(15cqw, 78px);
+}
+#menu #party .member {
+  padding: 8px 0;
+}
+#menu #party #partyMap {
+  margin: 6px 0 10px;
+}
+#menu #party #partyHint {
+  margin: 9px 0 6px;
+}
+#menu #party > button {
+  padding: 12px;
+  min-height: 38px;
+}
+#matchUI #controlsTip {
+  bottom: 15vh;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  width: max-content;
+  border-left: 2px solid var(--orange);
+}
+#controlsTip span:last-child {
+  display: none;
+}
+#hud button[aria-pressed='true'] {
+  border-color: var(--orange);
+  color: #ff956d;
+}
+@media (pointer: coarse) {
+  #matchUI #controlsTip {
+    bottom: 33vh;
+    max-width: 45vw;
+    font-size: 11px;
+    padding: 6px;
+  }
+  #controlsTip span:first-child {
+    display: none;
+  }
+  #controlsTip span:last-child {
+    display: inline;
+  }
+}
+@media (pointer: coarse) and (max-width: 650px) {
+  #hud #combat button {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .battle #quit {
+    left: 29%;
+  }
+  #hud #quit,
+  #hud #pause {
+    padding: 6px;
+  }
+}
+@media (max-width: 500px) {
+  #menu #modeTitle.long,
+  #menu #partyTitle.long {
+    font-size: min(12cqw, 39px);
+  }
+  #menu .panel h1 {
+    font-size: min(14cqw, 42px);
+  }
+  #menu #partyTitle {
+    font-size: min(14cqw, 42px);
+  }
+}
