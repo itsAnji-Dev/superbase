@@ -34,6 +34,10 @@ export async function signOutUser() {
   owner = null
   document.body.replaceChildren()
 }
+function moduleName() {
+  const page = location.pathname.split('/').pop().replace('.html', '')
+  return page === 'game' ? 'tasks' : page
+}
 export async function openSession(modulePage = false, onIdentified = () => {}) {
   try {
     let data
@@ -53,16 +57,11 @@ export async function openSession(modulePage = false, onIdentified = () => {}) {
         return null
       }
       onIdentified()
-      data = await cloud.load(
-        owner,
-        modulePage
-          ? location.pathname.split('/').pop().replace('.html', '')
-          : false,
-      )
+      data = await cloud.load(owner, modulePage ? moduleName() : false)
     }
     check()
     data = workspaceData(data)
-    const page = location.pathname.split('/').pop().replace('.html', '')
+    const page = moduleName()
     if (
       modulePage &&
       data.blocked.includes(page === 'invest' ? 'investEarnings' : page)

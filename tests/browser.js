@@ -200,7 +200,7 @@ try {
     ]) {
       await p.goto(base + page + '.html')
       await p.waitForSelector('.demo-label')
-      assert.equal(await p.locator('nav a').count(), 7)
+      assert.equal(await p.locator('nav a').count(), 8)
       assert.equal(
         await p.locator('nav a[aria-current]').getAttribute('href'),
         './' + page + '.html',

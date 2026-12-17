@@ -6,6 +6,7 @@ const files = runInNewContext(
   { self: { registration: { scope: 'build' } } },
 )
 mkdirSync('dist', { recursive: true })
+files.push('game.html','game.js','arena.js','game.css')
 for (const file of files.slice(1)) {
   if (file.endsWith('.js')) execFileSync(process.execPath, ['--check', file])
   if (file.endsWith('.html')) {
