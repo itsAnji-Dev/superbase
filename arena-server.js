@@ -1,3 +1,4 @@
+import { attach } from './match-service.js'
 import { player } from './arena-auth.js'
 import { appendFileSync } from 'node:fs'
 const hosted = process.env.ARENA_HOSTED === '1'
@@ -99,7 +100,7 @@ const server = createServer(async (req, res) => {
       throw Error()
     if (
       req.method === 'GET' &&
-      /^\/(arena-credits\.txt|icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|peer-local\.js|report\.ogg|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
+      /^\/(battle\.js|squad\.js|squad\.css|link\.js|arena-credits\.txt|icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|peer-local\.js|report\.ogg|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
         req.url,
       )
     ) {
@@ -170,6 +171,7 @@ setInterval(() => {
     }
   }
 }, 25).unref()
+attach(server, hosted)
 server.listen(
   Number(process.env.PORT ?? 8787),
   hosted ? '0.0.0.0' : '127.0.0.1',
