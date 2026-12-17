@@ -302,3 +302,49 @@ label {
     bottom: 21vh;
   }
 }
+
+#copy {
+  position: fixed;
+  bottom: 27%;
+  left: 50%;
+  transform: translateX(-50%);
+  user-select: text;
+  border-radius: 6px;
+  padding: 10px;
+  text-align: center;
+  font: bold 18px monospace;
+}
+#casual {
+  font-size: 12px;
+  color: #d1d9e1;
+  max-width: 330px;
+}
+#network button {
+  border-radius: 4px;
+  background: #18232d;
+  padding: 11px;
+}
+#network button:hover {
+  background: #435365;
+}
+#menu {
+  padding-top: clamp(82px, 10vh, 150px);
+}
+.credit {
+  display: inline-block;
+  padding: 2px 5px;
+  font-size: 11px;
+}
+#notice {
+  max-width: 94vw;
+  width: max-content;
+}
+@media (max-width: 700px) {
+  #copy {
+    bottom: 40%;
+  }
+  #network button {
+    padding: 9px;
+    font-size: 11px;
+  }
+}

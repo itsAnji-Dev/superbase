@@ -8,7 +8,23 @@ export async function foundry(renderer, scene, camera, world, progress) {
     'wall',
     ...(world
       ? ['desk', 'sofa']
-      : ['crate', 'barrel', 'barrier', 'operator', 'rifle', 'carbine']),
+      : [
+          'crate',
+          'barrel',
+          'barrier',
+          'operator',
+          'rifle',
+          'carbine',
+          'third',
+          'car',
+          'aircon',
+          'lamp',
+          'power',
+          'unit',
+          'tyre',
+          'sacks',
+          'box',
+        ]),
   ]
   let done = 0
   await Promise.all(
@@ -55,6 +71,14 @@ export async function foundry(renderer, scene, camera, world, progress) {
   let mixer, action
   const weapons = []
   function animate(name) {
+    name =
+      {
+        Idle: 'ready_idle',
+        Run_Gun: 'aim_run',
+        Jump: 'jump_loop',
+        Duck: 'aim_crouch_idle',
+        Idle_Shoot: 'aim_idle',
+      }[name] || name
     if (!mixer || action?.getClip().name === name) return
     const clip = assets.operator.animations.find((c) => c.name === name)
     if (!clip) return
@@ -68,69 +92,46 @@ export async function foundry(renderer, scene, camera, world, progress) {
       if (child.name.endsWith('_b')) crates.remove(child)
     crates.position.x = 0.5
     const model = assets.operator.scene
-    model.scale.set(0.78, 1, 0.78)
 
-    // Weathering stays in bind space so cloth moves with the skeleton.
-    function finish(material, suit) {
-      material.customProgramCacheKey = () => (suit ? 'woven' : 'metal')
-      material.onBeforeCompile = (shader) => {
-        shader.vertexShader =
-          'varying vec3 surfaceP;\n' +
-          shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\nsurfaceP=position;',
-          )
-        shader.fragmentShader =
-          'varying vec3 surfaceP;\n' +
-          shader.fragmentShader.replace(
-            '#include <color_fragment>',
-            '#include <color_fragment>\n' +
-              'vec3 v=surfaceP*380.;float grain=fract(sin(dot(floor(v),vec3(7.1,9.4,3.4)))*32767.);diffuseColor.rgb*=.74+.38*grain;' +
-              (suit
-                ? 'float weave=sin(v.x)*sin(v.y)*sin(v.z);diffuseColor.rgb*=.98+weave*.21;'
-                : 'diffuseColor.rgb+=.016*grain;'),
-          )
-      }
-    }
     model.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true
-        o.receiveShadow = true
         o.frustumCulled = false
-        if (o.material.name === 'Hazmat_Main') {
-          o.material.color.set(0xc8843e)
-          finish(o.material, true)
-        }
-        if (o.material.name === 'Black') {
-          o.material.roughness = 0.19
-          o.material.metalness = 0.7
-        }
       }
     })
     bot.add(model)
     mixer = new T.AnimationMixer(model)
     animate('Idle')
+    mixer.update(0.2)
+    const right = model.getObjectByName('mixamorigRightHand_011'),
+      left = model.getObjectByName('mixamorigLeftHand_035')
+    const held = assets.third.scene
+    bot.add(held)
+    const vec = new T.Vector3(),
+      tip = new T.Vector3()
+    let support
+    model.traverse((o) => {
+      if (/^mixamorigLeftHand_/.test(o.name)) support = o
+    })
+    bot.userData.pose = () => {
+      if (!right || !support) return
+      bot.worldToLocal(right.getWorldPosition(vec))
+      bot.worldToLocal(support.getWorldPosition(tip))
+      held.position.copy(vec)
+      held.position.y += 0.045
+      held.quaternion.setFromRotationMatrix(
+        new T.Matrix4().lookAt(vec, tip, new T.Vector3(0, 1, 0)),
+      )
+      held.scale.setScalar(0.44)
+    }
     for (const k of ['rifle', 'carbine']) {
       const obj = assets[k].scene
-      obj.rotation.y = Math.PI / 2
-      const box = new T.Box3().setFromObject(obj)
-      const f = 0.76 / box.getSize(new T.Vector3()).z
-      obj.scale.setScalar(f)
-      obj.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-f)
-      obj.traverse((o) => {
-        if (o.isMesh) {
-          finish(o.material, false)
-          o.material.metalness = 0.45
-          o.material.roughness = 0.48
-          o.renderOrder = 10
-          o.frustumCulled = false
-        }
-      })
+      obj.scale.setScalar(0.5)
+      obj.traverse((o) => (o.frustumCulled = false))
       gun.add(obj)
       weapons.push(obj)
     }
   }
-
   const ground = document.createElement('canvas')
   ground.width = ground.height = 1024
   const ink = ground.getContext('2d')
@@ -202,7 +203,31 @@ export async function foundry(renderer, scene, camera, world, progress) {
       color: 0xffdc87,
     }),
   )
+  const sprite = document.createElement('canvas')
+  sprite.width = sprite.height = 32
+  const ctx = sprite.getContext('2d'),
+    glow = ctx.createRadialGradient(16, 16, 0, 16, 16, 16)
+  glow.addColorStop(0, 'white')
+  glow.addColorStop(1, 'transparent')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, 32, 32)
+  particles.material.map = new T.CanvasTexture(sprite)
   scene.add(particles)
+
+  const cables = new T.Group()
+  scene.add(cables)
+  const wire = new T.MeshStandardMaterial({ color: 0x211e19, roughness: 0.86 })
+  if (!world)
+    for (const z of [-9.5, 10.5]) {
+      for (let k = 0; k < 3; k++) {
+        const path = new T.CatmullRomCurve3([
+          new T.Vector3(-12, 5.8, z),
+          new T.Vector3(-1, 4 + k * 0.24, z - 0.5 * k),
+          new T.Vector3(12, 5.9, z - k),
+        ])
+        cables.add(new T.Mesh(new T.TubeGeometry(path, 24, 0.018, 5), wire))
+      }
+    }
   const stages = new Map()
   function stage(n) {
     if (!stages.has(n)) {
@@ -238,13 +263,25 @@ export async function foundry(renderer, scene, camera, world, progress) {
     if (active !== n) return
     scene.background = sky
     scene.environment = sky
-    scene.environmentIntensity = 0.78
+
+    cables.visible = n !== 1
+    scene.backgroundRotation.y = n === 0 ? 1.82 : n === 1 ? -0.5 : 0
+    scene.environmentRotation.copy(scene.backgroundRotation)
+    scene.environmentIntensity = n === 2 ? 0.52 : 0.82
+    sun.position.set(n === 1 ? 6 : -11, n === 1 ? 14 : 8, n === 2 ? -6 : 7)
+    const shift = n === 1 ? 0x9eabb8 : n === 2 ? 0x95847b : 0xffffff
+    assets.wall.scene.traverse((o) => {
+      if (o.isMesh) o.material.color.setHex(shift)
+    })
     paint(n)
     particles.visible = !world
     particles.material.color.set(n === 1 ? 0xe5f7ff : 0xffcf91)
     particles.material.opacity = n === 1 ? 0.85 : 0.42
-    scene.fog = new T.FogExp2(n === 1 ? 0xc5d3e2 : 0xddbaa2, 0.017)
-    sun.color.set(n === 1 ? 0xd3eaff : 0xffd6a2)
+    scene.fog = new T.FogExp2(
+      n === 1 ? 0xc5d3e2 : 0xc1b4a0,
+      n === 1 ? 0.022 : 0.012,
+    )
+    sun.color.set(n === 1 ? 0xd3eaff : 0xffc790)
     sun.intensity = world || n === 2 ? 1.15 : 3.2
     Object.assign(floor.material, material)
     floor.material.needsUpdate = true
@@ -269,6 +306,30 @@ export async function foundry(renderer, scene, camera, world, progress) {
       const angle = (i * Math.PI) / 2,
         c = Math.cos(angle),
         s = Math.sin(angle)
+
+      if (!world) {
+        const side = (obj, u, y, scale, depth = 11.53) =>
+          place(
+            assets[obj].scene,
+            c * u - depth * s,
+            y,
+            -depth * c - u * s,
+            angle,
+            scale,
+          )
+        if ((n === 0 && i % 2 === 0) || (n === 1 && i % 2 === 1)) {
+          for (let j = 0; j < 14; j++)
+            side('barrier', -11.14 + j * 1.714, 0, 1.04, 12.02)
+          for (const x of [-8.5, 8.5]) side('lamp', x, 0, 1.4, 12.12)
+          continue
+        }
+        for (const u of [-9, 3, 9]) {
+          side('aircon', u, 3.16, 0.86, 11.72)
+          side('power', u - 1.4, 1, 0.75, 11.8)
+        }
+        side('lamp', -6, 0, 1.24, 11.65)
+        side('lamp', 6, 0, 1.24, 11.65)
+      }
       for (const child of walls.children) {
         const window = child.name.includes('window')
         for (let j = 0; j < (window ? 8 : 4); j++) {
@@ -294,6 +355,29 @@ export async function foundry(renderer, scene, camera, world, progress) {
         a = horiz ? 0 : Math.PI / 2,
         len = Math.max(w, d),
         depth = Math.min(w, d)
+
+      if (
+        !world &&
+        ((x === -6 && n === 0) || (x === 8 && n === 1) || (x === 7 && n === 2))
+      ) {
+        place(
+          assets.car.scene,
+          x,
+          0,
+          z,
+          a + Math.PI / 2,
+          depth / 1.86,
+          1.08,
+          len / 4.45,
+        )
+        continue
+      }
+      if (!world && len === 2) {
+        place(assets.unit.scene, x, 0, z, a, 2.15)
+        place(assets.tyre.scene, x - 0.44, 0.43, z + 0.8, a, 1.4)
+        place(assets.box.scene, x + 0.33, 1.2, z, a, 1.6)
+        continue
+      }
       const num = Math.max(1, Math.round(len / 2.6))
       for (let i = 0; i < num; i++) {
         const off = ((i + 0.5) / num - 0.5) * len,
@@ -311,7 +395,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
             depth / 1.35,
           )
         } else {
-          const stack = len <= 2 ? 2 : 3
+          const stack = i % 2 || x > 0 ? 2 : 3
           for (let j = 0; j < stack; j++)
             place(
               assets.crate.scene,
@@ -325,7 +409,8 @@ export async function foundry(renderer, scene, camera, world, progress) {
             )
           if (i === 0 && len > 3)
             place(assets.barrel.scene, u, stack * 0.735, v, a)
-          if (len <= 2) place(assets.barrier.scene, u, 1.48, v, a, 1.2)
+          if (i % 2) place(assets.sacks.scene, u, 1.48, v, a, 1.6)
+          else if (x > 0) place(assets.barrier.scene, u, 1.46, v, a, 1.15)
         }
       }
     }
@@ -343,16 +428,24 @@ export async function foundry(renderer, scene, camera, world, progress) {
     bot,
     gun,
     animate,
-    update(dt, slot, firing) {
+    update(dt, slot, firing, reload = 0) {
       if (particles.visible) {
         for (let i = 1; i < dots.length; i += 3)
           dots[i] = (dots[i] + dt * (active === 1 ? -1.2 : 0.38) + 12) % 12
         flakes.attributes.position.needsUpdate = true
       }
       mixer?.update(dt)
-      bot.getObjectByName('Head')?.scale.setScalar(0.68)
-      weapons.forEach((o, i) => (o.visible = slot === i))
-      flash.intensity = firing ? 4 : 0
+      bot.userData.pose?.()
+      weapons.forEach((o, i) => {
+        o.visible = slot === i
+        const magazine = o.getObjectByName('Magazine')
+        if (magazine) {
+          magazine.userData.origin ??= magazine.position.y
+          magazine.position.y =
+            magazine.userData.origin - 0.38 * Math.sin(Math.PI * reload)
+        }
+      })
+      flash.intensity = firing ? 0.8 : 0
     },
   }
 }

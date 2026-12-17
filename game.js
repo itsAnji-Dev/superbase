@@ -53,7 +53,7 @@ async function init() {
     (i, n) => ($('start').textContent = 'Loading models · ' + i + ' / ' + n),
   )
   const viewModel = new T.Scene(),
-    weaponCamera = new T.PerspectiveCamera(68, camera.aspect, 0.015, 4)
+    weaponCamera = new T.PerspectiveCamera(52, camera.aspect, 0.015, 4)
   viewModel.add(weaponCamera)
   weaponCamera.add(gun)
   viewModel.add(new T.HemisphereLight(0xfff4e7, 0x9aadc0, 1.8))
@@ -77,8 +77,32 @@ async function init() {
   }
   $('sens').value = localStorage.getItem('ironSens') || 5
   $('sens').oninput = () => localStorage.setItem('ironSens', $('sens').value)
+  let report
+  if (!world)
+    fetch('./report.ogg')
+      .then((r) => r.arrayBuffer())
+      .then((b) => (report = b))
+      .catch(() => {})
   function sound(hit = false) {
     if (!audio || muted) return
+    if (!hit && report) {
+      if (report instanceof ArrayBuffer) {
+        const raw = report
+        report = null
+        audio
+          .decodeAudioData(raw)
+          .then((b) => (report = b))
+          .catch(() => {})
+      } else {
+        const node = audio.createBufferSource(),
+          volume = audio.createGain()
+        volume.gain.value = 0.32
+        node.buffer = report
+        node.connect(volume).connect(audio.destination)
+        node.start()
+        return
+      }
+    }
     const buf = audio.createBuffer(
         1,
         Math.floor(audio.sampleRate * 0.23),
@@ -135,6 +159,7 @@ async function init() {
   addEventListener('keyup', (e) => keys.delete(e.code))
   function drag(el, fn, end) {
     el.onpointerdown = (e) => {
+      if (document.pointerLockElement) return
       el.setPointerCapture(e.pointerId)
       let x = e.clientX,
         y = e.clientY
@@ -186,7 +211,13 @@ async function init() {
         look(e.movementX, e.movementY)
     })
     canvas.addEventListener('mousedown', (e) => {
-      if (!playing || paused || e.sourceCapabilities?.firesTouchEvents) return
+      if (
+        !playing ||
+        !ready ||
+        paused ||
+        e.sourceCapabilities?.firesTouchEvents
+      )
+        return
       if (document.pointerLockElement !== canvas) {
         canvas.requestPointerLock?.()?.catch(() => {})
         return
@@ -241,7 +272,65 @@ async function init() {
       xp +
       ' XP on device'
   }
+  let closeLink
+  async function casual(mode) {
+    const code =
+      mode === 'join'
+        ? prompt('Enter the 12-character room code')?.trim().toLowerCase()
+        : null
+    if (mode === 'join' && !/^[a-f0-9]{12}$/.test(code || '')) {
+      if (code) tell('Check the 12-character code')
+      return
+    }
+    const session = (room = { casual: true, index: mode === 'join' ? 1 : 0 })
+    start(true)
+    tell('Contacting free lobby…')
+    const stop = (msg) => {
+      if (session === room) lobby(msg)
+    }
+    try {
+      const { connect } = await import('./link.js')
+      if (session !== room) return
+      closeLink = connect(
+        mode,
+        code,
+        m.map,
+        () => {
+          const k = input()
+          keys.delete('KeyR')
+          return k
+        },
+        (state, side) => {
+          if (session !== room) return
+          if (!ready) {
+            index = side
+            aim = state.players[side].a
+            ready = true
+            $('copy').hidden = true
+            tell('')
+            build(state.map)
+          }
+          m = state
+        },
+        (msg, invite) => {
+          tell(msg)
+          if (invite) {
+            $('copy').hidden = false
+            $('copy').value = invite
+            $('copy').onclick = () => $('copy').select()
+          }
+        },
+        stop,
+      )
+    } catch {
+      stop('Could not start the online lobby.')
+    }
+  }
+  addEventListener('pagehide', () => closeLink?.())
   function lobby(msg = '') {
+    closeLink?.()
+    closeLink = null
+    $('copy').hidden = true
     playing = false
     document.exitPointerLock?.()
     pitch = 0
@@ -289,7 +378,7 @@ async function init() {
   $('map').onchange = () => build($('map').selectedIndex)
   $('start').onclick = () => start()
   $('quit').onclick = () => {
-    if (room) post({ ...room, action: 'leave' }).catch(() => {})
+    if (room && !room.casual) post({ ...room, action: 'leave' }).catch(() => {})
     if (world) location.assign('./tasks.html')
     else lobby()
   }
@@ -541,10 +630,11 @@ async function init() {
     locate()
   } else {
     lobby()
-    if (local || matchOrigin) {
+    {
+      $('casual').hidden = !!(local || matchOrigin)
       $('network').hidden = false
       for (const id of ['join', 'queue', 'create'])
-        $(id).onclick = () => duel(id)
+        $(id).onclick = () => (local || matchOrigin ? duel(id) : casual(id))
       $('back').hidden = local
     }
     if (!local && sessionStorage.getItem('lh-demo-tab-v3') !== 'yes') {
@@ -611,13 +701,18 @@ async function init() {
     }
     frames++
     bot.visible = gun.visible = !world
-    update(dt, slot, playing && m.players[index].flash > 0)
+    update(
+      dt,
+      slot,
+      playing && m.players[index].flash > 0,
+      playing ? Math.max(0, m.players[index].reload / 1.1) : 0,
+    )
     ads += ((scope ? 1 : 0) - ads) * Math.min(1, dt * 14)
     camera.fov = 68 - 24 * ads
     camera.updateProjectionMatrix()
     if (!playing) {
       animate('Idle')
-      camera.position.set(0, 1.42, innerWidth > 720 ? 3.39 : 3.95)
+      camera.position.set(0, 1.33, innerWidth > 720 ? 3.39 : 3.95)
       camera.rotation.set(0, innerWidth > 720 ? 0.32 : 0.16, 0)
       bot.position.set(0, 0, 1.82)
       bot.rotation.y = -0.62 + 0.16 * Math.sin(time * 0.0006)
@@ -682,6 +777,8 @@ async function init() {
         }
         plot(p, q)
         bot.visible = ready
+        if (Math.hypot(q.x - bot.position.x, q.z - bot.position.z) > 0.001)
+          bot.userData.moved = time
         bot.position.set(q.x, q.y, q.z)
         bot.rotation.y = Math.PI - q.a
         animate(
@@ -689,7 +786,7 @@ async function init() {
             ? 'Jump'
             : q.duck
               ? 'Duck'
-              : q.flash > 0
+              : q.flash > 0 || time - bot.userData.moved > 170
                 ? 'Idle_Shoot'
                 : 'Run_Gun',
         )
@@ -697,21 +794,21 @@ async function init() {
           reload = Math.sin((Math.max(0, p.reload) * Math.PI) / 1.1)
         const walking = Math.min(1, Math.hypot(input().x, input().z))
         gun.position.set(
-          (Math.min(0.176, camera.aspect * 0.18) +
-            0.01 * walking * Math.sin(time * 0.01)) *
-            (1 - ads),
-          -0.19 -
-            0.009 * walking * Math.cos(time * 0.02) +
-            0.062 * ads -
-            0.16 * reload,
-          -0.48 + 0.55 * kick,
+          Math.min(0.072, camera.aspect * 0.064) * (1 - ads) +
+            0.003 * (1 - ads) * walking * Math.sin(time * 0.009),
+          -0.139 +
+            (slot ? 0.0064 : 0.0143) * ads -
+            0.004 * (1 - ads) * walking * Math.cos(time * 0.018) -
+            0.06 * reload,
+          -0.315 + 0.028 * ads + 0.19 * kick,
         )
         gun.rotation.set(
-          0.62 * kick - 0.54 * reload,
-          0.072 * (1 - ads),
-          -0.66 * reload,
+          0.32 * kick - 0.32 * reload,
+          0.045 * (1 - ads),
+          0.04 * (1 - ads) - 0.7 * reload,
         )
         if (p.ammo < lastAmmo) sound()
+        $('aim').style.opacity = scope && p.hit <= 0 ? '0.25' : '1'
         $('hud').classList.toggle('locked', !!document.pointerLockElement)
         if (p.hp < lastHP) {
           sound(true)
@@ -740,6 +837,7 @@ async function init() {
       renderer.clearDepth()
       gun.visible = true
       viewModel.environment = scene.environment
+      weaponCamera.fov = Math.max(52, Math.min(86, 65 / camera.aspect))
       weaponCamera.aspect = camera.aspect
       weaponCamera.updateProjectionMatrix()
       renderer.render(viewModel, weaponCamera)

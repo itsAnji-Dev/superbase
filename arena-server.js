@@ -90,7 +90,7 @@ const server = createServer(async (req, res) => {
       throw Error()
     if (
       req.method === 'GET' &&
-      /^\/(icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
+      /^\/(arena-credits\.txt|icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|peer-local\.js|report\.ogg|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
         req.url,
       )
     ) {

@@ -2,7 +2,11 @@
 
 [Play the arena](https://itsanji-dev.github.io/superbase/v2/game.html) · [Task world](https://itsanji-dev.github.io/superbase/v2/game.html#world)
 
-The public release offers solo bot training. Three compact layouts share an industrial kit. Each match ends at three eliminations. The lobby lists keyboard controls. Use a mouse click to capture the pointer, Esc to release it, right click to aim, Q to switch equipment and Shift + C to slide. On touchscreens use the stick, drag to look and tap the combat controls. Quality, sensitivity, audio and cosmetic XP stay on this browser. Task world uses the existing Tasks session and saves only on explicit edits. Cyan markers show other open tasks, gold marks the selected task and green means complete.
+The public release offers solo training and casual online duels. For a private match, choose **Host room**, select the code and send it to one friend. They choose **Join room** and enter the code. For a public pairing, both players choose **Quick duel**. One open matchmaking slot pairs two players at a time. Keep the host tab open and in the foreground.
+
+The public client loads PeerJS only on demand. The free [PeerJS Cloud](https://peerjs.com/client/faq) introduces the browsers. WebRTC connects them and the host simulates both players. A peer may see your IP address. Only controls and match state are exchanged. No Firebase ID, personal records, voice or competitive scores are sent to the other player. A host can manipulate a casual result. Leaving the match ends it. Restrictive networks or signaling outages may prevent pairing. No dedicated game service or paid hosting is connected.
+
+ Three compact layouts share an industrial kit. Each match ends at three eliminations. The lobby lists keyboard controls. Use a mouse click to capture the pointer, Esc to release it, right click to aim, Q to switch equipment and Shift + C to slide. On touchscreens use the stick, drag to look and tap the combat controls. Quality, sensitivity, audio and cosmetic XP stay on this browser. Task world uses the existing Tasks session and saves only on explicit edits. Cyan markers show other open tasks, gold marks the selected task and green means complete.
 
 ## Asset manifest
 
@@ -19,9 +23,9 @@ The [Poly Haven license](https://polyhaven.com/license) covers the downloaded as
 | road | [Asphalt](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
 | snow | [Asphalt snow](https://polyhaven.com/a/asphalt_snow) | eye-candy.xyz |
 | stone | [Concrete](https://polyhaven.com/a/concrete_wall_004) | Dario Barresi and Charlotte Baglioni |
-| dusk, yard, hangar | [Industrial sunset](https://polyhaven.com/a/industrial_sunset), [Factory yard](https://polyhaven.com/a/factory_yard), [Small hangar](https://polyhaven.com/a/small_hangar_01) | Sergej Majboroda |
+| dusk, yard, hangar | [Docklands](https://polyhaven.com/a/docklands_01), [Horn-Koppe](https://polyhaven.com/a/horn-koppe_snow), [Small hangar](https://polyhaven.com/a/small_hangar_01) | Savva Zakharov, Grzegorz Wronkowski, Sergej Majboroda |
 
-The animated operator and two equipment models come from Quaternius, [Toon Shooter Game Kit](https://quaternius.com/packs/toonshootergamekit.html) and Guns 50 via the [CC0 shooter asset library](https://github.com/Touhid-HZ/shooter-asset-library). Files are q-toonshooter-character-hazmat, q-guns50-assaultrifle2-4 and q-guns50-assaultrifle-3. Unused meshes and clips were removed. Attribution optional. Three.js r170 and GLTFLoader are bundled in three-local.js with the required MIT notice. Effects use synthesized audio.
+Complete [artist credits, sources and software licenses](arena-credits.txt) ship alongside the game. The tactical model uses a retargeted animation set, with separate first-person arms and equipment. Three.js r170 and GLTFLoader include their MIT notice in three-local.js.
 
 ## Foundation review
 
@@ -35,7 +39,7 @@ The animated operator and two equipment models come from Quaternius, [Toon Shoot
 
 This is a compatibility review. Other engines were not benchmarked or forked.
 
-## Match service
+## Optional dedicated match service
 
 Run Node 24, `node build.js` and `node arena-server.js`. Use two independent tabs at http://127.0.0.1:8787/game.html for the guest developer queue or a private code. POST snapshots run on a 40 Hz authoritative simulation. Only two players per room have been tested. The 32 room memory cap is not a load rating. A client retries temporary network failures while the server keeps a seat for 15 seconds. Refresh and service restarts lose the session.
 

@@ -48,6 +48,12 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 
 
 
+## Free online play and tactical art
+
+- [x] WebRTC host and join codes plus casual matchmaking through the PeerJS lobby. Match state stays separate from personal records. Both modes completed in separate browser sessions on one machine.
+- [x] Tactical character, retargeted animations, first-person gloved arms and two textured weapon models, shot recording, three map treatments and local credits.
+- [ ] Verify cross-network connections on two physical devices. The player hosting a casual match can influence results and must remain connected. Use a dedicated authenticated service for ranked play.
+
 ## Iron Relay reconstruction
 
 [Play Iron Relay](https://itsanji-dev.github.io/superbase/v2/game.html) · [Explore the task world](https://itsanji-dev.github.io/superbase/v2/game.html#world) · [Asset register, engine review and server setup](ARENA.md)
@@ -58,4 +64,4 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Exercise two-browser loopback matches, private session admission, mobile demo task completion, rejection of invalid credentials and bot navigation.
 - [ ] Provision HTTPS service, verify production Firebase identities, test durable results, reconnect and matchmaking with two physical devices. Expand beyond duels only after load testing.
 - [ ] Add social graph, parties, team modes, moderation, extended accessibility controls and cloud progression.
-- [ ] Improve realism with higher fidelity characters, first-person arm animation, additional architectural kits and spatial sound. Expand the task rooms with movable furniture, trophies and placement sync. Check mobile Safari on hardware.
+- [ ] Improve realism with additional character poses, detailed reload hand movements, more architectural kits and spatial sound. Expand the task rooms with movable furniture, trophies and placement sync. Check mobile Safari on hardware.

@@ -5,6 +5,22 @@ const files = runInNewContext(
   readFileSync('sw.js', 'utf8').split('const urls')[0] + 'files',
   { self: { registration: { scope: 'build' } } },
 )
+files.push(
+  ...[
+    'third.glb',
+    'car.glb',
+    'aircon.glb',
+    'lamp.glb',
+    'power.glb',
+    'unit.glb',
+    'tyre.glb',
+    'sacks.glb',
+    'box.glb',
+    'peer-local.js',
+    'report.ogg',
+  ],
+)
+files.push('link.js', 'arena-credits.txt')
 mkdirSync('dist', { recursive: true })
 files.push(
   'game.html',

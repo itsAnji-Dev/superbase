@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' blob: https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com blob: https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta
       name="viewport"
@@ -25,8 +25,8 @@
       <h1>IRON<br /><em>RELAY</em></h1>
       <p id="profile">Solo training · Device progress</p>
       <select aria-label="Location" id="map">
-        <option>01　Copper Works</option>
-        <option>02　Frost Yard</option>
+        <option>01　Copper Quay</option>
+        <option>02　Frost Depot</option>
         <option>03　The Foundry</option>
       </select>
       <label
@@ -35,11 +35,22 @@
       ><button id="sound">Audio on</button
       ><button class="primary" id="start" disabled>Loading arena…</button>
       <section id="network" hidden>
-        <button id="queue">Find duel</button
-        ><button id="create">Private duel</button
-        ><button id="join">Join code</button>
+        <button id="queue">Quick duel</button
+        ><button id="create">Host room</button
+        ><button id="join">Join room</button>
+        <p id="casual">
+          Online · Free peer-hosted duels. Your opponent may see your IP
+          address. Share room codes privately.
+        </p>
       </section>
       <p>
+        <a
+          class="credit"
+          href="./arena-credits.txt"
+          target="_blank"
+          rel="noopener"
+          >Credits ↗</a
+        >
         First to 3 · WASD move · Click to lock mouse · Left fire · Right aim · R
         reload · Shift sprint · C crouch / slide · Space shoot · F jump · Q swap
         · Esc release · P pause
@@ -49,6 +60,7 @@
     <aside hidden id="hud">
       <button id="pause">Pause</button
       ><canvas id="radar" width="132" height="132" aria-label="Map"></canvas>
+      <input readonly id="copy" hidden aria-label="Room code" />
       <div id="aim">＋</div>
       <div id="stick"><i></i></div>
       <div id="combat">
