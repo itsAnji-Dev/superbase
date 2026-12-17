@@ -10,9 +10,10 @@ import { readFileSync } from 'node:fs'
 import { spawn, tick } from './arena.js'
 const rooms = new Map()
 const id = (n) => randomBytes(n).toString('hex')
-function update(body, owner) {
+function update(body, owner, guest = false) {
   const { code, token, action, map } = body
   let r = rooms.get(code)
+  if (r && r.guest !== guest) throw Error()
   if (action === 'create' || action === 'queue' || action === 'join') {
     if (
       owner &&
@@ -23,12 +24,20 @@ function update(body, owner) {
       throw Error()
     if (action === 'create') r = null
     if (action === 'queue')
-      r = [...rooms.values()].find((x) => x.queue && !x.started)
+      r = [...rooms.values()].find(
+        (x) => x.queue && x.guest === guest && !x.started,
+      )
     if (!r && action !== 'join') {
-      if (rooms.size >= 32) throw Error()
+      if (
+        rooms.size >= 32 ||
+        (guest && [...rooms.values()].filter((r) => r.guest).length >= 12)
+      )
+        throw Error()
       const key = id(4)
       r = {
         code: key,
+        guest,
+        created: Date.now(),
         queue: action === 'queue',
         users: [],
         match: {
@@ -71,7 +80,7 @@ const server = createServer(async (req, res) => {
       if (req.method === 'GET' && req.url === '/health') return res.end('ok')
       if (
         req.headers.origin !== 'https://itsanji-dev.github.io' ||
-        req.url !== '/arena'
+        !['/arena', '/guest'].includes(req.url)
       )
         throw Error()
       res.setHeader(
@@ -102,7 +111,7 @@ const server = createServer(async (req, res) => {
       return res.end(readFileSync('dist' + req.url))
     }
     if (
-      req.url !== '/arena' ||
+      (req.url !== '/arena' && !(hosted && req.url === '/guest')) ||
       req.method !== 'POST' ||
       (!hosted && req.headers.origin !== 'http://' + req.headers.host) ||
       req.headers['content-type'] !== 'application/json'
@@ -115,11 +124,13 @@ const server = createServer(async (req, res) => {
     }
     res.setHeader('Cache-Control', 'no-store')
     const data = JSON.parse(raw)
+    const guest = hosted && req.url === '/guest'
+    if (guest && data.identity) throw Error()
     const owner =
-      hosted && ['queue', 'join', 'create'].includes(data.action)
+      !guest && hosted && ['queue', 'join', 'create'].includes(data.action)
         ? await player(data.identity)
         : null
-    res.end(JSON.stringify(update(data, owner)))
+    res.end(JSON.stringify(update(data, owner, guest)))
   } catch {
     res.writeHead(400).end()
   }
@@ -127,7 +138,10 @@ const server = createServer(async (req, res) => {
 setInterval(() => {
   for (const [key, r] of rooms) {
     const age = (u) => Date.now() - u.last
-    if (r.users.some((u) => age(u) > 15000)) {
+    if (
+      Date.now() - r.created > (r.started ? 900000 : 180000) ||
+      r.users.some((u) => age(u) > 25000)
+    ) {
       rooms.delete(key)
       continue
     }
@@ -139,7 +153,7 @@ setInterval(() => {
       )
     if (!r.saved && r.match.winner != null) {
       r.saved = true
-      if (process.env.ARENA_RESULTS)
+      if (!r.guest && process.env.ARENA_RESULTS)
         try {
           appendFileSync(
             process.env.ARENA_RESULTS,
@@ -162,7 +176,7 @@ server.listen(
   () =>
     console.log(
       hosted
-        ? 'Arena listening behind TLS proxy'
+        ? 'Arena listening behind TLS proxy on ' + server.address().port
         : 'http://127.0.0.1:' + server.address().port + '/game.html',
     ),
 )

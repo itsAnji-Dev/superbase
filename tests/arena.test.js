@@ -62,3 +62,32 @@ test('hosted login rejects malformed credentials', async () => {
   await assert.rejects(player('invalid'))
   await assert.rejects(player('e30.e30.A'))
 })
+
+test('hosted guest credentials never grant access to the authenticated endpoint', async (t) => {
+  const proc = run(process.execPath, ['arena-server.js'], {
+    env: { ...process.env, ARENA_HOSTED: '1', PORT: '0' },
+  })
+  t.after(() => proc.kill())
+  const [line] = await once(proc.stdout, 'data')
+  const root = 'http://127.0.0.1:' + line.toString().trim().split(' ').pop()
+  const post = (route, body, origin = 'https://itsanji-dev.github.io') =>
+    fetch(root + route, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  assert.equal(await (await fetch(root + '/health')).text(), 'ok')
+  assert.equal((await post('/arena', { action: 'create' })).status, 400)
+  assert.equal(
+    (await post('/guest', { action: 'queue' }, 'https://example.org')).status,
+    400,
+  )
+  const session = await (await post('/guest', { action: 'create' })).json()
+  assert.equal(session.index, 0)
+  assert.equal((await post('/arena', session)).status, 400)
+  assert.equal(
+    (await post('/guest', { action: 'join', code: session.code })).status,
+    200,
+  )
+  assert.equal((await (await post('/guest', session)).json()).ready, true)
+})
