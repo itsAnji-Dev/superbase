@@ -28,6 +28,20 @@ const server = createServer(async (req, res) => {
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const base = 'http://127.0.0.1:' + server.address().port + '/'
+async function openDemo(page) {
+  // With the identity provider offline, the retry panel changes the gate's layout.
+  // Wait for that transition, then observe the navigation triggered by launchDemoMode.
+  await page.waitForFunction(
+    () => document.querySelector('#status').textContent !== 'Checking session…',
+    null,
+    { timeout: 15000 },
+  )
+  await Promise.all([
+    page.waitForEvent('domcontentloaded', { timeout: 15000 }),
+    page.click('#demo'),
+  ])
+  await page.waitForSelector('#home', { timeout: 15000 })
+}
 const browser = await chromium.launch()
 try {
   await isolation(browser, base)
@@ -37,8 +51,7 @@ try {
   })
   await zoomed.route('https://**', (r) => r.abort())
   await zoomed.goto(base)
-  await zoomed.click('#demo')
-  await zoomed.waitForSelector('#home')
+  await openDemo(zoomed)
   assert(
     await zoomed.evaluate(
       () =>
@@ -87,8 +100,7 @@ try {
         })
     }
     await snap('gate')
-    await p.click('#demo')
-    await p.waitForSelector('#home')
+    await openDemo(p)
     assert.equal(await p.locator('.chapter').count(), 9)
     assert.equal(await p.locator('#ink').isVisible(), true)
     assert(
