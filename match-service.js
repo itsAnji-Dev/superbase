@@ -37,11 +37,34 @@ export function attach(server, hosted) {
       return socket.destroy()
     wss.handleUpgrade(req, socket, head, (c) => wss.emit('connection', c))
   })
+
+  function tags(list, limit) {
+    return new Set(
+      Array.isArray(list)
+        ? list
+            .filter((t) => typeof t === 'string' && /^[A-F0-9]{10}$/.test(t))
+            .slice(0, limit)
+        : [],
+    )
+  }
+  // Restore a relationship only when both clients remember the other.
+  function linked(p, f) {
+    return (
+      f &&
+      p.verified === f.verified &&
+      p.friends.has(f.tag) &&
+      f.friends.has(p.tag) &&
+      !p.blocked.has(f.tag) &&
+      !f.blocked.has(p.tag)
+    )
+  }
   function social(p) {
     send(p, 'roster', {
+      saved: [...p.friends],
+      blocked: [...p.blocked],
       friends: [...p.friends]
         .map((tag) => users.get(tag))
-        .filter(Boolean)
+        .filter((f) => linked(p, f))
         .map((f) => ({
           ...info(f),
           status: !f.socket
@@ -62,7 +85,7 @@ export function attach(server, hosted) {
     social(p)
     for (const key of p.friends) {
       const q = users.get(key)
-      if (q) social(q)
+      if (linked(p, q)) social(q)
     }
   }
   function publish(r) {
@@ -169,6 +192,15 @@ export function attach(server, hosted) {
     ) {
       const f = users.get(d.tag)
       if (
+        !f &&
+        ['remove', 'block'].includes(d.type) &&
+        p.friends.delete(d.tag)
+      ) {
+        if (d.type === 'block' && p.blocked.size < 64) p.blocked.add(d.tag)
+        social(p)
+        return
+      }
+      if (
         !f ||
         f === p ||
         f.verified !== p.verified ||
@@ -187,7 +219,7 @@ export function attach(server, hosted) {
           f.friends.size >= 32
         )
           return fail(p, 'Player is offline or list is full.')
-        if (p.friends.has(f.tag)) return fail(p, 'Already friends.')
+        if (linked(p, f)) return fail(p, 'Already friends.')
         if (f.requests.has(p.tag)) return fail(p, 'Request pending.')
         f.requests.add(p.tag)
         send(p, 'note', { message: 'Friend request sent' })
@@ -210,7 +242,7 @@ export function attach(server, hosted) {
         f.requests.delete(p.tag)
         p.friends.delete(f.tag)
         f.friends.delete(p.tag)
-        if (d.type === 'block') p.blocked.add(f.tag)
+        if (d.type === 'block' && p.blocked.size < 64) p.blocked.add(f.tag)
       }
       if (d.type === 'invite') {
         if (
@@ -218,7 +250,7 @@ export function attach(server, hosted) {
           r.phase !== 'wait' ||
           !f.socket ||
           f.room ||
-          !p.friends.has(f.tag) ||
+          !linked(p, f) ||
           now - p.invited < 4000
         )
           return fail(
@@ -231,6 +263,19 @@ export function attach(server, hosted) {
       }
       social(p)
       social(f)
+      return
+    }
+
+    if (d.type === 'chat' && r && now - (p.chat || 0) > 800) {
+      const text = String(d.text || '')
+        .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+        .trim()
+        .slice(0, 130)
+      if (text) {
+        p.chat = now
+        for (const f of r.members)
+          if (!f.blocked.has(p.tag)) send(f, 'chat', { from: info(p), text })
+      }
       return
     }
     if (d.type === 'leave') return depart(p)
@@ -329,6 +374,8 @@ export function attach(server, hosted) {
       packets = 0
       if (p) p.commands = 0
     }, 1000)
+    socket.alive = true
+    socket.on('pong', () => (socket.alive = true))
     socket.on('error', () => socket.terminate())
     socket.on('close', () => {
       clearTimeout(deadline)
@@ -342,6 +389,7 @@ export function attach(server, hosted) {
       }
     })
     socket.on('message', async (raw) => {
+      socket.alive = true
       if (++packets > 100) return socket.close(1008)
       try {
         const d = JSON.parse(raw)
@@ -374,9 +422,9 @@ export function attach(server, hosted) {
           tag,
           digest,
           verified,
-          friends: new Set(),
+          friends: tags(d.saved, 32),
           requests: new Set(),
-          blocked: new Set(),
+          blocked: tags(d.blocked, 64),
           invited: 0,
           signal: 0,
           kit: 0,
@@ -402,6 +450,14 @@ export function attach(server, hosted) {
   const timer = setInterval(() => {
     frame++
     const now = Date.now()
+    if (frame % 400 === 0)
+      for (const socket of wss.clients) {
+        if (!socket.alive) socket.terminate()
+        else {
+          socket.alive = false
+          socket.ping()
+        }
+      }
     if (frame % 40 === 0) {
       for (const [key, p] of users) {
         if (!p.socket && now - p.off > 22000 && p.room) depart(p)
@@ -409,7 +465,7 @@ export function attach(server, hosted) {
       }
     }
     for (const r of rooms.values()) {
-      if (r.phase === 'wait' && now - r.created > 600000) {
+      if (['wait', 'end'].includes(r.phase) && now - r.created > 600000) {
         for (const p of [...r.members]) depart(p)
         continue
       }
@@ -442,6 +498,7 @@ export function attach(server, hosted) {
       }
       if (r.game.winner != null) {
         r.phase = 'end'
+        r.created = now
         r.members.forEach((p) => {
           p.ready = false
           notify(p)

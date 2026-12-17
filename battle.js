@@ -261,7 +261,7 @@ export function advance(m, inputs, dt = 0.025) {
     if (!p.alive) {
       p.down -= dt
       if (p.down <= 0) {
-        const fresh = deploy(i, p.team, p)
+        const fresh = deploy(i, p.team, { ...p, kit: p.slot })
         Object.assign(p, fresh, {
           kills: p.kills,
           deaths: p.deaths,
@@ -311,7 +311,11 @@ export function advance(m, inputs, dt = 0.025) {
         m.flags[other] = i
         event(m, p.name + ' took the flag')
       }
-      if (m.flags[other] === i && distance(p, bases[p.team]) < 1.5) {
+      if (
+        m.flags[p.team] === -1 &&
+        m.flags[other] === i &&
+        distance(p, bases[p.team]) < 1.5
+      ) {
         m.flags[other] = -1
         m.teams[p.team]++
         event(m, p.name + ' captured the flag')

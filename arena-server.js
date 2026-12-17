@@ -98,6 +98,7 @@ const server = createServer(async (req, res) => {
       limits.set(ip, count)
     } else if (req.headers.host !== '127.0.0.1:' + server.address().port)
       throw Error()
+    if (!hosted && req.url.startsWith('/game.html?')) req.url = '/game.html'
     if (
       req.method === 'GET' &&
       /^\/(battle\.js|squad\.js|squad\.css|link\.js|arena-credits\.txt|icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|peer-local\.js|report\.ogg|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
@@ -107,7 +108,13 @@ const server = createServer(async (req, res) => {
       const ext = req.url.split('.').pop()
       res.setHeader(
         'Content-Type',
-        'text/' + (ext === 'js' ? 'javascript' : ext) + '; charset=utf-8',
+        {
+          glb: 'model/gltf-binary',
+          ogg: 'audio/ogg',
+          webp: 'image/webp',
+          svg: 'image/svg+xml',
+        }[ext] ||
+          'text/' + (ext === 'js' ? 'javascript' : ext) + '; charset=utf-8',
       )
       return res.end(readFileSync('dist' + req.url))
     }

@@ -4,6 +4,10 @@
 
 Track tasks, money, projects and goals in one personal workspace. Sign in with Google or email, or choose **Explore local demo** to try it with sample data. Demo records stay in the browser profile and can be seen by others who use it.
 
+## [Play Iron Relay ↗](https://itsanji-dev.github.io/superbase/v2/game.html)
+
+Launch the multiplayer arena directly. Pick **Private room** and **Copy invite link** to play with friends. You can also queue for a match or practice against bots across five modes and four maps. The free server may take about a minute to wake up. [Controls and multiplayer guide](ARENA.md)
+
 ## Jump to a module
 
 | Open | What you can do |

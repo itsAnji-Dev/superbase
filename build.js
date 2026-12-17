@@ -20,7 +20,14 @@ files.push(
     'report.ogg',
   ],
 )
-files.push('link.js', 'arena-credits.txt')
+files.push(
+  'battle.js',
+  'squad.js',
+  'squad.css',
+  'sunset.webp',
+  'link.js',
+  'arena-credits.txt',
+)
 mkdirSync('dist', { recursive: true })
 files.push(
   'game.html',

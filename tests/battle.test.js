@@ -33,6 +33,9 @@ test('hardpoint contests, flag captures, teammates and timed draws', () => {
   f.players[0].z = 10
   advance(f, [])
   assert.equal(f.teams[0], 1)
+  f.flags = [1, 0]
+  advance(f, [])
+  assert.equal(f.teams[0], 1)
   const t = match({ mode: 'team' }, players)
   t.players[2].x = 0
   t.players[2].z = 4
@@ -88,6 +91,8 @@ test(
     assert.equal((await b.wait('invite')).code, r.code)
     b.send('join', { code: r.code })
     await a.wait('room', (x) => x.list.length === 2)
+    b.send('chat', { text: 'Ready to play' })
+    assert.equal((await a.wait('chat')).text, 'Ready to play')
     a.send('start')
     await a.wait('error')
     b.s.close()

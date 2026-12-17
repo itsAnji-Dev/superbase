@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com blob: https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' wss://lifehub-iron-relay.onrender.com ws://127.0.0.1:8787 https://0.peerjs.com wss://0.peerjs.com blob: https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta
       name="viewport"
@@ -13,49 +13,257 @@
     <link rel="icon" href="./icon.svg" />
     <title>Iron Relay · LifeHub Arena</title>
     <link rel="stylesheet" href="./game.css" />
+    <link rel="stylesheet" href="./squad.css" />
   </head>
   <body>
-    <canvas id="view"></canvas>
+    <canvas id="view" aria-label="3D arena"></canvas>
     <header>
       <a id="back" href="./index.html">← LifeHub</a
       ><b id="stats">GAMING ARENA</b><button id="quality">Auto</button>
     </header>
     <main id="menu">
-      <small>01　 /　 LIFEHUB　 +　 ARENA</small>
-      <h1>IRON<br /><em>RELAY</em></h1>
-      <p id="profile">Solo training · Device progress</p>
-      <select aria-label="Location" id="map">
-        <option>01　Copper Quay</option>
-        <option>02　Frost Depot</option>
-        <option>03　The Foundry</option>
-      </select>
-      <label
-        >Sensitivity
-        <input id="sens" type="range" min="1" max="10" value="5" /></label
-      ><button id="sound">Audio on</button
-      ><button class="primary" id="start" disabled>Loading arena…</button>
-      <section id="network" hidden>
-        <button id="queue">Quick duel</button
-        ><button id="create">Host room</button
-        ><button id="join">Join room</button>
-        <p id="casual">
-          Online · Free peer-hosted duels. Your opponent may see your IP
-          address. Share room codes privately.
-        </p>
-      </section>
-      <p>
-        <a
-          class="credit"
-          href="./arena-credits.txt"
-          target="_blank"
-          rel="noopener"
-          >Credits ↗</a
+      <div class="lobby-top">
+        <a class="word" href="./index.html" title="LifeHub"
+          ><svg viewBox="0 0 46 36">
+            <path
+              fill="#ff6737"
+              d="M12 2h8L9 34H1zm13 0h20l-7 17h-6l6 15H27l-6-18h10l2-6H22z"
+            />
+          </svg>
+          IRON RELAY</a
         >
-        First to 3 · WASD move · Click to lock mouse · Left fire · Right aim · R
-        reload · Shift sprint · C crouch / slide · Space shoot · F jump · Q swap
-        · Esc release · P pause
-      </p>
+        <nav id="tabs">
+          <button data-panel="play" class="active">Play</button
+          ><button data-panel="armory">Armory</button
+          ><button data-panel="career">Career</button
+          ><button data-panel="settings">Settings</button>
+        </nav>
+        <button id="connect" title="Reconnect to Singapore server">
+          Connecting…
+        </button>
+        <button id="toggleSocial" aria-label="Friends">Friends</button>
+      </div>
+      <div id="panels">
+        <section id="play" class="panel">
+          <small id="eyebrow">MULTIPLAYER　 /　 01</small>
+          <h1 id="modeTitle">Duel</h1>
+          <p id="briefing"></p>
+          <div id="modes"></div>
+          <div class="bar">
+            <small>Deployment</small><b id="arenaIndex"></b>
+          </div>
+          <div id="location">
+            <button id="previous" aria-label="Previous map">‹</button
+            ><strong id="arenaName">Copper Quay</strong
+            ><button id="forward" aria-label="Next map">›</button>
+          </div>
+          <select hidden aria-label="Location" id="map">
+            <option>Copper Quay</option>
+            <option>Frost Depot</option>
+            <option>The Foundry</option>
+            <option>Crosswind</option>
+          </select>
+          <div class="row">
+            <label for="difficulty">Bot skill</label
+            ><select id="difficulty">
+              <option>Recruit</option>
+              <option selected>Regular</option>
+              <option>Veteran</option>
+            </select>
+          </div>
+          <div id="network">
+            <button id="queue" class="action" disabled>Find match</button>
+            <div class="pair">
+              <button id="create" disabled>＋ Private room</button
+              ><button id="join" disabled>Join code ↗</button>
+            </div>
+            <button id="start" disabled>Loading arena…</button>
+          </div>
+        </section>
+        <section id="armory" hidden class="panel">
+          <small>Starting loadout</small>
+          <h1>Armory</h1>
+          <p>Choose your starting weapon. Switch with Q during a match.</p>
+          <div id="kits"></div>
+          <button data-panel="play">Return to play →</button>
+        </section>
+        <section id="settings" hidden class="panel">
+          <small>Preferences</small>
+          <h1>Settings</h1>
+          <label class="row"
+            >Callsign
+            <input id="handle" maxlength="16" autocomplete="off" /></label
+          ><button id="rename">Save callsign</button>
+          <label class="row"
+            >Sensitivity<input
+              id="sens"
+              type="range"
+              min="1"
+              max="10"
+              value="5"
+          /></label>
+          <label class="row"
+            >Field of view<input
+              id="fov"
+              type="range"
+              min="56"
+              max="90"
+              value="68"
+          /></label>
+          <div class="pair">
+            <button id="sound">Audio on</button
+            ><button id="eco">Graphics · Auto</button>
+          </div>
+          <p>
+            WASD move · Shift sprint · C crouch or slide · F jump · R reload · Q
+            switch · P pause solo · Tab scores · V quick signal.
+          </p>
+          <p>
+            Click the field to capture the mouse. Left click fires, right click
+            aims. Esc releases the mouse. On touch, use the left stick and drag
+            to look.
+          </p>
+          <a
+            class="credit"
+            href="./arena-credits.txt"
+            target="_blank"
+            rel="noopener"
+            >Credits and licenses ↗</a
+          >
+        </section>
+        <section id="career" hidden class="panel">
+          <small>On this device</small>
+          <h1>Career</h1>
+          <div id="history"></div>
+        </section>
+        <section id="party" hidden class="panel">
+          <small id="roomType"></small>
+          <h1 id="partyTitle"></h1>
+          <p id="partyMap"></p>
+          <div id="share">
+            <div class="row">
+              <strong id="code"></strong
+              ><button id="shareRoom">Copy invite link</button>
+            </div>
+          </div>
+          <div id="members"></div>
+          <p id="partyHint"></p>
+          <button id="readyBtn" class="action">Ready up</button>
+          <button id="launch" class="action">Launch match</button>
+          <button id="switchTeam">Switch team</button>
+          <button id="leave">Leave room</button>
+        </section>
+        <section id="result" hidden class="panel">
+          <small>After action report</small>
+          <h1 id="outcome"></h1>
+          <p id="award"></p>
+          <div id="finalScores"></div>
+          <button id="again" class="action">Play again</button
+          ><button id="return">Return to lobby</button>
+        </section>
+      </div>
+      <section id="social">
+        <div class="row">
+          <small>Operator</small><button id="dismiss">Close</button>
+        </div>
+        <div class="idcard">
+          <span id="crest">01</span>
+          <div>
+            <strong id="playerName"></strong>
+            <div id="profile"></div>
+          </div>
+        </div>
+        <div id="progress"><div></div></div>
+        <button id="myTag">Connecting…</button>
+        <div class="bar"><small>Friends</small><b id="friendCount"></b></div>
+        <form id="addFriend">
+          <input
+            placeholder="Player ID"
+            maxlength="10"
+            required
+            aria-label="Friend ID"
+            id="friendId"
+            autocomplete="off"
+          /><button>Add</button>
+        </form>
+        <section id="comms" hidden>
+          <div class="bar">
+            <small>Room chat</small><button id="silence">Mute</button>
+          </div>
+          <div id="log" role="log"></div>
+          <form id="talk">
+            <input
+              id="say"
+              aria-label="Message"
+              placeholder="Message room"
+              maxlength="130"
+              autocomplete="off"
+              required
+            /><button>Send</button>
+          </form>
+        </section>
+        <div id="requests"></div>
+        <div id="friends"></div>
+        <p id="socialHelp">
+          Friends are saved in this browser. Share your player ID to add friends
+          or send a private room link.
+        </p>
+        <details>
+          <summary>Connection options</summary>
+          <label class="row"
+            >Play as<select id="identity">
+              <option value="guest">Guest</option>
+              <option value="account">LifeHub account</option>
+            </select></label
+          >
+          <p>
+            Both players must use the same sign-in group. A free instance can
+            take a minute to wake up.
+          </p>
+          <details>
+            <summary>Peer-hosted duel</summary>
+            <p>Your opponent may see your IP. No dedicated server is used.</p>
+            <div class="pair">
+              <button id="peerHost">Host</button
+              ><button id="peerJoin">Join</button>
+            </div>
+          </details>
+        </details>
+      </section>
+      <div id="message" role="status"></div>
     </main>
+    <dialog id="joinDialog">
+      <form id="joinForm">
+        <small>Private room</small>
+        <h2>Join a friend</h2>
+        <input
+          id="joinCode"
+          autocomplete="off"
+          placeholder="10-character code"
+          maxlength="10"
+          required
+        />
+        <p id="groupInfo"></p>
+        <button class="action">Join room</button
+        ><button type="button" id="cancelJoin">Cancel</button>
+      </form>
+    </dialog>
+    <div id="incoming" hidden>
+      <p></p>
+      <button id="acceptInvite">Join room</button
+      ><button id="rejectInvite">Decline</button>
+    </div>
+    <div id="matchUI" hidden>
+      <div id="medal"></div>
+      <div id="matchTime"></div>
+      <div id="feed"></div>
+      <div id="vital"></div>
+      <div id="mag"></div>
+      <div id="objective"></div>
+      <div id="board" hidden></div>
+      <div id="count"></div>
+      <button id="showScore">Score</button><button id="pingTeam">Signal</button>
+    </div>
     <div id="notice" role="status"></div>
     <aside hidden id="hud">
       <button id="pause">Pause</button

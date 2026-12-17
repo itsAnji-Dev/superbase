@@ -51,17 +51,18 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 ## Free online play and tactical art
 
 - [x] WebRTC host and join codes plus casual matchmaking through the PeerJS lobby. Match state stays separate from personal records. Both modes completed in separate browser sessions on one machine.
-- [x] Tactical character, retargeted animations, first-person gloved arms and two textured weapon models, shot recording, three map treatments and local credits.
+- [x] Tactical character, retargeted animations, first-person gloved arms and two textured weapon models, shot recording, four map treatments and local credits.
 - [ ] Verify cross-network connections on two physical devices. The player hosting a casual match can influence results and must remain connected. Use a dedicated authenticated service for ranked play.
 
 ## Iron Relay reconstruction
 
 [Play Iron Relay](https://itsanji-dev.github.io/superbase/v2/game.html) · [Explore the task world](https://itsanji-dev.github.io/superbase/v2/game.html#world) · [Asset register, engine review and server setup](ARENA.md)
 
-- [x] Replace primitive visuals with local glTF assets, animated operator, scanned surfaces, environment lighting, shadows, particles and instanced factory modules. Three compact layouts use the same kit. Game files stay outside ordinary precaching.
+- [x] Replace primitive visuals with local glTF assets, animated operator, scanned surfaces, environment lighting, shadows, particles and instanced factory modules. Four compact layouts use the same kit. Game files stay outside ordinary precaching.
 - [x] Add vertical aiming, pointer lock, jump, sprint, slide, crouch, two equipment choices, aim zoom, pause, radar, sound effects and persistent browser settings.
 - [x] Preserve the classic task session, support editing and show multiple task markers among desks and sofas. Layout and room choice are local.
 - [x] Exercise two-browser loopback matches, private session admission, mobile demo task completion, rejection of invalid credentials and bot navigation.
-- [ ] Provision HTTPS service, verify production Firebase identities, test durable results, reconnect and matchmaking with two physical devices. Expand beyond duels only after load testing.
-- [ ] Add social graph, parties, team modes, moderation, extended accessibility controls and cloud progression.
-- [ ] Improve realism with additional character poses, detailed reload hand movements, more architectural kits and spatial sound. Expand the task rooms with movable furniture, trophies and placement sync. Check mobile Safari on hardware.
+- [x] Run the Node match server on Render Free in Singapore, with WebSocket input, server scoring, reconnection grace and a health endpoint.
+- [x] Add a private lobby, share links, guest IDs, mutual friends, room chat, mute, block, rematch voting, bot fill, FFA, team deathmatch, hardpoint, flag capture, loadouts, stereo audio and local career history.
+- [ ] Verify production sign-in across two physical devices and independent networks. Measure capacity before widening the player cap. Results and accepted friends use local browser storage. Ranked scoring, cloud progression and voice are outside this release.
+- [ ] Test mobile Safari on hardware. Expand the separate task rooms with movable furniture, trophies and placement sync.
