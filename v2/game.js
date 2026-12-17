@@ -198,7 +198,8 @@ async function init() {
     wasAlive = true
   const keys = new Set(),
     stick = { x: 0, z: 0 }
-  let paused = false
+  let paused = false,
+    tipTimer
   function pauseGame() {
     if (!playing || world || room) return
     paused = !paused
@@ -206,18 +207,25 @@ async function init() {
     if (paused) document.exitPointerLock?.()
     reset()
     $('pause').textContent = paused ? 'Resume' : 'Pause'
-    tell(paused ? 'Paused · Press P to resume' : '')
+    tell(paused ? 'Paused · Select Resume or press P' : '')
   }
   $('pause').onclick = pauseGame
   function reset() {
     keys.clear()
     scope = false
+    $('duck').setAttribute('aria-pressed', 'false')
+    releaseStick()
+  }
+  function releaseStick() {
     stick.x = stick.z = 0
+    stick.sprint = false
     $('stick').firstElementChild.style.transform = ''
   }
   addEventListener('blur', reset)
   addEventListener('keydown', (e) => {
     if (!playing) return
+    if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP'].includes(e.code))
+      $('controlsTip').hidden = true
     if (e.code === 'KeyP' && !e.repeat) pauseGame()
     if (paused) return
     keys.add(e.code)
@@ -253,12 +261,13 @@ async function init() {
     $('stick'),
     (x, y) => {
       const f = Math.max(34, Math.hypot(x, y))
+      stick.sprint = Math.hypot(x, y) > 57
       stick.x = x / f
       stick.z = -y / f
       $('stick').firstElementChild.style.transform =
         'translate(' + stick.x * 32 + 'px,' + -stick.z * 32 + 'px)'
     },
-    reset,
+    releaseStick,
   )
 
   function look(dx, dy) {
@@ -308,8 +317,15 @@ async function init() {
     })
     document.addEventListener('pointerlockchange', () => {
       reset()
+      if (document.pointerLockElement) $('controlsTip').hidden = true
       $('hud').classList.toggle('locked', !!document.pointerLockElement)
     })
+    $('duck').onclick = () => {
+      const down = !keys.has('KeyC')
+      if (down) keys.add('KeyC')
+      else keys.delete('KeyC')
+      $('duck').setAttribute('aria-pressed', String(down))
+    }
     $('swap').onclick = () => (slot = 1 - slot)
     $('zoom').onclick = () => (scope = !scope)
     $('jump').onclick = () => {
@@ -318,6 +334,7 @@ async function init() {
     }
 
     $('fire').onpointerdown = (e) => {
+      $('controlsTip').hidden = true
       $('fire').setPointerCapture(e.pointerId)
       keys.add('Space')
     }
@@ -330,7 +347,7 @@ async function init() {
       a: aim,
       pitch,
       slot,
-      run: keys.has('ShiftLeft'),
+      run: keys.has('ShiftLeft') || !!stick.sprint,
       duck: keys.has('KeyC'),
       jump: keys.has('KeyF'),
       x: held('KeyD') - held('KeyA') + stick.x,
@@ -673,6 +690,9 @@ async function init() {
         $('matchUI').hidden = false
         $('count').textContent = ''
         $('pingTeam').textContent = 'On my way'
+        $('controlsTip').hidden = false
+        clearTimeout(tipTimer)
+        tipTimer = setTimeout(() => ($('controlsTip').hidden = true), 5800)
       },
       snapshot(game) {
         m = game

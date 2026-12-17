@@ -121,7 +121,7 @@
           <p>
             Click the field to capture the mouse. Left click fires, right click
             aims. Esc releases the mouse. On touch, use the left stick and drag
-            to look.
+            to look. Push the stick farther to sprint.
           </p>
           <a
             class="credit"
@@ -254,6 +254,12 @@
       ><button id="rejectInvite">Decline</button>
     </div>
     <div id="matchUI" hidden>
+      <div id="controlsTip" hidden>
+        <span
+          >Click to capture mouse　·　WASD move　·　Left fire　·　Right
+          aim　·　Esc release</span
+        ><span>Drag to look · Push stick farther to sprint</span>
+      </div>
       <div id="medal"></div>
       <div id="matchTime"></div>
       <div id="feed"></div>
@@ -272,7 +278,8 @@
       <div id="aim">＋</div>
       <div id="stick"><i></i></div>
       <div id="combat">
-        <button id="zoom">Aim</button><button id="swap">Swap</button
+        <button id="duck" aria-pressed="false">Crouch</button
+        ><button id="zoom">Aim</button><button id="swap">Swap</button
         ><button id="jump">Jump</button>
       </div>
       <button id="fire">FIRE</button><button id="aux">Reload</button

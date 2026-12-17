@@ -209,6 +209,7 @@ export function createLobby({
       'MULTIPLAYER　 /　 ' +
       (mode === 'ffa' ? '4 SOLO' : data.seats === 2 ? '1 V 1' : '2 V 2')
     $('modeTitle').textContent = data.label
+    $('modeTitle').classList.toggle('long', id !== 'duel')
     $('briefing').textContent = data.hint
     for (const b of $('modes').children)
       b.classList.toggle('selected', b.dataset.mode === mode)
@@ -287,7 +288,9 @@ export function createLobby({
     $('connect').classList.toggle('connected', !!me)
     $('myTag').textContent = me
       ? 'ID   ' + me.tag + '   ⧉'
-      : 'Offline · practice available'
+      : str === 'Connecting…'
+        ? 'Waking server…'
+        : 'Offline · practice available'
     $('myTag').dataset.tag = me?.tag || ''
     for (const id of ['myTag', 'queue', 'create', 'join', 'friendId'])
       $(id).disabled = !me
@@ -482,7 +485,10 @@ export function createLobby({
         r.list.length
       return
     }
-    if (r.phase === 'match') return
+    if (r.phase === 'match') {
+      if (!online) call = 0
+      return
+    }
     if (active !== 'party') panel('party')
     locationChoice(settings.map)
     $('partyTitle').textContent =
@@ -491,10 +497,20 @@ export function createLobby({
         : r.quick
           ? 'Searching'
           : info.label
-    $('partyMap').textContent = arenas[settings.map] + '   /   ' + info.label
+    $('partyMap').textContent =
+      arenas[settings.map] +
+      '   /   ' +
+      (r.phase === 'wait'
+        ? ['Recruit', 'Regular', 'Veteran'][settings.level] + ' bots'
+        : info.label)
+    $('partyTitle').classList.toggle(
+      'long',
+      settings.mode !== 'duel' || r.phase === 'count' || r.quick,
+    )
     $('roomType').textContent = r.quick
       ? 'Matchmaking'
-      : 'Private room   /   Round ' + r.round
+      : 'Private room   /   Round ' +
+        (r.phase === 'wait' ? r.round + 1 : r.round)
     $('code').textContent = r.code
     $('share').hidden = r.phase !== 'wait'
     $('members').replaceChildren()
@@ -755,7 +771,7 @@ export function createLobby({
     }
   }
   $('connect').onclick = () => {
-    if (!me) connect()
+    if (!me && socket?.readyState !== 0) connect()
     else ping()
   }
   $('identity').onchange = () => {
