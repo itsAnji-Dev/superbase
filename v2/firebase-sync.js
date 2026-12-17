@@ -122,3 +122,5 @@ export async function change(uid, key, before, after, id) {
 }
 
 export const recover = store.recover
+
+export function arenaIdentity(){return auth.currentUser?.getIdToken()}

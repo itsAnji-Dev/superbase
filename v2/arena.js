@@ -16,6 +16,14 @@ export const maps = [
     [-9, -5, 2, 3],
     [9, 5, 2, 3],
   ],
+  [
+    [0, -4, 4, 2],
+    [0, 4, 4, 2],
+    [7, 0, 2, 7],
+    [-7, 0, 2, 7],
+    [-6, 8, 4, 2],
+    [6, -8, 4, 2],
+  ],
 ]
 export function spawn(i) {
   return {
@@ -23,6 +31,12 @@ export function spawn(i) {
     z: i ? -9 : 9,
     a: i ? Math.PI : 0,
     hp: 100,
+    y: 0,
+    vy: 0,
+    pitch: 0,
+    duck: false,
+    slide: 0,
+    slot: 0,
     score: 0,
     cool: 0,
     ammo: 16,
@@ -53,7 +67,23 @@ export function move(map, p, k, dt) {
   const x = Number.isFinite(k.x) ? k.x : 0,
     z = Number.isFinite(k.z) ? k.z : 0
   if (Number.isFinite(k.a)) p.a = k.a % (2 * Math.PI)
-  const s = (dt * 6) / Math.max(1, Math.hypot(x, z)),
+  p.pitch = Number.isFinite(k.pitch)
+    ? Math.max(-1.3, Math.min(1.3, k.pitch))
+    : 0
+  if (k.jump && !p.y && !p.duck) p.vy = 5
+  p.vy -= 14 * dt
+  p.y = Math.max(0, p.y + p.vy * dt)
+  if (!p.y) p.vy = 0
+  if (k.duck && !p.duck && k.run) p.slide = 0.42
+  p.slide = Math.max(0, p.slide - dt)
+  p.duck = !!k.duck
+  if ((k.slot === 0 || k.slot === 1) && p.slot !== k.slot) {
+    p.slot = k.slot
+    p.cool = 0.38
+  }
+  const s =
+      (dt * (p.slide ? 8 : p.duck ? 2 : k.run ? 6.8 : 4.2)) /
+      Math.max(1, Math.hypot(x, z)),
     c = Math.cos(p.a),
     b = Math.sin(p.a)
   const u = p.x + (x * c + z * b) * s,
@@ -80,7 +110,7 @@ export function tick(m, inputs, dt) {
       continue
     }
     if (!k.fire || p.cool > 0) continue
-    p.cool = i && m.bot ? 0.55 : 0.16
+    p.cool = i && m.bot ? 0.55 : p.slot ? 0.31 : 0.16
     p.flash = 0.1
     p.ammo--
     const x = q.x - p.x,
@@ -89,11 +119,18 @@ export function tick(m, inputs, dt) {
       c = Math.cos(p.a)
     if (
       x * b - z * c > 0 &&
-      Math.abs(x * c + z * b) < 0.62 &&
+      Math.abs(
+        p.y +
+          (p.duck ? 1 : 1.5) +
+          Math.tan(p.pitch) * Math.hypot(x, z) -
+          q.y -
+          (q.duck ? 0.68 : 1),
+      ) < (q.duck ? 0.7 : 1) &&
+      Math.abs(x * c + z * b) < 0.56 &&
       sight(m.map, p, q)
     ) {
       p.hit = 0.14
-      q.hp -= i && m.bot ? 10 : 25
+      q.hp -= i && m.bot ? 10 : p.slot ? 40 : 25
       if (q.hp <= 0) {
         if (++p.score >= 3) {
           m.winner = i
@@ -105,4 +142,28 @@ export function tick(m, inputs, dt) {
       }
     }
   }
+}
+
+// Find the next free cell toward a clear firing lane, respecting body width.
+export function pursuit(map, q, p) {
+  const start = { x: Math.round(q.x), z: Math.round(q.z) }
+  const open = [start],
+    visited = new Set()
+  for (const c of open) {
+    if (c.first && sight(map, c, p)) return c.first
+    for (const [u, v] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const x = c.x + u,
+        z = c.z + v,
+        id = x * 32 + z
+      if (visited.has(id) || !clear(map, x, z)) continue
+      visited.add(id)
+      open.push({ x, z, first: c.first || { x, z } })
+    }
+  }
+  return p
 }

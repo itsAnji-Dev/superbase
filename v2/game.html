@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' blob: https://*.googleapis.com https://*.firebaseapp.com https://www.gstatic.com https://api.open-meteo.com https://open.er-api.com https://cdn.jsdelivr.net; frame-src https://lifehub-707d3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>Night Relay · LifeHub Arena</title>
+    <link rel="icon" href="./icon.svg" />
+    <title>Iron Relay · LifeHub Arena</title>
     <link rel="stylesheet" href="./game.css" />
   </head>
   <body>
@@ -21,35 +22,47 @@
     </header>
     <main id="menu">
       <small>01　 /　 LIFEHUB　 +　 ARENA</small>
-      <h1>NIGHT<br /><em>RELAY</em></h1>
+      <h1>IRON<br /><em>RELAY</em></h1>
       <p id="profile">Solo training · Device progress</p>
       <select aria-label="Location" id="map">
-        <option>01　Dusk Terminal</option>
-        <option>02　Glacier Station</option>
+        <option>01　Copper Works</option>
+        <option>02　Frost Yard</option>
+        <option>03　The Foundry</option>
       </select>
-      <button class="primary" id="start" disabled>Loading arena…</button>
+      <label
+        >Sensitivity
+        <input id="sens" type="range" min="1" max="10" value="5" /></label
+      ><button id="sound">Audio on</button
+      ><button class="primary" id="start" disabled>Loading arena…</button>
       <section id="network" hidden>
         <button id="queue">Find duel</button
         ><button id="create">Private duel</button
         ><button id="join">Join code</button>
       </section>
       <p>
-        First to 3 · WASD to move · Drag or ← → to aim · Hold fire or Space · R
-        to reload
+        First to 3 · WASD move · Click to lock mouse · Left fire · Right aim · R
+        reload · Shift sprint · C crouch / slide · Space shoot · F jump · Q swap
+        · Esc release · P pause
       </p>
     </main>
     <div id="notice" role="status"></div>
     <aside hidden id="hud">
+      <button id="pause">Pause</button
+      ><canvas id="radar" width="132" height="132" aria-label="Map"></canvas>
       <div id="aim">＋</div>
       <div id="stick"><i></i></div>
+      <div id="combat">
+        <button id="zoom">Aim</button><button id="swap">Swap</button
+        ><button id="jump">Jump</button>
+      </div>
       <button id="fire">FIRE</button><button id="aux">Reload</button
       ><button id="quit">Exit</button>
     </aside>
     <section hidden id="tasks">
       <strong id="title"></strong>
       <div>
-        <button id="prev">←</button><button id="next">→</button
-        ><button id="place">Place here</button
+        <button id="edit">Edit</button><button id="prev">←</button
+        ><button id="next">→</button><button id="place">Place here</button
         ><button id="theme">Room</button><button id="add">＋ Task</button>
       </div>
     </section>
