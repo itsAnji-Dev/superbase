@@ -51,6 +51,18 @@ export async function openCareer(uid, notify, changed) {
       ...queue,
       profile,
       key,
+      async importGuest(data, guestKey, self) {
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode('import:' + guestKey),
+        )
+        const id =
+          'guest-' +
+          Array.from(new Uint8Array(digest).slice(0, 16), (x) =>
+            x.toString(16).padStart(2, '0'),
+          ).join('')
+        return save(seed, { type: 'guest', id, data, self })
+      },
       async token() {
         const token = await arenaIdentity()
         if (!token || current() !== uid) throw Error('Session changed')

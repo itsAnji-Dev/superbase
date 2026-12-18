@@ -1,4 +1,4 @@
-import { rosterChange } from './career.js'
+import { rosterChange, guestPreview, applyChange } from './career.js'
 import { modes, kits, arenas, match } from './battle.js'
 const $ = (id) => document.getElementById(id)
 function el(tag, str, cls = '') {
@@ -380,6 +380,7 @@ export function createLobby({
           action('Remove', 'remove'),
           action('Block', 'block'),
         )
+        if (f.status === 'Offline') more.append(action('Request again', 'add'))
         row.append(invite, more)
       }
       $(req ? 'requests' : 'friends').append(row)
@@ -949,6 +950,62 @@ export function createLobby({
       }
     }
   }
+  let guestOffer
+  function offerImport() {
+    $('guestImport').hidden = true
+    guestOffer = null
+    if (!account || !me || localStorage.getItem('iron:imported')) return
+    try {
+      const data = guestPreview(localStorage)
+      const merged = applyChange(career, { type: 'guest', data, self: me.tag })
+      const added =
+        Object.keys(merged.friends).length - Object.keys(career.friends).length
+      if (!data.xp && !data.matches && !added) return
+      guestOffer = data
+      $('guestPreview').textContent =
+        'Only import your own guest play. Add ' +
+        data.xp +
+        ' XP, ' +
+        data.matches +
+        ' match results and ' +
+        added +
+        ' contacts once. Friends may need a new request. Guest data stays on this device.'
+      $('guestImport').hidden = false
+    } catch {
+      $('authMessage').textContent += ' Guest data could not be read.'
+    }
+  }
+  $('importGuest').onclick = async () => {
+    if (
+      !guestOffer ||
+      !account ||
+      signing ||
+      r ||
+      localStorage.getItem('iron:imported')
+    )
+      return
+    if (!me || $('cloudStatus').dataset.state !== 'saved') {
+      $('authMessage').textContent =
+        'Wait for the connection and cloud save, then try again.'
+      return
+    }
+    const self = me.tag
+    lockAccount(true)
+    $('closeAccount').disabled = $('importGuest').disabled = true
+    $('authMessage').textContent = 'Saving your guest career…'
+    disposeGuest()
+    try {
+      await account.importGuest(guestOffer, key, self)
+      localStorage.setItem('iron:imported', 'yes')
+      location.reload()
+    } catch {
+      $('authMessage').textContent =
+        'Import could not be confirmed. It is safe to retry.'
+      lockAccount(false)
+      $('importGuest').disabled = false
+      connect()
+    }
+  }
   async function showAccount() {
     if (signing || r || busy) return
     $('authOptions').hidden = true
@@ -958,6 +1015,7 @@ export function createLobby({
         name +
         '. Signing out also signs you out of LifeHub on this browser.'
       : 'Checking LifeHub…'
+    offerImport()
     $('accountDialog').showModal()
     if (account) return
     if (local) {
@@ -1008,7 +1066,8 @@ export function createLobby({
     }
     $('accountDialog').close()
   }
-  $('accountDialog').oncancel = () => {
+  $('accountDialog').oncancel = (e) => {
+    if (account && signing) return e.preventDefault()
     if (signing) {
       authVersion++
       lockAccount(false)
