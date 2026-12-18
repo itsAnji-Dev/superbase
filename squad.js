@@ -1,3 +1,4 @@
+import { rosterChange } from './career.js'
 import { modes, kits, arenas, match } from './battle.js'
 const $ = (id) => document.getElementById(id)
 function el(tag, str, cls = '') {
@@ -72,8 +73,7 @@ export function createLobby({
 }) {
   const url = new URL(location.href),
     invite = url.searchParams.get('room')?.toUpperCase()
-  const group =
-    url.searchParams.get('group') === 'account' ? 'account' : 'guest'
+
   const key = guestKey(),
     path = local
       ? 'ws://127.0.0.1:8787/play'
@@ -105,7 +105,9 @@ export function createLobby({
     signal = '',
     signalUntil = 0,
     quiet = localStorage.getItem('iron:quiet') === 'yes'
-  let xpKey = 'relay:guest',
+  let account,
+    career,
+    xpKey = 'relay:guest',
     busy = false
   const game = () => ({
     mode,
@@ -153,7 +155,7 @@ export function createLobby({
   $('toggleSocial').onclick = () => $('social').classList.toggle('show')
   $('dismiss').onclick = () => $('social').classList.remove('show')
   function profile() {
-    const xp = Number(localStorage.getItem(xpKey)) || 0
+    const xp = career?.xp ?? (Number(localStorage.getItem(xpKey)) || 0)
     $('playerName').textContent = name
     $('handle').value = name
     $('crest').textContent = String(1 + Math.floor(xp / 300)).padStart(2, '0')
@@ -162,20 +164,37 @@ export function createLobby({
     $('progress').firstElementChild.style.width = (xp % 300) / 3 + '%'
     let records = []
     try {
-      records = JSON.parse(localStorage.getItem(xpKey + ':history') || '[]')
+      records =
+        career?.history ??
+        JSON.parse(localStorage.getItem(xpKey + ':history') || '[]')
     } catch {}
     $('history').replaceChildren(
       el(
         'p',
         records.length
-          ? 'Last ' +
-              records.length +
-              ' matches · ' +
-              records.filter((x) => x.outcome === 'Victory').length +
-              ' wins'
+          ? 'Recent matches'
           : 'Finish your first match to see your combat record.',
       ),
     )
+    if (career)
+      $('history').prepend(
+        el(
+          'p',
+          'Rank ' +
+            (1 + Math.floor(career.xp / 300)) +
+            ' · ' +
+            career.xp +
+            ' XP · ' +
+            career.wins +
+            (career.wins === 1 ? ' win / ' : ' wins / ') +
+            career.matches +
+            (career.matches === 1 ? ' match · ' : ' matches · ') +
+            career.kills +
+            ' K / ' +
+            career.deaths +
+            ' D',
+        ),
+      )
     for (const rec of records) {
       const line = el('div', '', 'record')
       line.append(
@@ -231,7 +250,8 @@ export function createLobby({
     for (const [i, w] of kits.entries()) {
       const b = button('', () => {
         kit = i
-        localStorage.setItem('iron:kit', i)
+        if (account) save({ type: 'kit', value: i })
+        else localStorage.setItem('iron:kit', i)
         send('kit', { kit })
         equip()
       })
@@ -263,7 +283,8 @@ export function createLobby({
       .slice(0, 16)
     if (!next) return note('Use letters or numbers in your callsign.')
     name = next
-    localStorage.setItem('iron:callsign', name)
+    if (account) save({ type: 'name', value: name })
+    else localStorage.setItem('iron:callsign', name)
     send('name', { name })
     profile()
     note('Callsign saved')
@@ -295,10 +316,11 @@ export function createLobby({
     for (const id of ['myTag', 'queue', 'create', 'join', 'friendId'])
       $(id).disabled = !me
     $('addFriend').lastElementChild.disabled = !me
-    $('identity').disabled = !!r || solo || online
+    $('syncLogin').disabled = !!r || signing
   }
 
   function readFriends() {
+    if (career) return { names: career.friends, blocked: career.blocked }
     try {
       return JSON.parse(localStorage.getItem(xpKey + ':contacts')) || {}
     } catch {
@@ -314,10 +336,12 @@ export function createLobby({
         names[tag] = f?.name || cache.names?.[tag] || tag
         if (!f) friends.push({ name: names[tag], tag, status: 'Offline' })
       }
-      localStorage.setItem(
-        xpKey + ':contacts',
-        JSON.stringify({ names, blocked }),
-      )
+      if (account) save(rosterChange(cache, { names, blocked }))
+      else
+        localStorage.setItem(
+          xpKey + ':contacts',
+          JSON.stringify({ names, blocked }),
+        )
     }
 
     $('requests').replaceChildren()
@@ -392,7 +416,7 @@ export function createLobby({
     clearParty()
   }
   function startSolo() {
-    if (r || busy) return
+    if (r || busy || signing) return
     solo = true
     kills = 0
     medalUntil = 0
@@ -414,13 +438,11 @@ export function createLobby({
     else note('Leave the current room first.')
   }
   function showJoin(code = '') {
-    $('joinCode').value = code
-    $('groupInfo').textContent =
-      code && group !== $('identity').value
-        ? 'This link uses another sign-in group. Change it in Connection options.'
-        : 'Joining as ' +
-          ($('identity').value === 'guest' ? 'a guest' : 'a LifeHub member') +
-          '. Match your host’s sign-in group.'
+    $('joinCode').value = code.trim()
+    $('loginJoin').hidden = !!account || local
+    $('groupInfo').textContent = account
+      ? 'Joining as ' + name + ' · Cloud saves on'
+      : 'Join as a guest or sign in to save your progress.'
     $('joinDialog').showModal()
   }
   $('join').onclick = () => showJoin()
@@ -444,7 +466,7 @@ export function createLobby({
     if (!r) return
     const share = new URL(location.pathname, location.origin)
     share.searchParams.set('room', r.code)
-    share.searchParams.set('group', $('identity').value)
+
     copy(share.href)
   }
   $('acceptInvite').onclick = () => {
@@ -472,7 +494,7 @@ export function createLobby({
       settings = r.settings,
       info = modes[settings.mode]
     seat = self.seat
-    $('identity').disabled = true
+    $('syncLogin').disabled = true
     $('incoming').hidden = true
     if ($('joinDialog').open) $('joinDialog').close()
     if (r.phase === 'end') {
@@ -586,7 +608,13 @@ export function createLobby({
       pts,
       label: modes[m.mode].label + (r ? ' · Online' : ' · Practice'),
     }
-    if (!r || localStorage.getItem(xpKey + ':last') !== id) {
+    if (account) {
+      save({
+        type: 'result',
+        id: r ? r.code + '-' + r.round : crypto.randomUUID(),
+        row: rec,
+      })
+    } else if (!r || localStorage.getItem(xpKey + ':last') !== id) {
       const history = profile()
       localStorage.setItem(
         xpKey,
@@ -602,7 +630,7 @@ export function createLobby({
     $('outcome').textContent = outcome
     $('award').textContent = rec.label + ' · +' + pts + ' XP'
     scores($('finalScores'), m, seat)
-    $('identity').disabled = !!r
+    $('syncLogin').disabled = !!r
     $('again').textContent = 'Play again'
     panel('result')
   }
@@ -711,35 +739,17 @@ export function createLobby({
     social({ friends: [], requests: [] })
     connection('Connecting…')
     const auth = { key }
-    xpKey = 'relay:guest'
-    if ($('identity').value === 'account') {
+    if (account) {
       try {
-        if (local || sessionStorage.getItem('lh-demo-tab-v3') === 'yes')
-          throw Error()
-        const f = await import('./firebase-sync.js')
-        const uid = await f.identify()
-        if (!uid) throw Error()
-        auth.identity = await f.arenaIdentity()
-        if (!auth.identity) throw Error()
+        auth.identity = await account.token()
+        auth.synced = true
         delete auth.key
-        xpKey =
-          'relay:' +
-          Array.from(
-            new Uint8Array(
-              await crypto.subtle.digest(
-                'SHA-256',
-                new TextEncoder().encode(uid),
-              ),
-            ).slice(0, 12),
-            (x) => x.toString(16).padStart(2, '0'),
-          ).join('')
       } catch {
-        note('Sign into LifeHub first or select Guest in Connection options.')
-        connection('Sign in needed')
+        connection('Reconnect')
+        note('Sign in again to reconnect.')
         return
       }
     }
-
     if (generation !== attempt) return
     const cache = readFriends()
     auth.saved = Object.keys(cache.names || {})
@@ -755,6 +765,13 @@ export function createLobby({
       if (ws !== socket) return
       me = null
       connection('Reconnect')
+      if (e.code === 4004) {
+        if (r) clearParty()
+        note('Game moved to another device. Reload here to resume.')
+        $('connect').textContent = 'Other device'
+        $('connect').disabled = true
+        return
+      }
       if (e.code >= 4001 && e.code <= 4003) {
         if (r) clearParty()
         note(
@@ -771,12 +788,267 @@ export function createLobby({
     }
   }
   $('connect').onclick = () => {
+    if (signing) return
     if (!me && socket?.readyState !== 0) connect()
     else ping()
   }
-  $('identity').onchange = () => {
-    if (!r) connect()
+  // Import Firebase only after an account opt-in. Invite links never switch identities.
+  const remember = 'iron:sync'
+
+  let authApi,
+    signing = false,
+    joinAfterAuth,
+    authTimer,
+    retrySave,
+    authVersion = 0
+  function lockAccount(yes) {
+    signing = yes
+    for (const id of [
+      'resumeAccount',
+      'googleLogin',
+      'gameEmail',
+      'gamePassword',
+      'closeAccount',
+      'signOutGame',
+      'start',
+      'syncLogin',
+      'peerJoin',
+      'peerHost',
+      'rename',
+    ])
+      $(id).disabled = yes
+    $('signinForm').querySelector('button:not([type])').disabled = yes
+    $('closeAccount').disabled = false
+    $('syncLogin').disabled = yes || !!r
   }
+  function status(state) {
+    const status = $('cloudStatus')
+    status.dataset.state = state
+    status.textContent = {
+      saving: 'Saving…',
+      pending: 'Save pending',
+      saved: 'Cloud saved',
+      loading: 'Loading career…',
+      guest: 'Guest · This device',
+    }[state]
+    $('saveRetry').hidden = state !== 'pending'
+    clearTimeout(retrySave)
+    if (state === 'pending' && account)
+      retrySave = setTimeout(() => account?.flush(), 20000)
+  }
+  function notifyCareer(data, state) {
+    if (account && data) {
+      career = data
+      const changedKit = data.kit !== kit
+      name = data.name
+      kit = data.kit
+      if (changedKit) equip()
+      profile()
+    }
+    status(state)
+  }
+  function save(op) {
+    if (!op || !account) return
+    try {
+      account.change(op)
+    } catch {
+      note('Storage unavailable. Keep this tab open and free up browser space.')
+      status('pending')
+    }
+  }
+  $('saveRetry').onclick = () => account?.flush()
+  addEventListener('online', () => {
+    if (account && $('cloudStatus').dataset.state === 'pending') account.flush()
+  })
+  let leaving = false
+  function signedOut() {
+    if (leaving) return
+    leaving = true
+    account?.close()
+    localStorage.removeItem(remember)
+    location.reload()
+  }
+  function disposeGuest() {
+    clearTimeout(retry)
+    const previous = socket
+    socket = null
+    previous?.close()
+    me = null
+    attempt++
+    friendInvite = null
+    $('incoming').hidden = true
+    social({ friends: [], requests: [] })
+    connection('Connecting…')
+  }
+  async function useAccount(method) {
+    if (signing || r || solo || online || busy || account) return
+    const version = ++authVersion
+    lockAccount(true)
+    disposeGuest()
+    status('loading')
+    $('authMessage').textContent = 'Opening your LifeHub career…'
+    try {
+      authApi ??= await import('./arena-cloud.js')
+      if (method === 'google' || method === 'email') {
+        await authApi.login(
+          method,
+          $('gameEmail').value.trim(),
+          $('gamePassword').value,
+        )
+      }
+      const uid = await authApi.session()
+      if (version !== authVersion) return
+      if (!uid) throw Error('Signed out')
+      const cloud = await authApi.openCareer(
+        uid,
+        (data, state) => {
+          if (version === authVersion) notifyCareer(data, state)
+        },
+        signedOut,
+      )
+      if (version !== authVersion) {
+        cloud.close()
+        return
+      }
+      account = cloud
+      xpKey = cloud.key
+      notifyCareer(cloud.profile, 'saved')
+      localStorage.setItem(remember, 'yes')
+      $('careerLabel').textContent = 'LifeHub · Synced career'
+      $('syncLogin').textContent = 'My account'
+      $('socialHelp').textContent =
+        'Friends sync with LifeHub. Use your account ID when adding friends on another device.'
+      if ($('accountDialog').open) $('accountDialog').close()
+      if ($('joinDialog').open) {
+        $('loginJoin').hidden = true
+        $('groupInfo').textContent = 'Joining as ' + name + ' · Cloud saves on'
+      }
+      note('LifeHub career loaded')
+    } catch (err) {
+      if (version !== authVersion) return
+      const message =
+        err.code === 'permission-denied'
+          ? 'Cloud saves are unavailable. Check the Firestore game rules.'
+          : err.code === 'auth/popup-blocked'
+            ? 'Allow the Google sign-in popup or use email.'
+            : err.code === 'auth/invalid-credential'
+              ? 'Check your LifeHub email and password.'
+              : err.message === 'Signed out'
+                ? 'Sign in to load your LifeHub career.'
+                : 'Could not load your account. Try again or play as a guest.'
+      $('authMessage').textContent = message
+      if (!$('accountDialog').open) note(message)
+      status('guest')
+      if (err.message === 'Signed out') localStorage.removeItem(remember)
+    } finally {
+      if (version === authVersion) {
+        clearTimeout(authTimer)
+        lockAccount(false)
+        $('gamePassword').value = ''
+        connect()
+      }
+    }
+  }
+  async function showAccount() {
+    if (signing || r || busy) return
+    $('authOptions').hidden = true
+    $('signOutGame').hidden = !account
+    $('authMessage').textContent = account
+      ? 'Signed in as ' +
+        name +
+        '. Signing out also signs you out of LifeHub on this browser.'
+      : 'Checking LifeHub…'
+    $('accountDialog').showModal()
+    if (account) return
+    if (local) {
+      $('authMessage').textContent = 'Use the public site for LifeHub sign-in.'
+      return
+    }
+    try {
+      authApi ??= await import('./arena-cloud.js')
+      const uid = await authApi.session()
+      $('resumeAccount').hidden = !uid
+      $('authOptions').hidden = false
+      $('authMessage').textContent = uid
+        ? 'Continue with the LifeHub account already signed in here, or sign in with another account.'
+        : ''
+    } catch {
+      $('authMessage').textContent =
+        'Sign-in service unavailable. Check your connection.'
+    }
+  }
+  $('syncLogin').onclick = showAccount
+  $('signinForm').onsubmit = (e) => {
+    e.preventDefault()
+    useAccount('email')
+  }
+  $('googleLogin').onclick = () => useAccount('google')
+  $('resumeAccount').onclick = () => useAccount('resume')
+  $('signOutGame').onclick = async () => {
+    if (!account) return
+    if ($('cloudStatus').dataset.state !== 'saved') {
+      $('authMessage').textContent =
+        'Wait for the save to finish before signing out.'
+      account.flush()
+      return
+    }
+    try {
+      await authApi.logout()
+      signedOut()
+    } catch {
+      $('authMessage').textContent = 'Sign-out failed. Try again.'
+    }
+  }
+  $('closeAccount').onclick = () => {
+    if (signing) {
+      authVersion++
+      lockAccount(false)
+      status('guest')
+      connect()
+    }
+    $('accountDialog').close()
+  }
+  $('accountDialog').oncancel = () => {
+    if (signing) {
+      authVersion++
+      lockAccount(false)
+      status('guest')
+      connect()
+    }
+  }
+  $('accountDialog').onclose = () => {
+    $('gamePassword').value = ''
+    if (joinAfterAuth) {
+      showJoin(joinAfterAuth)
+      joinAfterAuth = null
+    }
+  }
+  $('loginJoin').onclick = () => {
+    if (signing) return
+    joinAfterAuth = $('joinCode').value || ' '
+    $('joinDialog').close()
+    showAccount()
+  }
+  function boot() {
+    if (
+      !local &&
+      localStorage.getItem(remember) === 'yes' &&
+      sessionStorage.getItem('lh-demo-tab-v3') !== 'yes'
+    ) {
+      authTimer = setTimeout(() => {
+        if (!signing) return
+        ++authVersion
+        lockAccount(false)
+        status('guest')
+        note(
+          'Career load timed out. Guest mode is active. Retry sign-in to sync.',
+        )
+        connect()
+      }, 18000)
+      useAccount('restore')
+    } else connect()
+  }
+
   setInterval(() => {
     if (me) {
       if (performance.now() - lastPong > 24000) socket.close()
@@ -921,7 +1193,7 @@ export function createLobby({
   }
   document.addEventListener('pointerdown', unlock, { once: true })
   document.addEventListener('keydown', unlock, { once: true })
-  connect()
+  boot()
   return {
     finish,
     leave,

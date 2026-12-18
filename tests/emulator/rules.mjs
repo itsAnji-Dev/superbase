@@ -77,6 +77,7 @@ try {
   await assertSucceeds(deleteDoc(doc(a, record)))
   await assertFails(deleteDoc(doc(a, path)))
   console.log('Firestore rule checks passed')
+  await (await import('./arena.mjs')).verifyArena()
   await (await import('./migration.mjs')).verifyMigration(env)
   await (await import('./lite.mjs')).verifyLite()
 } finally {

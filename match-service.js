@@ -51,7 +51,6 @@ export function attach(server, hosted) {
   function linked(p, f) {
     return (
       f &&
-      p.verified === f.verified &&
       p.friends.has(f.tag) &&
       f.friends.has(p.tag) &&
       !p.blocked.has(f.tag) &&
@@ -150,11 +149,14 @@ export function attach(server, hosted) {
     if (
       !r ||
       r.members.some((f) => f.blocked.has(p.tag) || p.blocked.has(f.tag)) ||
-      r.verified !== p.verified ||
+      (r.quick && r.verified !== p.verified) ||
       r.phase !== 'wait' ||
       r.members.length >= modes[r.settings.mode].seats
     )
-      return fail(p, 'Room closed, full or in a different sign-in group.')
+      return fail(
+        p,
+        'Room closed, full or unavailable. Check the code with your host.',
+      )
     p.seat = [0, 1, 2, 3].find((i) => !r.members.some((f) => f.seat === i))
     p.room = r
     p.ready = r.quick
@@ -200,17 +202,8 @@ export function attach(server, hosted) {
         social(p)
         return
       }
-      if (
-        !f ||
-        f === p ||
-        f.verified !== p.verified ||
-        f.blocked.has(p.tag) ||
-        p.blocked.has(f.tag)
-      )
-        return fail(
-          p,
-          'Player unavailable. Check their ID and connection type.',
-        )
+      if (!f || f === p || f.blocked.has(p.tag) || p.blocked.has(f.tag))
+        return fail(p, 'Player unavailable. Check the player ID.')
       if (d.type === 'add') {
         if (
           !f.socket ||
@@ -233,6 +226,8 @@ export function attach(server, hosted) {
       ) {
         p.requests.delete(f.tag)
         f.requests.delete(p.tag)
+        p.removed?.delete(f.tag)
+        f.removed?.delete(p.tag)
         p.friends.add(f.tag)
         f.friends.add(p.tag)
       }
@@ -242,6 +237,7 @@ export function attach(server, hosted) {
         f.requests.delete(p.tag)
         p.friends.delete(f.tag)
         f.friends.delete(p.tag)
+        if (!f.socket) (f.removed ??= new Set()).add(p.tag)
         if (d.type === 'block' && p.blocked.size < 64) p.blocked.add(f.tag)
       }
       if (d.type === 'invite') {
@@ -412,7 +408,7 @@ export function attach(server, hosted) {
         if (socket.readyState !== 1) return
         const tag = digest.slice(0, 10).toUpperCase()
         const u = users.get(tag)
-        if (u && (u.digest !== digest || u.socket)) {
+        if (u && (u.digest !== digest || (u.socket && !verified))) {
           socket.close(4001, 'Player already online in another tab')
           return
         }
@@ -429,6 +425,22 @@ export function attach(server, hosted) {
           signal: 0,
           kit: 0,
         }
+        // A verified device loads the current Firestore roster before hello.
+        // Honor removals while the player was disconnected until they get the update.
+        if (u && verified && d.synced === true) {
+          const saved = tags(d.saved, 32)
+          for (const old of p.removed || []) saved.delete(old)
+          p.removed?.clear()
+          for (const id of p.friends)
+            if (!saved.has(id) && users.get(id)?.friends.has(p.tag))
+              saved.add(id)
+          p.friends = new Set([...saved].slice(0, 32))
+          p.blocked = new Set(
+            [...p.blocked, ...tags(d.blocked, 64)].slice(0, 64),
+          )
+        }
+        if (p.socket)
+          p.socket.close(4004, 'Your LifeHub game moved to another device.')
         p.socket = socket
         p.commands = 0
         p.last = 0

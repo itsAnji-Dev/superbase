@@ -65,5 +65,6 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Run the Node match server on Render Free in Singapore, with WebSocket input, server scoring, reconnection grace and a health endpoint.
 - [x] Add a private lobby, share links, guest IDs, mutual friends, room chat, mute, block, rematch voting, bot fill, FFA, team deathmatch, hardpoint, flag capture, loadouts, stereo audio and local career history.
 - [x] Verify a live duel in two independent Brave sessions, room chat, direct friend invite, linked admission, rematch, four-seat hardpoint with bot fill, team matchmaking, mid-match reload and loadout changes. A local four-client test checks motion replication and block enforcement. The production guest test ran on one computer.
-- [ ] Verify production sign-in across two physical devices and independent networks. Measure capacity before widening the player cap. Results and accepted friends use local browser storage. Ranked scoring, cloud progression and voice are outside this release.
+- [x] Publish owner-only game profile and match receipt rules, test concurrent saves, replay, account isolation and restoration with Firebase emulators, and support shared guest and account rooms.
+- [ ] Verify production sign-in on two physical devices. Measure capacity before widening the player cap. Ranked scoring and voice are outside this release.
 - [ ] Test mobile Safari on hardware. Expand the separate task rooms with movable furniture, trophies and placement sync.

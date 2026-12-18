@@ -101,7 +101,7 @@ const server = createServer(async (req, res) => {
     if (!hosted && req.url.startsWith('/game.html?')) req.url = '/game.html'
     if (
       req.method === 'GET' &&
-      /^\/(battle\.js|squad\.js|squad\.css|link\.js|arena-credits\.txt|icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|peer-local\.js|report\.ogg|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
+      /^\/(career\.js|battle\.js|squad\.js|squad\.css|link\.js|arena-credits\.txt|icon\.svg|game\.html|game\.css|arena\.js|game\.js|foundry\.js|peer-local\.js|report\.ogg|three-local\.js|[a-z-]+\.(?:glb|webp))$/.test(
         req.url,
       )
     ) {

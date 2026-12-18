@@ -1002,3 +1002,55 @@ body:has(#hud.locked) #matchUI button {
     font-size: min(14cqw, 42px);
   }
 }
+
+#accountBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+#menu #accountBox button {
+  min-height: 32px;
+  padding: 7px;
+  color: var(--ice);
+  border-color: #83efd552;
+}
+#menu #accountBox small {
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  text-transform: none;
+}
+#menu #accountBox small[data-state='pending'],
+#authMessage {
+  color: #ffaf81;
+}
+#accountDialog {
+  width: min(365px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+#accountDialog label {
+  display: block;
+  margin: 13px 0 0;
+  color: #cfdae5;
+}
+#accountDialog input {
+  display: block;
+  margin-top: 5px;
+  text-transform: none;
+}
+#accountDialog a {
+  border: none;
+  padding: 0;
+  background: none;
+  color: var(--ice);
+  letter-spacing: 0;
+}
+#signinForm p:empty {
+  display: none;
+}
+#accountDialog[open],
+#joinDialog[open] {
+  z-index: 10;
+}

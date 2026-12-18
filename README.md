@@ -6,7 +6,7 @@ Track tasks, money, projects and goals in one personal workspace. Sign in with G
 
 ## [Play Iron Relay ↗](https://itsanji-dev.github.io/superbase/v2/game.html)
 
-Launch the multiplayer arena directly. Pick **Private room** and **Copy invite link** to play with friends. You can also queue for a match or practice against bots across five modes and four maps. The free server may take about a minute to wake up. [Controls and multiplayer guide](ARENA.md)
+Choose **Sign in & sync** in the arena to keep friends, XP, rank and match history with your LifeHub account across devices. Pick **Private room** and **Copy invite link** to play with friends. You can also queue for a match or practice against bots across five modes and four maps. The free server may take about a minute to wake up. [Controls and multiplayer guide](ARENA.md)
 
 ## Jump to a module
 

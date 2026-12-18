@@ -4,8 +4,8 @@
 
 ## Play with friends
 
-1. Pick a mode and a map. Choose **Private room** and **Copy invite link**. Send it privately. Your friend opens the link and chooses **Join room**. Both players can use Guest. For account play both sign in to LifeHub first and explicitly select LifeHub account in Connection options.
-2. Alternatively, copy the ID below your callsign. A friend can paste it in **Player ID**, choose **Add** and wait for you to accept. **Invite** starts a private room if needed. Both browsers remember accepted contacts. Live presence and invitations require mutual recognition and a shared sign-in group.
+1. Pick a mode and a map. Choose **Private room** and **Copy invite link**. Send it privately. Your friend opens the link and chooses **Join room**. Players can join from different networks. Guests and signed-in players can share a private room.
+2. Alternatively, copy the ID below your callsign. A friend can paste it in **Player ID**, choose **Add** and wait for you to accept. **Invite** starts a private room if needed. Sign in before exchanging IDs to use the same identity on your other devices. Live presence and invitations require mutual recognition.
 3. In team modes you can switch sides before readying up. Use room chat while waiting. Everyone chooses **Ready up**, then the host chooses **Launch match**. Bots take open slots. A rematch starts when everyone votes for it. Exiting an active match ends it for everyone.
 4. **Find match** pairs the first two waiting players in the same mode and sign-in group, using the first player's map. The remaining seats use AI. **Practice with bots** runs in this tab without matchmaking.
 
@@ -19,7 +19,15 @@
 
 Click the field to capture the pointer. Use WASD to move, Shift to run, C to crouch, Shift + C to slide and F to jump. Left click or Space fires, right click aims, R reloads and Q swaps weapons. Tab shows scores, V sends the next quick signal and Alt + 1–6 selects a signal. Esc releases the pointer and P pauses practice. On touchscreens use the stick and drag the field to look. The Settings tab includes sensitivity, field of view, audio, graphics quality and callsign.
 
-Career shows your last 20 completed matches. XP, history, saved contacts, preferred kit and settings stay in this browser. Each completed game earns 20 XP, plus 10 per elimination and 50 for a win. Each 300 XP adds a cosmetic rank. Clearing site data removes browser progress. Task world uses the separate Tasks session and saves only on explicit edits. Cyan markers show open tasks, gold marks the selected task and green means complete.
+## Take your career to another device
+
+Select **Sign in & sync** in the operator panel. On mobile open **Friends** first. Use your existing LifeHub session, Google or email. Wait for **Cloud saved**. On another device, sign in with the same account. Your player ID, friends, blocks, rank, XP, wins, eliminations, deaths, last 20 completed matches, callsign and starting weapon follow you. Signing in elsewhere moves the game connection there. Sign out under **My account** on a shared device.
+
+Each completed game awards 20 XP, plus 10 per elimination and 50 for a win. Each 300 XP adds a rank. The rank is personal progression. It is client-writable and unsuitable for a competitive leaderboard. Guest progress stays on the guest browser. The first signed-in save can import previously cached progress tied to that same account. It never silently claims a guest's history. Video and input settings stay local. Live rooms and pending invitations expire.
+
+If **Save pending** appears, reconnect and use **Retry save** on that device. Wait for the saved indicator before switching devices. The sync queue stores pending changes under a per-account key. Firestore transactions update users/{uid}/arena/profile separately from personal records. An owner-only rounds subcollection prevents the same match from granting XP twice. A game uses the LifeHub sign-in provider and passes the ID token only to the fixed match service for verification. The friend list contains player IDs and callsigns. Passwords, chat and game frames are excluded from the profile.
+
+Task world uses the separate Tasks session and saves only on explicit edits. Cyan markers show open tasks, gold marks the selected task and green means complete.
 
 ## Asset manifest
 

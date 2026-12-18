@@ -22,6 +22,8 @@ files.push(
 )
 files.push(
   'battle.js',
+  'career.js',
+  'arena-cloud.js',
   'squad.js',
   'squad.css',
   'sunset.webp',
