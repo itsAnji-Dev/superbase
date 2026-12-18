@@ -55,6 +55,12 @@ export function cleanProfile(data) {
 }
 export function seedCareer(storage, key, name, kit) {
   if (!/^relay:[a-f0-9]{24}$/.test(key)) throw Error('Missing account')
+  return cachedCareer(storage, key, name, kit)
+}
+export function guestPreview(storage) {
+  return cachedCareer(storage, 'relay:guest', 'Guest', 0)
+}
+function cachedCareer(storage, key, name, kit) {
   const list = JSON.parse(storage.getItem(key + ':history') || '[]')
   const roster = JSON.parse(storage.getItem(key + ':contacts') || '{}')
   const history = list.slice(0, 20).map(record)
@@ -83,6 +89,17 @@ export function applyChange(data, op) {
     p.deaths += row.deaths
     p.xp += row.pts
     p.history = [row, ...p.history].slice(0, 20)
+  } else if (op.type === 'guest') {
+    const guest = cleanProfile(op.data)
+    for (const field of ['xp', 'matches', 'wins', 'kills', 'deaths'])
+      p[field] += guest[field]
+    p.history = [...p.history, ...guest.history].slice(0, 20)
+    // Preserve existing contacts and leave a slot for confirming a new request.
+    for (const [id, name] of Object.entries(guest.friends)) {
+      if (Object.keys(p.friends).length >= 31) break
+      if (id !== op.self && !(id in p.friends) && !p.blocked.includes(id))
+        p.friends[id] = name
+    }
   } else if (op.type === 'social') {
     for (const key of op.remove) delete p.friends[key]
     Object.assign(p.friends, op.add)
@@ -122,8 +139,9 @@ export function arenaStore(api, db, uid, current) {
       let profile = cleanProfile(snap.exists() ? snap.data() : seed)
       let write = !snap.exists()
       if (change) {
-        const token =
-          change.type === 'result' ? api.doc(ref, 'rounds', change.id) : null
+        const token = ['guest', 'result'].includes(change.type)
+          ? api.doc(ref, 'rounds', change.id)
+          : null
         if (!token || !(await tx.get(token)).exists()) {
           profile = applyChange(profile, change)
           if (token) tx.set(token, { savedAt: api.serverTimestamp() })

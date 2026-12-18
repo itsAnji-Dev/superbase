@@ -64,6 +64,16 @@ export async function verifyArena() {
     assert.equal(restored.friends.ABC123ABCD, 'Stone')
     assert.equal(restored.kills, 9)
     assert.equal(restored.deaths, 6)
+    const guest = {
+      type: 'guest',
+      id: 'guest-0123456789abcdef',
+      data: { ...seed, xp: 50 },
+      self: 'ABCDEF1234',
+    }
+    await one(seed, guest)
+    const replay = await two(seed, guest)
+    assert.equal(replay.xp, 350)
+    assert.equal(replay.friends.ABC123ABCD, 'Stone')
     const receipt = path + '/rounds/' + result.id
     for (const db of [connection('beta'), connection(null)]) {
       for (const at of [path, receipt]) {

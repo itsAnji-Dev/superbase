@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   seedCareer,
+  guestPreview,
   pendingCareer,
   applyChange,
   rosterChange,
@@ -81,4 +82,44 @@ test('interrupted result stays scoped to the player and replays on next login', 
   assert.equal(restored.xp, 100)
   assert.equal(restored.wins, 1)
   assert.equal(Object.keys(storage).length, 0)
+})
+
+test('guest imports preserve account identity, contacts, blocks and totals', () => {
+  const storage = memory()
+  storage.setItem('relay:guest', 200)
+  storage.setItem(
+    'relay:guest:history',
+    JSON.stringify([
+      { outcome: 'Victory', label: 'Duel', kills: 3, deaths: 1, pts: 100 },
+    ]),
+  )
+  storage.setItem(
+    'relay:guest:contacts',
+    JSON.stringify({
+      names: {
+        ABCD000001: 'Me',
+        ABCD000002: 'Old',
+        ABCD000003: 'Blocked',
+        ABCD000004: 'Juno',
+      },
+    }),
+  )
+  const base = {
+    ...seedCareer(storage, key, 'Scout', 1),
+    xp: 100,
+    blocked: ['ABCD000003'],
+    friends: { ABCD000002: 'Stone' },
+  }
+  const out = applyChange(base, {
+    type: 'guest',
+    data: guestPreview(storage),
+    self: 'ABCD000001',
+  })
+  assert.deepEqual(out.friends, { ABCD000002: 'Stone', ABCD000004: 'Juno' })
+  assert.deepEqual(
+    [out.xp, out.name, out.kit, out.wins, out.kills, out.deaths],
+    [300, 'Scout', 1, 1, 3, 1],
+  )
+  assert.equal(base.xp, 100)
+  assert.equal(guestPreview(storage).xp, 200)
 })

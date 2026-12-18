@@ -64,7 +64,9 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Exercise two-browser loopback matches, private session admission, mobile demo task completion, rejection of invalid credentials and bot navigation.
 - [x] Run the Node match server on Render Free in Singapore, with WebSocket input, server scoring, reconnection grace and a health endpoint.
 - [x] Add a private lobby, share links, guest IDs, mutual friends, room chat, mute, block, rematch voting, bot fill, FFA, team deathmatch, hardpoint, flag capture, loadouts, stereo audio and local career history.
-- [x] Verify a live duel in two independent Brave sessions, room chat, direct friend invite, linked admission, rematch, four-seat hardpoint with bot fill, team matchmaking, mid-match reload and loadout changes. A local four-client test checks motion replication and block enforcement. The production guest test ran on one computer.
+- [x] Verify a live duel in two independent Brave sessions, room chat, direct friend invite, linked admission, rematch, four-seat hardpoint with bot fill, team matchmaking, mid-match reload and loadout changes. A local four-client test checks motion replication and block enforcement. This first production guest test ran on one computer.
 - [x] Publish owner-only game profile and match receipt rules, test concurrent saves, replay, account isolation and restoration with Firebase emulators, and support shared guest and account rooms.
+- [x] Play a private duel from Windows and a separate [GitHub-hosted Ubuntu runner](https://github.com/itsAnji-Dev/superbase/actions/runs/50225530815) over the public Render service. Both guest clients received 246 snapshots and the same 3–0 result.
+- [x] Offer opt-in guest migration with a duplicate import receipt, preserving the local guest profile.
 - [ ] Verify production sign-in on two physical devices. Measure capacity before widening the player cap. Ranked scoring and voice are outside this release.
 - [ ] Test mobile Safari on hardware. Expand the separate task rooms with movable furniture, trophies and placement sync.
