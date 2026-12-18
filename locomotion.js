@@ -73,6 +73,11 @@ export function operator(bot, model, clips, rifle) {
   model.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true
+      if (o.material.map) {
+        // Preserve fabric detail when the sun is behind the operator.
+        o.material.emissiveMap = o.material.map
+        o.material.emissive.setRGB(0.125, 0.136, 0.145)
+      }
       o.frustumCulled = false
     }
     if (o.name.startsWith('mixamorig'))
@@ -131,6 +136,18 @@ export function operator(bot, model, clips, rifle) {
       anchor: null,
     }
   })
+  // Capture both sole orientations at mid-stance on the retargeted rig.
+  tracks.walk_F.weight = 1
+  const legPose = new Map()
+  for (const leg of feet) {
+    tracks.walk_F.time =
+      tracks.walk_F.getClip().duration * (leg.sign === 1 ? 0.26 : 0.76)
+    mixer.update(0)
+    leg.flat = rot(bot).invert().multiply(rot(leg.end))
+    for (const bone of [leg.a, leg.b, leg.end])
+      legPose.set(bone, bone.quaternion.clone())
+  }
+  tracks.walk_F.weight = 0
   const hands = feet.map(({ sign }) => {
     const k = sign === 1 ? 'Left' : 'Right'
     return {
@@ -265,7 +282,10 @@ export function operator(bot, model, clips, rifle) {
       0.18 + 0.64 * clamp(1 - (p.slide || 0) / 0.69),
     )
     model.position.set(0, 0, 0)
+    // Restore last frame's sampled rotations. Three skips unchanged keys.
+    for (const [bone, q] of legPose) bone.quaternion.copy(q)
     mixer.update(0)
+    for (const [bone, q] of legPose) q.copy(bone.quaternion)
     for (const [bone, q] of rest) bone.quaternion.copy(q)
     bot.updateMatrixWorld(true)
     const basis = rot(bot),
@@ -305,7 +325,10 @@ export function operator(bot, model, clips, rifle) {
       goal.lerp(center, idle)
       goal.addScaledVector(local(0, 0, 1), planted * 0.13 * low)
       const support = planted * smooth(ground, 0.68, 1)
-      goal.y += Math.max(0, floor - goal.y) * support
+      goal.y += Math.max(0, floor - goal.y) * ground
+      // Slide on the leading heel with the trailing knee folded outward.
+      if (leg.sign < 0)
+        goal.y += (bot.position.y + 0.127 - goal.y) * slide * ground
       if (
         first ||
         support < 0.85 ||
@@ -325,9 +348,11 @@ export function operator(bot, model, clips, rifle) {
       pole.lerp(natural, 1 - support * (0.72 + 0.24 * low))
       const foot = rot(leg.end)
       if (idle > 0.01) {
-        const facing = toe.clone().sub(ankle).normalize()
-        const flat = local(leg.sign * 0.23, -0.33, 1).normalize()
-        foot.slerp(quat().setFromUnitVectors(facing, flat).multiply(foot), idle)
+        const flat = basis
+          .clone()
+          .multiply(turn(0, leg.sign * 0.15, 0))
+          .multiply(leg.flat)
+        foot.slerp(flat, idle)
       }
       limb(leg.a, leg.b, leg.end, goal, pole, foot)
     }

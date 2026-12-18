@@ -20,6 +20,7 @@ export function probe(peer, waitMs = 120000) {
       moved = false,
       done = false,
       ready = false
+    const movement = [new Set(), new Set()]
     const timeout = setTimeout(
       () => finish(Error('Match probe timed out')),
       waitMs,
@@ -96,12 +97,25 @@ export function probe(peer, waitMs = 120000) {
               () =>
                 send('input', {
                   a: host ? 0 : Math.PI,
-                  z: frames < 13 ? 1 : 0,
-                  fire: host && frames >= 15,
+                  z: frames < 22 ? 1 : 0,
+                  run: frames < 22,
+                  duck: frames >= 16 && frames < 36,
+                  jump: frames >= 43 && frames < 52,
+                  lean: frames >= 62 && frames < 76 ? 1 : 0,
+                  fire: host && frames >= 84,
                   slot: 0,
                 }),
               33,
             )
+          game.players.forEach((p, i) => {
+            if (p.sprint > 0.8 && Math.hypot(p.vx, p.vz) > 4)
+              movement[i].add('sprint')
+            if (p.skid > 0.8) movement[i].add('slide')
+            if (p.low > 0.95 && !p.slide) movement[i].add('crouch')
+            if (p.y > 0.32) movement[i].add('jump')
+            if (p.land > 0.4) movement[i].add('land')
+            if (p.lean > 0.85) movement[i].add('peek')
+          })
           moved ||=
             Math.abs(game.players[0].z) < 8.75 &&
             Math.abs(game.players[1].z) < 8.75
@@ -109,6 +123,11 @@ export function probe(peer, waitMs = 120000) {
             assert.equal(game.winner, 0)
             assert.equal(game.players[0].kills, 3)
             assert(moved)
+            for (const seen of movement)
+              assert.equal(seen.size, 6, Array.from(seen).join(','))
+            console.log(
+              'Replicated sprint, slide, crouch, jump, landing and peek for both players',
+            )
             console.log(
               'Private cross-network duel passed: invitation, ready, movement from both peers, final score 3–0.',
               frames,
