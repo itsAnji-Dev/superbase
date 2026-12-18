@@ -9,6 +9,9 @@ BAMEN · FREE Military Soldier RIGGED (source skeleton)
 https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
 Quaternius · Universal Animation Library 1 and 2, CC0
 https://quaternius.com
+Locomotion · 100STYLE by Ian Mason, Sebastian Starke and Taku Komura
+https://zenodo.org/records/8127870 · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+Swat and Crouched cycles extracted and looped by Kwuang Tang, retargeted to the tactical suit for Iron Relay with stride alignment, ground correction and independent arm and leg animation.
 bumstrum (DJMaesen) · Fps arms
 https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412
 ccransh · FPS AK-74m animations and grip references

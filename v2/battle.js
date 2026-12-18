@@ -1,4 +1,13 @@
-import { spawn, move, clear, sight, pursuit, maps } from './arena.js'
+import {
+  spawn,
+  move,
+  eye,
+  hitTest,
+  clear,
+  sight,
+  pursuit,
+  maps,
+} from './arena.js'
 
 export const arenas = ['Copper Quay', 'Frost Depot', 'The Foundry', 'Crosswind']
 export const modes = {
@@ -58,6 +67,9 @@ export function controls(k = {}) {
     x: num(k.x, 1),
     z: num(k.z, 1),
     run: k.run === true,
+    lean: num(k.lean, 1),
+    ads: k.ads === true,
+    walk: k.walk === true,
     duck: k.duck === true,
     reload: k.reload === true,
     jump: k.jump === true,
@@ -157,8 +169,9 @@ function ai(m, p, idx) {
     b.nextCell = sight(m.map, p, end) ? end : pursuit(m.map, p, end)
   }
   const goal = b.nextCell
+  const look = q && eye(q)
   const a = q
-    ? Math.atan2(q.x - p.x, p.z - q.z)
+    ? Math.atan2(look.x - p.x, p.z - look.z)
     : Math.atan2(goal.x - p.x, p.z - goal.z)
   const turn = Math.atan2(Math.sin(a - b.angle), Math.cos(a - b.angle))
   b.angle += Math.sign(turn) * Math.min(Math.abs(turn), 0.085 + 0.04 * m.level)
@@ -168,15 +181,14 @@ function ai(m, p, idx) {
   const forward = distance(p, dest) > (dest === target ? 5.5 : 0.75) ? 0.8 : 0
   const sway = q ? Math.sin(m.elapsed * 2 + idx) * 0.48 : 0
   return {
+    run: !q && d > 0.7 && Math.abs(turn) < 0.32,
+    duck: !!q && forward === 0 && Math.cos(m.elapsed * 1.5 + idx) > 0.68,
     a: b.angle + Math.sin(m.elapsed * 4 + idx) * [0.058, 0.022, 0.006][m.level],
     x: (forward * (dx * Math.cos(b.angle) + dz * Math.sin(b.angle))) / d + sway,
     z: (forward * (dx * Math.sin(b.angle) - dz * Math.cos(b.angle))) / d,
     fire: !!q && Math.abs(turn) < 0.12,
     pitch: q
-      ? Math.atan2(
-          q.y - (q.duck ? 0.7 : 0) - p.y - 0.18,
-          Math.hypot(q.x - p.x, q.z - p.z),
-        )
+      ? Math.atan2(look.y - eye(p).y - 0.18, Math.hypot(q.x - p.x, q.z - p.z))
       : 0,
     slot: p.slot,
   }
@@ -220,29 +232,17 @@ function gun(m, p, k, i, dt) {
   p.lastShot = m.elapsed
   p.flash = 0.08
   p.cool = p.bot ? [0.66, 0.43, 0.31][m.level] : kits[p.slot].cadence
-  const s = Math.sin(p.a),
-    c = Math.cos(p.a)
+
   let at = -1,
     closest = 100,
     head = false
   for (const [j, q] of m.players.entries()) {
     if (i === j || !q.alive || p.team === q.team || q.shield > 0) continue
-    const x = q.x - p.x,
-      z = q.z - p.z,
-      range = x * s - z * c
-    const h = p.y + (p.duck ? 1 : 1.5) + Math.tan(p.pitch) * range - q.y
-    if (
-      range <= 0 ||
-      range > closest ||
-      h < 0 ||
-      h > (q.duck ? 1.33 : 1.9) ||
-      Math.abs(x * c + z * s) > 0.47 ||
-      !sight(m.map, p, q)
-    )
-      continue
-    closest = range
+    const hit = hitTest(m.map, p, q)
+    if (!hit || hit.depth > closest) continue
     at = j
-    head = h > (q.duck ? 1.13 : 1.56)
+    closest = hit.depth
+    head = hit.head
   }
   if (at < 0) return
   p.hit = 0.17

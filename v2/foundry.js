@@ -1,5 +1,6 @@
 import * as T from './three-local.js'
-import { maps } from './arena.js'
+import { operator } from './locomotion.js'
+import { maps, eye } from './arena.js'
 export async function foundry(renderer, scene, camera, world, progress) {
   const loader = new T.GLTFLoader(),
     textures = new T.TextureLoader(),
@@ -87,70 +88,8 @@ export async function foundry(renderer, scene, camera, world, progress) {
     }
     return copy
   }
-  function actor(bot, model) {
-    let mixer, action
-
-    function animate(name) {
-      name =
-        {
-          Idle: 'ready_idle',
-          Run_Gun: 'aim_run',
-          Jump: 'jump_loop',
-          Duck: 'aim_crouch_idle',
-          Idle_Shoot: 'aim_idle',
-        }[name] || name
-      if (!mixer || action?.getClip().name === name) return
-      const clip = assets.operator.animations.find((c) => c.name === name)
-      if (!clip) return
-      action?.fadeOut(0.15)
-      action = mixer.clipAction(clip).reset().fadeIn(0.15).play()
-    }
-
-    model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true
-        o.frustumCulled = false
-      }
-    })
-    bot.add(model)
-    mixer = new T.AnimationMixer(model)
-    animate('Idle')
-    mixer.update(0.2)
-    const right = model.getObjectByName('mixamorigRightHand_011'),
-      left = model.getObjectByName('mixamorigLeftHand_035')
-    const held = assets.third.scene.clone()
-    bot.add(held)
-    const vec = new T.Vector3(),
-      tip = new T.Vector3()
-    let support
-    model.traverse((o) => {
-      if (/^mixamorigLeftHand_/.test(o.name)) support = o
-    })
-    bot.userData.pose = () => {
-      if (!right || !support) return
-      bot.worldToLocal(right.getWorldPosition(vec))
-      bot.worldToLocal(support.getWorldPosition(tip))
-      held.position.copy(vec)
-      held.position.y += 0.045
-      held.quaternion.setFromRotationMatrix(
-        new T.Matrix4().lookAt(vec, tip, new T.Vector3(0, 1, 0)),
-      )
-      held.scale.setScalar(0.44)
-    }
-
-    const fire = new T.PointLight(0xff9a42, 0, 2.2)
-    fire.position.set(0, 1.5, 0.7)
-    bot.add(fire)
-    return {
-      bot,
-      animate,
-      fire,
-      step(dt) {
-        mixer.update(dt)
-        bot.userData.pose()
-      },
-    }
-  }
+  const actor = (group, model) =>
+    operator(group, model, assets.operator.animations, assets.third.scene)
   function marker(text, color) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 96
@@ -211,19 +150,20 @@ export async function foundry(renderer, scene, camera, world, progress) {
     scene.add(line)
     return line
   })
-  function drawPlayers(m, seat, time, dt) {
+  function drawPlayers(m, seat, time, dt = 0.016, playerView = null) {
     for (const [i, line] of streaks.entries()) {
       const p = m?.players[i]
       line.visible = !!(p && p.flash > 0 && p.alive && i !== seat)
       if (!line.visible) continue
+      const origin = eye(p)
       const dx = Math.sin(p.a),
         dz = -Math.cos(p.a),
-        h = p.y + (p.duck ? 0.95 : 1.42),
+        h = origin.y - 0.08,
         dy = Math.tan(p.pitch)
       let distance = 22
       for (let n = 0.2; n < 22; n += 0.25) {
-        const x = p.x + dx * n,
-          z = p.z + dz * n
+        const x = origin.x + dx * n,
+          z = origin.z + dz * n
         if (
           Math.max(Math.abs(x), Math.abs(z)) >= 12 ||
           maps[m.map].some(
@@ -238,8 +178,13 @@ export async function foundry(renderer, scene, camera, world, progress) {
       const pos = line.geometry.attributes.position
       const start = Math.min(distance, 1 + Math.max(0, 0.08 - p.flash) * 160)
       const end = Math.min(distance, start + 3.5)
-      pos.setXYZ(0, p.x + dx * start, h + dy * start, p.z + dz * start)
-      pos.setXYZ(1, p.x + dx * end, h + dy * end, p.z + dz * end)
+      pos.setXYZ(
+        0,
+        origin.x + dx * start,
+        h + dy * start,
+        origin.z + dz * start,
+      )
+      pos.setXYZ(1, origin.x + dx * end, h + dy * end, origin.z + dz * end)
       pos.needsUpdate = true
     }
 
@@ -247,9 +192,21 @@ export async function foundry(renderer, scene, camera, world, progress) {
     ring.visible = false
     actors.forEach((a, i) => {
       a.bot.visible = !m && i === 0
-      if (!m) a.fire.intensity = 0
+      if (!m) {
+        a.dead = true
+        if (i === 0) a.pose({ a: 0, y: 0, vx: 0, vz: 0 }, dt, false, true)
+      }
     })
     if (!m) return
+    const local = actors[3]
+    local.bot.visible = !!playerView
+    if (playerView) {
+      const b = local.bot
+      b.position.set(playerView.x, playerView.y, playerView.z)
+      b.rotation.y = Math.PI - playerView.a
+      local.pose(playerView, dt, local.dead)
+      local.dead = false
+    } else local.dead = true
     const self = m.players[seat]
     let j = 0
     for (const [id, q] of m.players.entries()) {
@@ -263,23 +220,33 @@ export async function foundry(renderer, scene, camera, world, progress) {
         continue
       }
       const dist = Math.hypot(q.x - b.position.x, q.z - b.position.z)
-      if (dist > 0.025) a.moved = time
-      const amount = a.dead || dist > 2.2 ? 1 : 1 - Math.exp(-dt * 24)
-      b.position.lerp(target.set(q.x, q.y, q.z), amount)
-      a.dead = false
-      b.rotation.y = Math.PI - q.a
-      a.fire.intensity = q.flash > 0 ? 2 : 0
-      a.animate(
-        q.y
-          ? 'Jump'
-          : q.duck
-            ? 'Duck'
-            : q.flash > 0 || time - (a.moved || 0) > 170
-              ? 'Idle_Shoot'
-              : 'Run_Gun',
+      const snap = a.dead || dist > 2.2
+      // Render between network updates. Cap extrapolation when packets stop.
+      if (snap || q.x !== a.x || q.z !== a.z || q.y !== a.y || q.vy !== a.vy) {
+        a.x = q.x
+        a.z = q.z
+        a.y = q.y
+        a.vy = q.vy
+        a.sample = time
+      }
+      const gapSeconds = Math.min(0.049, Math.max(0, time - a.sample) * 0.001)
+      const amount = snap ? 1 : 1 - Math.exp(-dt * 26)
+      b.position.lerp(
+        target.set(
+          q.x + (q.vx || 0) * gapSeconds,
+          Math.max(0, q.y + (q.vy || 0) * gapSeconds - 6.4 * gapSeconds ** 2),
+          q.z + (q.vz || 0) * gapSeconds,
+        ),
+        amount,
       )
+      const gap = Math.PI - q.a - b.rotation.y
+      b.rotation.y +=
+        Math.atan2(Math.sin(gap), Math.cos(gap)) *
+        (snap ? 1 : 1 - Math.exp(-dt * 24))
+      a.pose(q, dt, snap)
+      a.dead = false
       if (m.mode && self.team === q.team)
-        mark(b.position.x, q.y + 2.08, b.position.z, 2, 0.62)
+        mark(b.position.x, eye(q).y + 0.52, b.position.z, 2, 0.62)
     }
     if (!m.mode) return
     const hover = Math.sin(time / 300) * 0.09
@@ -317,7 +284,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
     crates.position.x = 0.5
 
     const source = assets.operator.scene
-    const spare = [cloneRig(source), cloneRig(source)]
+    const spare = [cloneRig(source), cloneRig(source), cloneRig(source)]
     actors.push(actor(bot, source))
     for (const model of spare) {
       const group = new T.Group()
@@ -642,14 +609,14 @@ export async function foundry(renderer, scene, camera, world, progress) {
     bot,
     gun,
     drawPlayers,
-    animate: actors[0]?.animate,
+
     update(dt, slot, firing, reload = 0) {
       if (particles.visible) {
         for (let i = 1; i < dots.length; i += 3)
           dots[i] = (dots[i] + dt * (active === 1 ? -1.2 : 0.38) + 12) % 12
         flakes.attributes.position.needsUpdate = true
       }
-      for (const a of actors) if (a.bot.visible) a.step(dt)
+
       weapons.forEach((o, i) => {
         o.visible = slot === i
         const magazine = o.getObjectByName('Magazine')

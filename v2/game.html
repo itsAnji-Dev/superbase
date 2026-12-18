@@ -114,9 +114,11 @@
             <button id="sound">Audio on</button
             ><button id="eco">Graphics · Auto</button>
           </div>
+          <button id="perspective">View · First person</button>
           <p>
-            WASD move · Shift sprint · C crouch or slide · F jump · R reload · Q
-            switch · P pause solo · Tab scores · V quick signal.
+            WASD move · Alt walk · Shift sprint · C crouch or slide · F jump · Q
+            / E peek · R reload · X swap · T view · P pause solo · Tab scores ·
+            V signal.
           </p>
           <p>
             Click the field to capture the mouse. Left click fires, right click
@@ -298,8 +300,8 @@
     <div id="matchUI" hidden>
       <div id="controlsTip" hidden>
         <span
-          >Click to capture mouse　·　WASD move　·　Left fire　·　Right
-          aim　·　Esc release</span
+          >Click to aim · Shift sprint · C slide · F jump · Q / E peek · T view
+          · X swap</span
         ><span>Drag to look · Push stick farther to sprint</span>
       </div>
       <div id="medal"></div>
@@ -319,6 +321,13 @@
       <input readonly id="copy" hidden aria-label="Room code" />
       <div id="aim">＋</div>
       <div id="stick"><i></i></div>
+      <div id="peeks">
+        <button id="leanLeft" aria-pressed="false" aria-label="Peek left">
+          ↖</button
+        ><button id="leanRight" aria-pressed="false" aria-label="Peek right">
+          ↗
+        </button>
+      </div>
       <div id="combat">
         <button id="duck" aria-pressed="false">Crouch</button
         ><button id="zoom">Aim</button><button id="swap">Swap</button
