@@ -132,7 +132,7 @@
           >
         </section>
         <section id="career" hidden class="panel">
-          <small>On this device</small>
+          <small id="careerLabel">On this device</small>
           <h1>Career</h1>
           <div id="history"></div>
         </section>
@@ -174,6 +174,11 @@
           </div>
         </div>
         <div id="progress"><div></div></div>
+        <div id="accountBox">
+          <button id="syncLogin" disabled>Sign in &amp; sync</button>
+          <small id="cloudStatus" role="status">Guest · This device</small>
+          <button id="saveRetry" hidden>Retry save</button>
+        </div>
         <button id="myTag">Connecting…</button>
         <div class="bar"><small>Friends</small><b id="friendCount"></b></div>
         <form id="addFriend">
@@ -205,20 +210,13 @@
         <div id="requests"></div>
         <div id="friends"></div>
         <p id="socialHelp">
-          Friends are saved in this browser. Share your player ID to add friends
-          or send a private room link.
+          Share your player ID to add friends or send a private room link.
         </p>
         <details>
           <summary>Connection options</summary>
-          <label class="row"
-            >Play as<select id="identity">
-              <option value="guest">Guest</option>
-              <option value="account">LifeHub account</option>
-            </select></label
-          >
           <p>
-            Both players must use the same sign-in group. A free instance can
-            take a minute to wake up.
+            Guest and account players can share a private room. The free server
+            may need a minute to wake up.
           </p>
           <details>
             <summary>Peer-hosted duel</summary>
@@ -232,6 +230,45 @@
       </section>
       <div id="message" role="status"></div>
     </main>
+    <dialog id="accountDialog">
+      <form id="signinForm">
+        <small>Iron Relay · LifeHub</small>
+        <h2>Play anywhere</h2>
+        <p id="loginHelp">
+          Sync friends, rank, XP, match history and loadout with your LifeHub
+          account. Guest progress stays separate.
+        </p>
+        <div id="authOptions" hidden>
+          <button type="button" id="resumeAccount" class="action" hidden>
+            Use signed-in LifeHub account
+          </button>
+          <button type="button" id="googleLogin">Continue with Google</button>
+          <label
+            >Email<input
+              id="gameEmail"
+              name="email"
+              type="email"
+              required
+              autocomplete="username"
+          /></label>
+          <label
+            >Password<input
+              id="gamePassword"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+          /></label>
+          <button class="action">Sign in with email</button>
+          <p>New here? <a href="./index.html">Create a LifeHub account</a></p>
+        </div>
+        <p id="authMessage" role="status"></p>
+        <button type="button" id="signOutGame" hidden>
+          Sign out of LifeHub
+        </button>
+        <button type="button" id="closeAccount">Close</button>
+      </form>
+    </dialog>
     <dialog id="joinDialog">
       <form id="joinForm">
         <small>Private room</small>
@@ -245,6 +282,7 @@
         />
         <p id="groupInfo"></p>
         <button class="action">Join room</button
+        ><button type="button" id="loginJoin">Sign in before joining</button
         ><button type="button" id="cancelJoin">Cancel</button>
       </form>
     </dialog>
