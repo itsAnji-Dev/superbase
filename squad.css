@@ -1054,3 +1054,39 @@ body:has(#hud.locked) #matchUI button {
 #joinDialog[open] {
   z-index: 10;
 }
+
+#perspective {
+  width: 100%;
+  margin-top: 8px;
+}
+#peeks {
+  display: none;
+  pointer-events: auto;
+}
+@media (pointer: coarse) {
+  .battle #peeks {
+    display: flex;
+    position: fixed;
+    right: calc(6vw + 96px);
+    bottom: calc(14vh + 82px);
+    gap: 6px;
+  }
+  #hud #peeks button {
+    width: 42px;
+    height: 42px;
+    line-height: 16px;
+    padding: 0;
+    font-size: 22px;
+    touch-action: manipulation;
+  }
+  #hud #peeks [aria-pressed='true'],
+  #hud #duck[aria-pressed='true'] {
+    background: #9af4df;
+    color: #0e1819;
+  }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  .battle #peeks {
+    bottom: calc(18vh + 24px);
+  }
+}

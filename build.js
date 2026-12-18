@@ -37,6 +37,8 @@ files.push(
   'arena.js',
   'game.css',
   'foundry.js',
+  'locomotion.js',
+  'perspective.js',
   ...[
     'barrel.glb',
     'barrier.glb',

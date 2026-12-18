@@ -68,5 +68,6 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Publish owner-only game profile and match receipt rules, test concurrent saves, replay, account isolation and restoration with Firebase emulators, and support shared guest and account rooms.
 - [x] Play a private duel from Windows and a separate [GitHub-hosted Ubuntu runner](https://github.com/itsAnji-Dev/superbase/actions/runs/50225530815) over the public Render service. Both guest clients received 246 snapshots and the same 3–0 result.
 - [x] Offer opt-in guest migration with a duplicate import receipt, preserving the local guest profile.
+- [x] Retarget 11 directional gait cycles and add two-hand rifle placement, a sprint slide, takeoff and landing, crouched travel, a shoulder view and replicated peeking. Test movement on a four-client server and exercise desktop and phone-sized touch controls in Brave.
 - [ ] Verify production sign-in on two physical devices. Measure capacity before widening the player cap. Ranked scoring and voice are outside this release.
 - [ ] Test mobile Safari on hardware. Expand the separate task rooms with movable furniture, trophies and placement sync.

@@ -17,7 +17,21 @@
 | Hardpoint | 2v2 | Control the moving zone for 40 seconds |
 | Capture the flag | 2v2 | Return two enemy flags while yours is home |
 
-Click the field to capture the pointer. Use WASD to move, Shift to run, C to crouch, Shift + C to slide and F to jump. Left click or Space fires, right click aims, R reloads and Q swaps weapons. Tab shows scores, V sends the next quick signal and Alt + 1–6 selects a signal. Esc releases the pointer and P pauses practice. On touchscreens use the stick and drag the field to look. The Settings tab includes sensitivity, field of view, audio, graphics quality and callsign.
+Click the field to capture the pointer. **T** toggles between first person and [over the shoulder](https://itsanji-dev.github.io/superbase/v2/game.html?view=shoulder). Right click aims down the sights. Tight cover brings the camera back to the player's eyes. You can also select the camera under **Settings**.
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Walk, jog, sprint | Hold Alt with WASD for slow steps, use WASD to jog, Shift + W to sprint | Push the stick progressively farther |
+| Slide | Press C while sprinting forward | Tap Crouch at full sprint |
+| Crouch | Hold C | Tap Crouch again to stand |
+| Jump | F | Jump |
+| Peek | Hold Q for left, E for right | Tap a diagonal arrow, then tap it again to return |
+| Shoot and aim | Left click or Space to fire, right click to aim | Fire and Aim |
+| Reload and swap | R to reload, X to swap or 1 and 2 to select | Reload and Swap |
+
+Press Tab for scores, V for the next quick signal or Alt + 1–6 to choose one. Esc releases the pointer and P pauses practice. Drag the field to look on touchscreens.
+
+The operator uses directional 100STYLE motion capture with separate arm and leg poses. Distance travelled controls the gait cycle. The server resolves acceleration, jump height, crouch, slide and lean. Camera height and shot tests use the same posture. See [animation and model credits](arena-credits.txt).
 
 ## Take your career to another device
 

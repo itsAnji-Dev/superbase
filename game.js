@@ -1,3 +1,4 @@
+import { perspective } from './perspective.js'
 import { maps, spawn, clear, move, sight } from './arena.js'
 import { advance, bases } from './battle.js'
 import { createLobby } from './squad.js'
@@ -46,13 +47,28 @@ async function init() {
 
   $('quality').textContent = low ? 'Eco' : 'Auto'
   const { foundry } = await import('./foundry.js')
-  const { bot, gun, animate, update, build, drawPlayers } = await foundry(
+  const { bot, gun, update, build, drawPlayers } = await foundry(
     renderer,
     scene,
     camera,
     world,
     (i, n) => ($('start').textContent = 'Loading models · ' + i + ' / ' + n),
   )
+  const pov = perspective(camera, gun)
+  let third =
+    new URL(location.href).searchParams.get('view') === 'shoulder' ||
+    localStorage.getItem('iron:view') === 'shoulder'
+  function showView() {
+    $('perspective').textContent = third
+      ? 'View · Over shoulder'
+      : 'View · First person'
+  }
+  $('perspective').onclick = () => {
+    third = !third
+    localStorage.setItem('iron:view', third ? 'shoulder' : 'first')
+    showView()
+  }
+  showView()
   const viewModel = new T.Scene(),
     weaponCamera = new T.PerspectiveCamera(52, camera.aspect, 0.015, 4)
   viewModel.add(weaponCamera)
@@ -102,7 +118,38 @@ async function init() {
     osc.start(at)
     osc.stop(at + duration)
   }
-  function surround(game, me, time) {
+  // A boot contact has a short low impact followed by a softer surface scrape.
+  let texture
+  function contact(volume, pan, duration, cutoff, weight) {
+    if (!audio || muted) return
+    if (!texture) {
+      texture = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
+      const samples = texture.getChannelData(0)
+      for (let i = 0; i < samples.length; i++)
+        samples[i] = Math.random() * 2 - 1
+    }
+    const t = audio.currentTime
+    const noise = audio.createBufferSource(),
+      filter = audio.createBiquadFilter(),
+      gain = audio.createGain(),
+      stereo = audio.createStereoPanner()
+    stereo.pan.value = pan
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(cutoff, t)
+    filter.frequency.exponentialRampToValueAtTime(290, t + duration)
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.linearRampToValueAtTime(volume, t + 0.008)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+    noise.buffer = texture
+    noise
+      .connect(filter)
+      .connect(gain)
+      .connect(stereo)
+      .connect(audio.destination)
+    noise.start(t, Math.random() * 0.22, duration)
+    if (weight) cue(99 + Math.random() * 17, volume * weight, 0.126, pan)
+  }
+  function surround(game, me) {
     for (const [j, q] of game.players.entries()) {
       const last = heard[j]
       if (last && q.alive) {
@@ -124,15 +171,28 @@ async function init() {
         }
         if (q === me && q.med > last.med && q.med > 0) cue(2100, 0.04, 0.18)
         if (q === me && q.slot !== last.slot) cue(465)
-        if (
-          Math.hypot(q.x - last.x, q.z - last.z) > 0.001 &&
-          q.y === 0 &&
-          !q.duck &&
-          time > last.next
-        ) {
-          cue(128, (q === me ? 0.055 : 0.12) / (1 + d * 0.23), 0.13, pan)
-          last.next = time + (q === me && keys.has('ShiftLeft') ? 240 : 350)
-        }
+        const speed = Math.hypot(q.vx, q.vz)
+        const volume = (q === me ? 0.115 : 0.18) / (1 + d * 0.18)
+        const cut = game.map === 1 ? 1100 : 2050
+        if (q.land > last.land + 0.1)
+          contact(volume * 1.7, pan, 0.29, cut, 0.77)
+        if (q.slide > last.slide + 0.1)
+          contact(volume * 1.24, pan, 0.67, cut * 1.25, 0.27)
+        if (!q.slide && !q.y && speed > 0.18 && last.alive) {
+          const stride =
+            q.low > 0.5 ? 0.36 : speed < 2 ? 0.55 : 0.74 + 0.2 * (speed - 3)
+          last.dist += Math.min(0.42, Math.hypot(q.x - last.x, q.z - last.z))
+          if (last.dist >= stride) {
+            last.dist -= stride
+            contact(
+              volume * (q.duck ? 0.36 : 1 + 0.38 * q.sprint),
+              pan,
+              0.19,
+              cut,
+              0.46,
+            )
+          }
+        } else last.dist = 0
       }
       heard[j] = {
         shot: q.shot,
@@ -143,7 +203,10 @@ async function init() {
         reload: q.reload,
         x: q.x,
         z: q.z,
-        next: last?.next || 0,
+        dist: last?.dist || 0,
+        slide: q.slide,
+        land: q.land,
+        alive: q.alive,
       }
     }
   }
@@ -212,6 +275,8 @@ async function init() {
   $('pause').onclick = pauseGame
   function reset() {
     keys.clear()
+    for (const id of ['leanLeft', 'leanRight'])
+      $(id).setAttribute('aria-pressed', 'false')
     scope = false
     $('duck').setAttribute('aria-pressed', 'false')
     releaseStick()
@@ -229,7 +294,11 @@ async function init() {
     if (e.code === 'KeyP' && !e.repeat) pauseGame()
     if (paused) return
     keys.add(e.code)
-    if (e.code === 'KeyQ' && !e.repeat) slot = 1 - slot
+    if (e.code === 'KeyX' && !e.repeat) slot = 1 - slot
+    if (e.code === 'Digit1' && !e.altKey) slot = 0
+    if (e.code === 'Digit2' && !e.altKey) slot = 1
+    if (!world && e.code === 'KeyT' && !e.repeat) $('perspective').click()
+    if (e.code === 'AltLeft') e.preventDefault()
     if (e.code === 'Space') e.preventDefault()
     if (
       e.code === 'Escape' &&
@@ -326,6 +395,19 @@ async function init() {
       else keys.delete('KeyC')
       $('duck').setAttribute('aria-pressed', String(down))
     }
+    for (const [id, key] of [
+      ['leanLeft', 'KeyQ'],
+      ['leanRight', 'KeyE'],
+    ]) {
+      $(id).onclick = () => {
+        const on = !keys.has(key)
+        keys.delete('KeyQ')
+        keys.delete('KeyE')
+        if (on) keys.add(key)
+        $('leanLeft').setAttribute('aria-pressed', String(keys.has('KeyQ')))
+        $('leanRight').setAttribute('aria-pressed', String(keys.has('KeyE')))
+      }
+    }
     $('swap').onclick = () => (slot = 1 - slot)
     $('zoom').onclick = () => (scope = !scope)
     $('jump').onclick = () => {
@@ -347,7 +429,10 @@ async function init() {
       a: aim,
       pitch,
       slot,
-      run: keys.has('ShiftLeft') || !!stick.sprint,
+      lean: world ? 0 : held('KeyE') - held('KeyQ'),
+      ads: scope,
+      walk: keys.has('AltLeft'),
+      run: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!stick.sprint,
       duck: keys.has('KeyC'),
       jump: keys.has('KeyF'),
       x: held('KeyD') - held('KeyA') + stick.x,
@@ -446,6 +531,8 @@ async function init() {
     lastShot = 0
     heard.length = 0
     wasAlive = true
+    pov.reset()
+    ads = 0
     step = 0
     slot = 0
     lastAmmo = 16
@@ -771,11 +858,13 @@ async function init() {
         : 0,
     )
     ads += ((scope ? 1 : 0) - ads) * Math.min(1, dt * 14)
-    camera.fov = playing && !world ? Number($('fov').value) - 24 * ads : 63
-    camera.updateProjectionMatrix()
+    let body = null
+    if (!playing || world) {
+      camera.fov = 63
+      camera.updateProjectionMatrix()
+    }
     if (!playing) {
-      drawPlayers(null)
-      animate('Idle')
+      drawPlayers(null, 0, time, dt)
       camera.position.set(0, 1.33, innerWidth > 720 ? 3.48 : 3.84)
       camera.rotation.set(
         0,
@@ -809,45 +898,14 @@ async function init() {
             aim = index % 2 ? Math.PI : 0
             pitch = 0
             scope = false
+            pov.reset()
             prediction = { ...p }
           }
           wasAlive = p.alive
-          surround(m, p, time)
+          surround(m, p)
           club.hud(m, index)
         }
         plot(p)
-        drawPlayers(ready ? m : null, index, time, dt)
-
-        const kick = Math.max(0, p.flash),
-          reload = Math.sin(
-            (Math.max(0, p.reload) * Math.PI) / (m.mode ? 1.35 : 1.1),
-          )
-        const walking = Math.min(1, Math.hypot(input().x, input().z))
-        const sprint =
-          keys.has('ShiftLeft') &&
-          walking &&
-          !scope &&
-          !keys.has('Space') &&
-          !p.duck
-        const bob =
-          (sprint ? 0.008 : 0.004) *
-          walking *
-          Math.cos(time * (sprint ? 0.024 : 0.018))
-        gun.position.set(
-          Math.min(0.072, camera.aspect * 0.064) * (1 - ads) +
-            0.003 * (1 - ads) * walking * Math.sin(time * 0.009),
-          -0.139 +
-            (slot ? 0.0064 : 0.0143) * ads -
-            (1 - ads) * bob +
-            (sprint ? 0.035 : 0) -
-            0.06 * reload,
-          -0.315 + 0.028 * ads + 0.19 * kick,
-        )
-        gun.rotation.set(
-          0.32 * kick - 0.32 * reload,
-          0.045 * (1 - ads) + (sprint ? 0.18 : 0),
-          0.04 * (1 - ads) - 0.7 * reload - (sprint ? 0.29 : 0),
-        )
         if (m.mode ? p.shot > lastShot : p.ammo < lastAmmo) sound()
         if (m.mode) lastShot = p.shot
         $('aim').style.color = p.hit > 0 ? '#ff9f62' : 'white'
@@ -887,18 +945,26 @@ async function init() {
           prediction = { ...p }
         view = prediction
       }
-      camera.position.set(
-        view.x,
-        view.y + (p.alive === false ? 0.56 : p.duck ? 1 : 1.5),
-        view.z,
-      )
-
-      camera.rotation.set(pitch, -aim, 0, 'YXZ')
+      if (world) {
+        camera.position.set(view.x, view.y + 1.5, view.z)
+        camera.rotation.set(pitch, -aim, 0, 'YXZ')
+      } else {
+        body = pov.follow(m, p, view, dt, {
+          aim,
+          pitch,
+          ads,
+          slot,
+          third: third && ready,
+          fov: Number($('fov').value),
+        })
+        $('aim').style.top = body ? '42%' : '50%'
+        drawPlayers(ready ? m : null, index, time, dt, body)
+      }
     }
     renderer.autoClear = true
     gun.visible = false
     renderer.render(scene, camera)
-    if (playing && !world && m.players[index].alive !== false) {
+    if (!body && playing && !world && m.players[index].alive !== false) {
       renderer.autoClear = false
       renderer.clearDepth()
       gun.visible = true
