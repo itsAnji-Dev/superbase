@@ -94,3 +94,66 @@ test('reload stages move a magazine, reseat it, then cycle the action', async ()
   assert.equal(reloadPose(0.28).drop, 0)
   assert.equal(reloadPose(0.16).bolt, 1)
 })
+
+// Load the same skeleton and animation tracks without requiring a GPU or texture decoder.
+test('both hands keep their weapon contacts while the operator turns, moves and leans', async () => {
+  const T = await import('../three-local.js')
+  const { operator } = await import('../locomotion.js')
+  async function rig(file) {
+    const data = readFileSync(new URL('../' + file + '.glb', import.meta.url))
+    const n = data.readUInt32LE(12)
+    const gltf = JSON.parse(data.subarray(20, 20 + n))
+    gltf.materials = gltf.materials.map(({ name }) => ({ name }))
+    delete gltf.images
+    delete gltf.textures
+    data.fill(32, 20, 20 + n)
+    data.write(JSON.stringify(gltf), 20, n)
+    return new T.GLTFLoader().parseAsync(
+      data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+      '',
+    )
+  }
+  const [actor, weapon] = await Promise.all([rig('operator'), rig('third')])
+  const bot = new T.Group()
+  let fighter
+  const previous = globalThis.document
+  try {
+    globalThis.document = {
+      createElement: () => ({
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop() {} }),
+          fillRect() {},
+        }),
+      }),
+    }
+    fighter = operator(bot, actor.scene, actor.animations, weapon.scene)
+  } finally {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  }
+  const gun = bot.children.find((o) => o.getObjectByName('Magazine'))
+  const gloves = []
+  bot.traverse((o) => {
+    if (/(Left|Right)HandMiddle1_/.test(o.name)) gloves.push(o)
+  })
+  assert.equal(gloves.length, 2)
+  const local = (o) => gun.worldToLocal(o.getWorldPosition(new T.Vector3()))
+  fighter.pose(spawn(0), 1 / 60, true, true)
+  const carry = gloves.map(local)
+  assert(carry.some((x) => x.z > 0.21) && carry.some((x) => x.z < -0.05))
+  for (const pitch of [-1.05, 0, 1.05])
+    for (const action of [
+      {},
+      { low: 1 },
+      { lean: 1 },
+      { lean: -1 },
+      { sprint: 1, vz: -5 },
+      { skid: 1, slide: 0.5 },
+      { y: 0.4, vy: 1 },
+    ]) {
+      bot.rotation.y += 0.75
+      fighter.pose({ ...spawn(0), pitch, ...action }, 1 / 60, true)
+      for (const [i, hand] of gloves.entries())
+        assert(local(hand).distanceTo(carry[i]) < 0.001)
+    }
+})
