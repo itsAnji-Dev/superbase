@@ -7,9 +7,16 @@ import {
   sight,
   pursuit,
   maps,
+  basin,
 } from './arena.js'
 
-export const arenas = ['Copper Quay', 'Frost Depot', 'The Foundry', 'Crosswind']
+export const arenas = [
+  'Copper Quay',
+  'Frost Depot',
+  'The Foundry',
+  'Crosswind',
+  'Cinder Basin',
+]
 export const modes = {
   duel: {
     label: 'Duel',
@@ -50,6 +57,13 @@ export const bases = [
   [0, 10],
   [0, -10],
 ]
+export const flagBases = (map) =>
+  map === basin
+    ? [
+        [0, 42],
+        [0, -42],
+      ]
+    : bases
 export function config(data) {
   return {
     mode: Object.hasOwn(modes, data.mode) ? data.mode : 'duel',
@@ -76,11 +90,11 @@ export function controls(k = {}) {
     fire: k.fire === true,
   }
 }
-function deploy(i, team, agent) {
+function deploy(i, team, agent, map) {
   const p = {
     ...spawn(i % 2),
     x: i < 2 ? 0 : i === 2 ? -3 : 3,
-    z: i % 2 ? -9 : 9,
+    z: (i % 2 ? -1 : 1) * (map === basin ? 40 : 9),
     team,
     alive: true,
     shield: 0,
@@ -109,6 +123,7 @@ export function match(options, people) {
       i,
       mode === 'ffa' ? i : i % 2,
       people[i] || { bot: true, name: ['Juno', 'Sable', 'Viper', 'Talon'][i] },
+      map,
     ),
   )
   return {
@@ -118,16 +133,22 @@ export function match(options, people) {
     players,
     teams: Array(mode === 'ffa' ? 4 : 2).fill(0),
     elapsed: 0,
-    duration: mode === 'duel' ? 120 : 240,
+    duration: map === basin ? 360 : mode === 'duel' ? 120 : 240,
     zone: [0, 0],
     owner: -1,
     flags: [-1, -1],
     feed: [],
     event: 0,
-    packs: [
-      [-10, 0, 0],
-      [10, 0, 0],
-    ].map(([x, z, t]) => [x, clear(map, x, z) ? 0 : 3, t]),
+    packs:
+      map === basin
+        ? [
+            [-29, 0, 0],
+            [29, 0, 0],
+          ]
+        : [
+            [-10, 0, 0],
+            [10, 0, 0],
+          ].map(([x, z, t]) => [x, clear(map, x, z) ? 0 : 3, t]),
   }
 }
 function event(m, text) {
@@ -149,10 +170,10 @@ function ai(m, p, idx) {
       theirs = m.flags[1 - p.team]
     dest =
       theirs === idx
-        ? bases[p.team]
+        ? flagBases(m.map)[p.team]
         : ours >= 0
           ? [m.players[ours].x, m.players[ours].z]
-          : bases[1 - p.team]
+          : flagBases(m.map)[1 - p.team]
   }
   if (p.hp <= 30) {
     const pack = m.packs.find((t) => t[2] <= 0 && distance(p, t) < 6)
@@ -166,7 +187,8 @@ function ai(m, p, idx) {
   const end = { x: dest[0], z: dest[1] }
   if (m.elapsed >= b.next) {
     b.next = m.elapsed + 0.22
-    b.nextCell = sight(m.map, p, end) ? end : pursuit(m.map, p, end)
+    b.nextCell =
+      m.map !== basin && sight(m.map, p, end) ? end : pursuit(m.map, p, end)
   }
   const goal = b.nextCell
   const look = q && eye(q)
@@ -261,7 +283,7 @@ export function advance(m, inputs, dt = 0.025) {
     if (!p.alive) {
       p.down -= dt
       if (p.down <= 0) {
-        const fresh = deploy(i, p.team, { ...p, kit: p.slot })
+        const fresh = deploy(i, p.team, { ...p, kit: p.slot }, m.map)
         Object.assign(p, fresh, {
           kills: p.kills,
           deaths: p.deaths,
@@ -292,8 +314,8 @@ export function advance(m, inputs, dt = 0.025) {
   if (m.mode === 'point') {
     m.zone = [
       [0, 0],
-      [0, 8],
-      [0, -8],
+      [0, m.map === basin ? 28 : 8],
+      [0, m.map === basin ? -28 : -8],
     ][Math.floor(m.elapsed / 24) % 3]
     const set = new Set(
       m.players
@@ -307,14 +329,14 @@ export function advance(m, inputs, dt = 0.025) {
     for (const [i, p] of m.players.entries()) {
       if (!p.alive) continue
       const other = 1 - p.team
-      if (m.flags[other] === -1 && distance(p, bases[other]) < 1.5) {
+      if (m.flags[other] === -1 && distance(p, flagBases(m.map)[other]) < 1.5) {
         m.flags[other] = i
         event(m, p.name + ' took the flag')
       }
       if (
         m.flags[p.team] === -1 &&
         m.flags[other] === i &&
-        distance(p, bases[p.team]) < 1.5
+        distance(p, flagBases(m.map)[p.team]) < 1.5
       ) {
         m.flags[other] = -1
         m.teams[p.team]++

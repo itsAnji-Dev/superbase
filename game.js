@@ -1,7 +1,8 @@
+import { layoutEditor } from './hud-editor.js'
 import { configure } from './options.js'
 import { perspective } from './perspective.js'
-import { maps, spawn, clear, move, sight } from './arena.js'
-import { advance, bases } from './battle.js'
+import { maps, radius, spawn, clear, move, sight } from './arena.js'
+import { advance, flagBases } from './battle.js'
 import { createLobby } from './squad.js'
 const $ = (id) => document.getElementById(id),
   world = location.hash === '#world',
@@ -65,6 +66,7 @@ async function init() {
       quality === 'high' ? 1.4 : quality === 'mid' ? 1 : software ? 0.75 : 0.94
     resize()
   })
+  const editor = world ? null : layoutEditor()
   const pov = perspective(camera, gun)
   let third =
     new URL(location.href).searchParams.get('view') === 'shoulder' ||
@@ -361,12 +363,17 @@ async function init() {
   drag(
     $('stick'),
     (x, y) => {
-      const f = Math.max(34, Math.hypot(x, y))
-      stick.sprint = Math.hypot(x, y) > 57
+      const radius = $('stick').getBoundingClientRect().width * 0.4
+      const f = Math.max(radius, Math.hypot(x, y))
+      stick.sprint = Math.hypot(x, y) > radius * 1.48
       stick.x = x / f
       stick.z = -y / f
       $('stick').firstElementChild.style.transform =
-        'translate(' + stick.x * 32 + 'px,' + -stick.z * 32 + 'px)'
+        'translate(' +
+        stick.x * radius * 0.75 +
+        'px,' +
+        -stick.z * radius * 0.75 +
+        'px)'
     },
     releaseStick,
   )
@@ -563,6 +570,7 @@ async function init() {
     frames = 0,
     elapsed = 0
   function start(net = false) {
+    editor?.close()
     if (!world && !muted && window.AudioContext) {
       audio ??= new AudioContext()
       audio.resume()
@@ -833,12 +841,18 @@ async function init() {
 
   const radar = $('radar').getContext('2d')
   function plot(p) {
+    const px = 60 / radius(m.map)
     radar.clearRect(0, 0, 132, 132)
     radar.fillStyle = '#fff7'
     for (const [x, z, w, d] of maps[m.map])
-      radar.fillRect(66 + 5 * (x - w / 2), 66 + 5 * (z - d / 2), w * 5, d * 5)
+      radar.fillRect(
+        66 + px * (x - w / 2),
+        66 + px * (z - d / 2),
+        w * px,
+        d * px,
+      )
     radar.save()
-    radar.translate(66 + p.x * 5, 66 + p.z * 5)
+    radar.translate(66 + p.x * px, 66 + p.z * px)
     radar.rotate(aim)
     radar.fillStyle = '#93ffdd'
     radar.beginPath()
@@ -851,12 +865,12 @@ async function init() {
     function dot(x, z, color, r = 4) {
       radar.fillStyle = color
       radar.beginPath()
-      radar.arc(66 + x * 5, 66 + z * 5, r, 0, 7)
+      radar.arc(66 + x * px, 66 + z * px, r, 0, 7)
       radar.fill()
     }
-    if (m.mode === 'point') dot(...m.zone, '#ffb23899', 14)
+    if (m.mode === 'point') dot(...m.zone, '#ffb23899', Math.max(4, px * 2.75))
     if (m.mode === 'flag')
-      bases.forEach(([x, z], i) => {
+      flagBases(m.map).forEach(([x, z], i) => {
         const c = m.players[m.flags[i]]
         dot(c?.x ?? x, c?.z ?? z, i === p.team ? '#5edfff' : '#ffb233', 6)
       })

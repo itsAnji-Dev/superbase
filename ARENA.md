@@ -6,7 +6,7 @@
 
 1. Pick a mode and a map. Choose **Private room** and **Copy invite link**. Send it privately. Your friend opens the link and chooses **Join room**. Players can join from different networks. Guests and signed-in players can share a private room.
 2. Alternatively, copy the ID below your callsign. A friend can paste it in **Player ID**, choose **Add** and wait for you to accept. **Invite** starts a private room if needed. Sign in before exchanging IDs to use the same identity on your other devices. Live presence and invitations require mutual recognition.
-3. In team modes you can switch sides before readying up. Use room chat while waiting. Everyone chooses **Ready up**, then the host chooses **Launch match**. Bots take open slots. A rematch starts when everyone votes for it. Exiting an active match ends it for everyone.
+3. In team modes you can switch sides before readying up. Use team chat while waiting. Everyone chooses **Ready up**, then the host chooses **Launch match**. Bots take open slots. A rematch starts when everyone votes for it. Exiting an active match ends it for everyone.
 4. **Find match** pairs the first two waiting players in the same mode and sign-in group, using the first player's map. The remaining seats use AI. **Practice with bots** runs in this tab without matchmaking.
 
 | Mode | Players | Win condition |
@@ -35,11 +35,21 @@ The operator uses directional 100STYLE motion capture with separate arm and leg 
 
 ## Squad lobby and voice
 
-Open **Invite friends** and use **Invite** beside an online friend. Accepted members appear on the 3D stage with their name, team and readiness. In team games use **Switch team** before readying up. Join the same side to play together. Select **Chat** or press Enter during a match to type.
+Open **Invite friends** and use **Invite** beside an online friend. Accepted members appear on the 3D stage with their name, team and readiness. In team games use **Switch team** before readying up. Join the same side to play together. Select **Team chat** or press Enter during a match to type.
 
-**Mic** (M) shares audio with everyone in the room, including opponents. **Speaker** (L) enables voice playback. Both start off. Only turn on the microphone when you want to talk. On mobile, use the buttons. Microphone capture stops when the game is hidden, disconnected or leaves the room. The match service forwards short mono audio packets over its existing secure WebSocket and discards them. There is no end-to-end encryption between players. Voice works in hosted rooms, including the lobby. The browser needs microphone permission to transmit.
+**Mic** (M), **Team chat** and quick signals reach only players on your current side in Team deathmatch, Hardpoint and Capture the flag. The server checks your room and seat before forwarding each packet. Switching sides clears your chat history and turns off voice. Duel and Free for all have no team channel. **Speaker** (L) enables voice playback. Both start off. Only turn on the microphone when you want to talk. On mobile, use the buttons. Microphone capture stops when the game is hidden, disconnected or leaves the room. The match service forwards short mono audio packets over its existing secure WebSocket and discards them. There is no end-to-end encryption between players. Voice works in hosted rooms, including the lobby. The browser needs microphone permission to transmit.
 
 Choose **Settings** for frame limits, shadows, an FPS counter, camera motion and graphics quality. The lobby and Battery mode cap rendering at 30 FPS. The four-finger touch preset moves shooting and stance actions toward the top corners. Preferences stay on this browser. Frame rates depend on the display and hardware.
+
+## Customize the mobile HUD
+
+Choose **Settings**, select Two thumbs or Four fingers, then open **Customize HUD**. Drag any action, joystick, minimap or communication button. Select a control from the list to reach it if another control covers it. Adjust its size and opacity. The arrow button moves the toolbar between the top and bottom. **Reset** restores the selected control. **Reset all** restores the template in the editor. Choose **Save & use** to apply changes or **Cancel** to discard them.
+
+Save once in each orientation. Portrait and landscape are stored separately for each preset on this browser. The global size and opacity settings also affect custom layouts. **Use default layout** deletes the saved edits for the current orientation and preset. Team actions appear only when a team channel is available. Pause appears only in practice.
+
+## Cinder Basin
+
+From Copper Quay, press the left map arrow once to select Cinder Basin. Explore the 112 × 112 metre outdoor area by following the roads between hangars, watchtowers and fuel tanks. Pine stands and supply stacks break up the long sightlines. The perimeter fence marks the playable boundary. All five modes use the same map, with a six-minute time limit. This map uses existing matches with two or four players. It has no battle royale loot, shrinking circle or elimination rules.
 
 ## Take your career to another device
 

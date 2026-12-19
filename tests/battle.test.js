@@ -4,10 +4,10 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { randomBytes } from 'node:crypto'
 import { advance, match, modes } from '../battle.js'
-import { clear } from '../arena.js'
+import { clear, maps, basin, pursuit, sight } from '../arena.js'
 
 test('every map and mode has clear spawns and ignores invented points', () => {
-  for (let map = 0; map < 4; map++)
+  for (let map = 0; map < maps.length; map++)
     for (const mode of Object.keys(modes)) {
       const m = match({ map, mode }, [{ name: 'one' }])
       for (const p of m.players) assert(clear(map, p.x, p.z))
@@ -77,7 +77,7 @@ test(
       const send = (type, d = {}) => s.send(JSON.stringify({ type, ...d }))
       await once(s, 'open')
       send('hello', { key, name })
-      return { s, send, wait, key, tag: (await wait('me')).tag }
+      return { s, msgs, send, wait, key, tag: (await wait('me')).tag }
     }
     const a = await login('Alpha'),
       b = await login('Beta')
@@ -85,35 +85,59 @@ test(
     await b.wait('roster', (m) => m.requests.length === 1)
     b.send('accept', { tag: a.tag })
     await a.wait('roster', (m) => m.friends.length === 1)
-    a.send('create', { mode: 'team' })
+    a.send('create', { mode: 'team', map: basin })
     const r = await a.wait('room')
     a.send('invite', { tag: b.tag })
     assert.equal((await b.wait('invite')).code, r.code)
     b.send('join', { code: r.code })
     await a.wait('room', (x) => x.list.length === 2)
+    const observer = await login('Opponent')
+    b.send('team')
+    await a.wait('room', (m) => m.list[1]?.seat === 2)
+    observer.send('join', { code: r.code })
+    const roster = await a.wait('room', (m) => m.list.length === 3)
+    assert.equal(roster.teamRadio, true)
+    assert.equal(roster.list[2].seat, 1)
     const packet = 'A'.repeat(640)
+    a.send('voice', { packet: 'B'.repeat(640), code: r.code, seat: 1 })
     a.send('voice', { packet, code: 'WRONG' })
     a.send('voice', { packet: 'invalid', code: r.code })
-    a.send('voice', { packet, code: r.code })
+    for (let j = 0; j < 21; j++)
+      a.send('voice', { packet, code: r.code, seat: 0 })
     const audio = await b.wait('voice')
     assert.equal(audio.from, a.tag)
     assert.equal(audio.code, r.code)
     assert.equal(audio.packet, packet)
-    b.send('chat', { text: 'Ready to play' })
+    for (let j = 1; j < 21; j++) await b.wait('voice')
+    b.send('chat', { text: 'Ready to play', code: r.code, seat: 2 })
+    a.send('signal', { index: 1, code: r.code, seat: 0 })
+    await b.wait('signal')
+    observer.send('ping', { t: 14 })
+    await observer.wait('pong')
+    const privatePackets = ({ type }) =>
+      ['voice', 'signal', 'chat'].includes(type)
+    assert(!observer.msgs.some(privatePackets))
     assert.equal((await a.wait('chat')).text, 'Ready to play')
     a.send('start')
     await a.wait('error')
     b.s.close()
     await a.wait('room', (x) => !x.list[1].online)
     const c = await login('Beta', b.key)
-    await c.wait('room', (x) => x.list.length === 2)
+    await c.wait('room', (x) => x.list.length === 3)
+    observer.send('ready')
     c.send('ready')
     a.send('ready')
     await a.wait('room', (x) => x.list.every((y) => y.ready))
     a.send('start')
     const frame = await c.wait('frame')
     assert.equal(frame.game.players.length, 4)
-    assert.equal(frame.game.players[2].bot, true)
+    assert.equal(frame.game.players[2].bot, false)
+    assert.equal(frame.game.map, basin)
+    a.send('chat', { code: r.code, seat: 0, text: 'Flank' })
+    await c.wait('chat', (m) => m.text === 'Flank')
+    await observer.wait('frame', (m) => m.game.elapsed > 0.2)
+    assert(!observer.msgs.some(privatePackets))
+    observer.s.close()
     a.send('leave')
 
     await c.wait('left')
@@ -124,6 +148,9 @@ test(
     const next = await a.wait('room', (r) => r.settings.mode === 'ffa')
     for (const peer of [c, d, e]) peer.send('join', { code: next.code })
     const full = await a.wait('room', (r) => r.list.length === 4)
+    assert.equal(full.teamRadio, false)
+    a.send('voice', { code: next.code, seat: 0, packet })
+    a.send('chat', { code: next.code, seat: 0, text: 'No team' })
     for (const peer of [a, c, d, e]) peer.send('ready')
     await a.wait(
       'room',
@@ -131,6 +158,7 @@ test(
     )
     a.send('start')
     const live = await d.wait('frame')
+    assert(!d.msgs.some(privatePackets))
     assert.equal(live.game.players.filter((p) => !p.bot).length, 4)
     const seat = full.list.find((p) => p.tag === e.tag).seat
     const startX = live.game.players[seat].x
@@ -156,3 +184,21 @@ test(
     await c.wait('error')
   },
 )
+
+test('Basin has traversable outer sectors, cover and distant flags', () => {
+  assert(clear(basin, 49, 51))
+  assert(!clear(basin, 56, 0))
+  const m = match({ mode: 'flag', map: basin }, [{ name: 'Scout' }])
+  const p = m.players[0]
+  assert.equal(p.z, 40)
+  assert(!sight(basin, p, { x: 0, z: 0 }))
+  const goal = pursuit(basin, p, { x: 0, z: 0 })
+  assert(clear(basin, goal.x, goal.z))
+  assert(sight(basin, p, goal))
+  p.z = -42
+  advance(m, [])
+  assert.equal(m.flags[1], 0)
+  p.z = 42
+  advance(m, [])
+  assert.equal(m.teams[0], 1)
+})

@@ -73,3 +73,9 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Retarget 11 directional gait cycles and add two-hand rifle placement, a sprint slide, takeoff and landing, crouched travel, a shoulder view and replicated peeking. Test movement on a four-client server and exercise desktop and phone-sized touch controls in Brave.
 - [ ] Verify production sign-in on two physical devices. Measure capacity before widening the player cap. Competitive scoring is outside this release.
 - [ ] Test mobile Safari on hardware. Expand the separate task rooms with movable furniture, trophies and placement sync.
+
+## Iron Relay · Cinder Basin and team radio
+
+- The arena server validates the current room and seat before forwarding voice, team messages and signals. No all-room fallback. Deploy the match service from lifehub-v2 before publishing the client. Existing tabs should refresh.
+- Map index 4 uses an expanded perimeter, shared collision geometry, distant objectives, full-map radar and a reusable navigation grid. Test all modes with `npm test`. Build with `npm run build`.
+- Mobile HUD preferences are stored in the browser per preset and orientation. Test Customize HUD, Save & use, reload and a match at both orientations. Test switching sides before readying up. Both voice controls should turn off and team messages should clear.

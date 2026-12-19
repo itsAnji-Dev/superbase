@@ -1,6 +1,8 @@
 import * as T from './three-local.js'
 import { operator, reloadPose } from './locomotion.js'
-import { maps, eye } from './arena.js'
+import { landscape } from './basin.js'
+import { flagBases } from './battle.js'
+import { maps, eye, basin, radius } from './arena.js'
 export async function foundry(renderer, scene, camera, world, progress) {
   const loader = new T.GLTFLoader(),
     textures = new T.TextureLoader(),
@@ -58,6 +60,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
     new T.MeshStandardMaterial(),
   )
   floor.rotation.x = -Math.PI / 2
+  const baseFloor = floor.material
   floor.receiveShadow = true
   scene.add(floor)
   const batches = new T.Group()
@@ -160,12 +163,12 @@ export async function foundry(renderer, scene, camera, world, progress) {
         dz = -Math.cos(p.a),
         h = origin.y - 0.08,
         dy = Math.tan(p.pitch)
-      let distance = 22
-      for (let n = 0.2; n < 22; n += 0.25) {
+      let distance = m.map === basin ? 115 : 22
+      for (let n = 0.2; n < distance; n += 0.25) {
         const x = origin.x + dx * n,
           z = origin.z + dz * n
         if (
-          Math.max(Math.abs(x), Math.abs(z)) >= 12 ||
+          Math.max(Math.abs(x), Math.abs(z)) >= radius(m.map) ||
           maps[m.map].some(
             ([u, v, w, d]) =>
               Math.abs(x - u) < w / 2 && Math.abs(z - v) < d / 2,
@@ -269,7 +272,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
           mark(
             c ? c.x : 0,
             c ? c.y + 2.7 : 1.7 + hover,
-            c ? c.z : team ? -10 : 10,
+            c ? c.z : flagBases(m.map)[team][1],
             self.team === team ? 4 : 5,
             1.28,
           )
@@ -464,12 +467,14 @@ export async function foundry(renderer, scene, camera, world, progress) {
   const stages = new Map()
   function stage(n) {
     if (!stages.has(n)) {
-      const id = world ? 'stone' : ['road', 'snow', 'stone', 'road'][n]
+      const id = world ? 'stone' : ['road', 'snow', 'stone', 'road', 'stone'][n]
       stages.set(
         n,
         Promise.all(
           [
-            world ? 'hangar' : ['dusk', 'yard', 'hangar', 'sunset'][n],
+            world
+              ? 'hangar'
+              : ['dusk', 'yard', 'hangar', 'sunset', 'sunset'][n],
             id,
             id + '-n',
             id + '-r',
@@ -479,7 +484,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
           sky.colorSpace = map.colorSpace = T.SRGBColorSpace
           for (const t of [map, normalMap, roughnessMap]) {
             t.wrapS = t.wrapT = T.RepeatWrapping
-            t.repeat.set(5, 5)
+            t.repeat.setScalar(n === basin ? 25 : 5)
             t.anisotropy = 4
           }
           return { sky, map, normalMap, roughnessMap }
@@ -488,7 +493,8 @@ export async function foundry(renderer, scene, camera, world, progress) {
     }
     return stages.get(n)
   }
-  let active = -1
+  let active = -1,
+    outdoors
   async function build(n) {
     if (active === n) return
     active = n
@@ -507,16 +513,31 @@ export async function foundry(renderer, scene, camera, world, progress) {
     assets.wall.scene.traverse((o) => {
       if (o.isMesh) o.material.color.setHex(shift)
     })
-    paint(n)
+    const open = n === basin
+    const width = open ? 62 : 19
+    Object.assign(sun.shadow.camera, {
+      left: -width,
+      right: width,
+      top: width,
+      bottom: -width,
+      far: open ? 230 : 46,
+    })
+    sun.shadow.camera.updateProjectionMatrix()
+    if (open) sun.position.set(-55, 71, 43)
+    camera.far = open ? 270 : 120
+    floor.scale.setScalar(open ? 128 / 26 : 1)
+    painted.visible = !open
+    if (!open) paint(n)
     particles.visible = !world
     particles.material.color.set(n === 1 ? 0xe5f7ff : 0xffcf91)
     particles.material.opacity = n === 1 ? 0.85 : 0.42
     scene.fog = new T.FogExp2(
       n === 1 ? 0xc5d3e2 : 0xc1b4a0,
-      n === 1 ? 0.022 : 0.012,
+      open ? 0.009 : n === 1 ? 0.022 : 0.012,
     )
     sun.color.set(n === 1 ? 0xd3eaff : n === 3 ? 0xff9e5f : 0xffc790)
     sun.intensity = world || n === 2 ? 1.15 : 3.2
+    floor.material = baseFloor
     Object.assign(floor.material, material)
     floor.material.needsUpdate = true
     for (const mesh of batches.children) mesh.dispose()
@@ -536,59 +557,64 @@ export async function foundry(renderer, scene, camera, world, progress) {
       })
     }
     const walls = assets.wall.scene
-    for (let i = 0; i < 4; i++) {
-      const angle = (i * Math.PI) / 2,
-        c = Math.cos(angle),
-        s = Math.sin(angle)
+    if (open) {
+      outdoors ??= landscape()
+      outdoors(place, assets, floor)
+    } else
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2,
+          c = Math.cos(angle),
+          s = Math.sin(angle)
 
-      if (!world) {
-        const side = (obj, u, y, scale, depth = 11.53) =>
-          place(
-            assets[obj].scene,
-            c * u - depth * s,
-            y,
-            -depth * c - u * s,
-            angle,
-            scale,
-          )
-        if (
-          (n === 3 && i !== 1) ||
-          (n === 0 && i % 2 === 0) ||
-          (n === 1 && i % 2 === 1)
-        ) {
-          for (let j = 0; j < 14; j++)
-            side('barrier', -11.14 + j * 1.714, 0, 1.04, 12.02)
-          for (const x of [-8.5, 8.5]) side('lamp', x, 0, 1.4, 12.12)
-          continue
-        }
-        for (const u of [-9, 3, 9]) {
-          side('aircon', u, 3.16, 0.86, 11.72)
-          side('power', u - 1.4, 1, 0.75, 11.8)
-        }
-        side('lamp', -6, 0, 1.24, 11.65)
-        side('lamp', 6, 0, 1.24, 11.65)
-      }
-      for (const child of walls.children) {
-        const window = child.name.includes('window')
-        for (let j = 0; j < (window ? 8 : 4); j++) {
-          const offset = window ? j * 3 - 12 : j * 6 + 4
-          const levels = window
-            ? world
-              ? 0
-              : 1 + ((i + n) % 3 === 0 ? 1 : 0)
-            : 1
-          for (let l = 0; l < levels; l++)
+        if (!world) {
+          const side = (obj, u, y, scale, depth = 11.53) =>
             place(
-              child,
-              c * offset - 11.98 * s,
-              window ? -5 + 3 * l : 0,
-              -11.98 * c - offset * s,
+              assets[obj].scene,
+              c * u - depth * s,
+              y,
+              -depth * c - u * s,
               angle,
+              scale,
             )
+          if (
+            (n === 3 && i !== 1) ||
+            (n === 0 && i % 2 === 0) ||
+            (n === 1 && i % 2 === 1)
+          ) {
+            for (let j = 0; j < 14; j++)
+              side('barrier', -11.14 + j * 1.714, 0, 1.04, 12.02)
+            for (const x of [-8.5, 8.5]) side('lamp', x, 0, 1.4, 12.12)
+            continue
+          }
+          for (const u of [-9, 3, 9]) {
+            side('aircon', u, 3.16, 0.86, 11.72)
+            side('power', u - 1.4, 1, 0.75, 11.8)
+          }
+          side('lamp', -6, 0, 1.24, 11.65)
+          side('lamp', 6, 0, 1.24, 11.65)
+        }
+        for (const child of walls.children) {
+          const window = child.name.includes('window')
+          for (let j = 0; j < (window ? 8 : 4); j++) {
+            const offset = window ? j * 3 - 12 : j * 6 + 4
+            const levels = window
+              ? world
+                ? 0
+                : 1 + ((i + n) % 3 === 0 ? 1 : 0)
+              : 1
+            for (let l = 0; l < levels; l++)
+              place(
+                child,
+                c * offset - 11.98 * s,
+                window ? -5 + 3 * l : 0,
+                -11.98 * c - offset * s,
+                angle,
+              )
+          }
         }
       }
-    }
-    for (const [x, z, w, d] of maps[n]) {
+    for (const [x, z, w, d, kind] of maps[n]) {
+      if (kind) continue
       const horiz = w >= d,
         a = horiz ? 0 : Math.PI / 2,
         len = Math.max(w, d),
@@ -656,7 +682,10 @@ export async function foundry(renderer, scene, camera, world, progress) {
       const mesh = new T.InstancedMesh(o.geometry, o.material, matrices.length)
       matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
       mesh.receiveShadow = true
-      mesh.castShadow = !o.name.includes('window') && !o.name.includes('wall')
+      mesh.castShadow =
+        o.name !== 'grass' &&
+        !o.name.includes('window') &&
+        !o.name.includes('wall')
       batches.add(mesh)
     }
   }
@@ -720,7 +749,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
       const depth = i === 0 ? 4 : 4.32
       b.position.set(((x - 0.5) * width * depth) / 4, 0, 6 - depth)
       b.rotation.y =
-        (i % 2 ? 0.33 : -0.32) + 0.08 * Math.sin(time * 0.00055 + i)
+        (i % 2 ? 0.025 : 0.29) + 0.018 * Math.sin(time * 0.00055 + i)
       a.pose({ a: 0, y: 0, vx: 0, vz: 0 }, dt, false, true)
       if (refresh) {
         const badge = document.createElement('div')

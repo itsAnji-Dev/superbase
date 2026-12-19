@@ -98,6 +98,7 @@ export function attach(server, hosted) {
     for (const p of r.members)
       send(p, 'room', {
         settings: r.settings,
+        teamRadio: ['team', 'flag', 'point'].includes(r.settings.mode),
         code: r.code,
         list,
         quick: r.quick,
@@ -179,7 +180,21 @@ export function attach(server, hosted) {
       }
       return
     }
-    if (++p.commands > 15) return
+    // Bind communication to the server's current room and seat, including during countdown.
+    const comms = ['voice', 'chat', 'signal'].includes(d.type)
+    if (
+      comms &&
+      (!r ||
+        !['team', 'flag', 'point'].includes(r.settings.mode) ||
+        d.code !== r.code ||
+        d.seat !== p.seat)
+    )
+      return
+    const receives = (f) =>
+      f.seat % 2 === p.seat % 2 &&
+      !f.blocked.has(p.tag) &&
+      !p.blocked.has(f.tag)
+    if (d.type !== 'voice' && ++p.commands > 15) return
     if (d.type === 'name' && !r && name(d.name)) {
       p.name = name(d.name)
       send(p, 'me', info(p))
@@ -277,12 +292,7 @@ export function attach(server, hosted) {
       }
       if (++p.voiceCount > 32) return
       for (const f of r.members) {
-        if (
-          f !== p &&
-          !f.blocked.has(p.tag) &&
-          !p.blocked.has(f.tag) &&
-          f.socket?.bufferedAmount < 12000
-        )
+        if (f !== p && receives(f) && f.socket?.bufferedAmount < 12000)
           send(f, 'voice', { from: p.tag, code: r.code, packet: d.packet })
       }
       return
@@ -295,7 +305,7 @@ export function attach(server, hosted) {
       if (text) {
         p.chat = now
         for (const f of r.members)
-          if (!f.blocked.has(p.tag)) send(f, 'chat', { from: info(p), text })
+          if (receives(f)) send(f, 'chat', { from: info(p), text })
       }
       return
     }
@@ -347,7 +357,7 @@ export function attach(server, hosted) {
     ) {
       p.signal = now
       for (const f of r.members)
-        send(f, 'signal', { from: p.name, index: d.index })
+        if (receives(f)) send(f, 'signal', { from: p.name, index: d.index })
     }
     if (d.type === 'ready' && ['wait', 'end'].includes(r.phase) && !r.quick) {
       p.ready = !p.ready

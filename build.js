@@ -28,6 +28,8 @@ files.push(
   'squad.css',
   'basecamp.css',
   'options.js',
+  'basin.js',
+  'hud-editor.js',
   'radio.js',
   'input-worklet.js',
   'sunset.webp',
