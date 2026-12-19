@@ -999,3 +999,23 @@ body:not(.taskWorld) #menu {
     max-width: 22vw !important;
   }
 }
+
+#radio .mutedSlash {
+  stroke: #ffad7e;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 1px 1px #101420);
+}
+#radio [aria-pressed='true'] .mutedSlash {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #menu:has(.nameplate:nth-child(3)) #identity {
+    width: 148px;
+  }
+  #menu #identity #playerName {
+    max-width: 82px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

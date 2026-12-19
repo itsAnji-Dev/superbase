@@ -147,6 +147,12 @@ export function createLobby({
     path.setAttribute('stroke-width', '1.9')
     path.setAttribute('d', icons[b.dataset.panel || b.id])
     svg.append(path)
+    if (b.id === 'mic' || b.id === 'speaker') {
+      const slash = path.cloneNode()
+      slash.setAttribute('d', 'M2 2L22 22')
+      slash.setAttribute('class', 'mutedSlash')
+      svg.append(slash)
+    }
     b.prepend(svg)
   }
   for (const b of document.querySelectorAll('#tabs button,#radio button'))

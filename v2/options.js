@@ -86,7 +86,7 @@ export function configure(renderer, software, quality) {
     frame(t, playing) {
       const cap = Math.min(
         +state.limit || Infinity,
-        state.graphics === 'eco' ? 30 : !playing && mobile ? 30 : Infinity,
+        state.graphics === 'eco' || !playing ? 30 : Infinity,
       )
       if (t + 1 < next) return false
       const period = 1000 / cap

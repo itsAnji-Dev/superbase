@@ -12,7 +12,7 @@ Track tasks, money, projects and goals in one personal workspace. Sign in with G
 
 Choose **Invite friends** to open your roster. Room chat, optional mic and speaker controls are available in the lobby and online matches. Settings include frame limits, graphics presets and touch layouts.
 
-Choose **Sign in & sync** to carry your friends, XP, rank, loadout and career across devices. On phones, open **Friends** first. Use **Private room** → **Copy invite link** to play with friends. Everyone can join as a guest. Pick from five modes and four maps, find an online match or practice with bots. The free server may need a minute to wake up. [Controls and multiplayer guide](https://github.com/itsAnji-Dev/superbase/blob/lifehub-v2/ARENA.md)
+Choose **Sign in & sync** to carry your friends, XP, rank, loadout and career across devices. Find the account shortcut at the upper left. Use **Private room** → **Copy invite link** to play with friends. Everyone can join as a guest. Pick from five modes and four maps, find an online match or practice with bots. The free server may need a minute to wake up. [Controls and multiplayer guide](https://github.com/itsAnji-Dev/superbase/blob/lifehub-v2/ARENA.md)
 
 ## Jump to a module
 
