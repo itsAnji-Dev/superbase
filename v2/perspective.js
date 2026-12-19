@@ -1,3 +1,4 @@
+import { reloadPose } from './locomotion.js'
 import * as T from './three-local.js'
 import { clear, eye, hitTest } from './arena.js'
 const limit = (v, n) => Math.max(-n, Math.min(v, n))
@@ -10,7 +11,13 @@ export function perspective(camera, gun) {
   function reset() {
     state = null
   }
-  function follow(m, player, view, dt, { aim, pitch, ads, slot, third, fov }) {
+  function follow(
+    m,
+    player,
+    view,
+    dt,
+    { aim, pitch, ads, slot, third, fov, motion = 1 },
+  ) {
     const p = {
       ...player,
       ...view,
@@ -76,13 +83,14 @@ export function perspective(camera, gun) {
       phase +=
         (distance * Math.PI * 2) /
         (1.17 + 0.138 * velocity + 0.43 * sprint - 0.4 * (p.low || 0))
-    const swing = Math.sin(phase) * step,
-      bounce = Math.cos(2 * phase) * step
+    const swing = motion * Math.sin(phase) * step,
+      bounce = motion * Math.cos(2 * phase) * step
     const adsFree = 1 - ads
-    const breath = Math.sin(elapsed * 2.48)
+    const breath = motion * Math.sin(elapsed * 2.48)
     const eyeY = ease('base', origin.y - p.y, 24)
-    const roll = lean * 0.143 + skid * 0.08 + 0.013 * sideways + 0.004 * swing
-    camera.fov = fov - 24 * ads + 3.8 * sprint
+    const roll =
+      lean * 0.143 + motion * (skid * 0.08 + 0.013 * sideways) + 0.004 * swing
+    camera.fov = fov - 24 * ads + 3.8 * sprint * motion
     camera.updateProjectionMatrix()
     camera.position.set(
       origin.x,
@@ -97,9 +105,11 @@ export function perspective(camera, gun) {
     camera.rotation.set(pitch, -aim, dead ? 0 : roll, 'YXZ')
     Object.assign(s, { x: p.x, z: p.z, pitch, aim })
     const kick = Math.max(0, p.flash)
-    const reload = Math.sin(
-      (Math.max(0, p.reload) * Math.PI) / (m.mode ? 1.35 : 1.1),
-    )
+    const {
+      tilt: reload,
+      lock,
+      bolt,
+    } = reloadPose(Math.max(0, p.reload) / (m.mode ? 1.35 : 1.1))
     gun.position.set(
       Math.min(0.072, camera.aspect * 0.064) * adsFree +
         adsFree *
@@ -114,12 +124,18 @@ export function perspective(camera, gun) {
             0.011 * air +
             0.021 * sprint -
             0.018 * land) -
-        0.06 * reload,
-      -0.315 + 0.028 * ads + 0.19 * kick + 0.04 * sprint + 0.012 * land,
+        (-0.066 * reload - 0.014 * lock),
+      -0.315 +
+        0.028 * ads +
+        0.19 * kick +
+        0.04 * sprint +
+        0.012 * land -
+        0.09 * reload +
+        0.015 * bolt,
     )
     gun.rotation.set(
       0.32 * kick -
-        0.32 * reload +
+        (-0.1 * reload + 0.04 * bolt) +
         adsFree *
           (-0.1 * sprint -
             0.039 * air +
@@ -135,7 +151,7 @@ export function perspective(camera, gun) {
           0.022 * swing -
           0.024 * sideways -
           0.016 * drag) -
-        0.7 * reload,
+        0.49 * reload,
     )
     // Sweep the shoulder camera from the player's eye to avoid looking through cover.
     // Scope always uses the actual line of fire.

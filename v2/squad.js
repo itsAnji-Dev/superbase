@@ -1,3 +1,4 @@
+import { radio } from './radio.js'
 import { rosterChange, guestPreview, applyChange } from './career.js'
 import { modes, kits, arenas, match } from './battle.js'
 const $ = (id) => document.getElementById(id)
@@ -122,6 +123,50 @@ export function createLobby({
     }
     return false
   }
+
+  const audioRoom = radio(send)
+  const icons = {
+    play: 'M4 3l16 9L4 21z',
+    armory: 'M3 6h16l3 3v2H13l1 6H9l-1-6H3z M17 6V3h-5v3',
+    career: 'M5 3h14v12l-7 6-7-6z M9 10l2 2 4-5',
+    settings:
+      'M3 6h10m4 0h4M3 12h4m4 0h10M3 18h10m4 0h4M13 4h4v4h-4zM7 10h4v4H7zM13 16h4v4h-4z',
+    mic: 'M9 5a3 3 0 016 0v7a3 3 0 01-6 0zM5 10v2a7 7 0 0014 0v-2M12 19v3',
+    speaker: 'M3 9h4l6-5v16l-6-5H3z M17 8q4 4 0 8 M20 5q6 7 0 14',
+    openChat: 'M3 4h18v13H9l-6 4zM7 9h10M7 13h6',
+    toggleSocial:
+      'M3 20a7 7 0 0114 0M6 7a4 4 0 108 0 4 4 0 10-8 0M20 7v7m-3-4h6',
+  }
+  function icon(b) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
+    const path = document.createElementNS(svg.namespaceURI, 'path')
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('stroke-width', '1.9')
+    path.setAttribute('d', icons[b.dataset.panel || b.id])
+    svg.append(path)
+    b.prepend(svg)
+  }
+  for (const b of document.querySelectorAll('#tabs button,#radio button'))
+    icon(b)
+  const identity = $('identity')
+  identity.append(
+    document.querySelector('.idcard'),
+    $('progress'),
+    $('accountBox'),
+  )
+  const card = identity.querySelector('.idcard')
+  card.tabIndex = 0
+  card.setAttribute('role', 'button')
+  card.title = 'Open career'
+  card.onclick = () => panel('career')
+  card.onkeydown = (e) => {
+    if (e.key === 'Enter') card.click()
+  }
+  $('inviteButton').onclick = () => $('social').classList.toggle('show')
+  $('radio').hidden = false
   const note = (str) => {
     $('message').textContent = str
     clearTimeout(timeout)
@@ -139,6 +184,7 @@ export function createLobby({
     if (r && !['party', 'result', 'settings'].includes(id))
       id = r.phase === 'end' ? 'result' : 'party'
     active = id
+    $('menu').dataset.screen = id
     for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== id
     for (const b of document.querySelectorAll('#tabs button'))
       b.classList.toggle(
@@ -352,6 +398,7 @@ export function createLobby({
       friends.length
     $('toggleSocial').textContent =
       'Friends' + (requests.length ? ' (' + requests.length + ')' : '')
+    icon($('toggleSocial'))
     for (const f of [...requests, ...friends]) {
       const req = !f.status
       const row = el('div', '', 'person')
@@ -399,6 +446,7 @@ export function createLobby({
     online = solo = busy = false
     direct = null
     r = null
+    audioRoom.room(null)
     $('comms').hidden = true
     $('log').replaceChildren()
     signalUntil = 0
@@ -418,6 +466,7 @@ export function createLobby({
   }
   function startSolo() {
     if (r || busy || signing) return
+    $('radio').hidden = true
     solo = true
     kills = 0
     medalUntil = 0
@@ -488,6 +537,7 @@ export function createLobby({
       solo = false
     }
     busy = false
+    audioRoom.room(data.code)
     $('comms').hidden = false
     r = data
     const self = r.list.find((p) => p.tag === me.tag),
@@ -512,7 +562,8 @@ export function createLobby({
       if (!online) call = 0
       return
     }
-    if (active !== 'party') panel('party')
+    if (active !== 'party' && (active !== 'settings' || r.phase === 'count'))
+      panel('party')
     locationChoice(settings.map)
     $('partyTitle').textContent =
       r.phase === 'count'
@@ -594,6 +645,7 @@ export function createLobby({
   }
 
   function finish(m) {
+    $('radio').hidden = false
     const id = r ? r.code + ':' + r.round : 'practice'
     if (lastResult === id) return
     lastResult = id
@@ -694,8 +746,12 @@ export function createLobby({
           begin(d.game, seat, true)
         } else snapshot(d.game)
         break
+      case 'voice':
+        audioRoom.hear(d)
+        break
       case 'chat':
         if (quiet) break
+        if (!$('chatDialog').open) $('openChat').classList.add('newChat')
         $('log').append(el('div', d.from.name + ' · ' + d.text))
         if ($('log').childElementCount > 24) $('log').firstChild.remove()
         $('log').scrollTop = $('log').scrollHeight
@@ -764,6 +820,7 @@ export function createLobby({
     }
     ws.onclose = (e) => {
       if (ws !== socket) return
+      audioRoom.close()
       me = null
       connection('Reconnect')
       if (e.code === 4004) {
@@ -1088,6 +1145,9 @@ export function createLobby({
     $('joinDialog').close()
     showAccount()
   }
+  $('openChat').addEventListener('click', () =>
+    $('openChat').classList.remove('newChat'),
+  )
   function boot() {
     if (
       !local &&
@@ -1139,12 +1199,12 @@ export function createLobby({
     }
   }
   addEventListener('keydown', (e) => {
-    if (!online && !solo) return
+    if ((!online && !solo) || $('chatDialog').open) return
     if (e.code === 'Tab') {
       e.preventDefault()
       showBoard(true)
     }
-    if (e.code === 'KeyV' && online && !e.repeat) $('pingTeam').click()
+    if (e.code === 'KeyG' && online && !e.repeat) $('pingTeam').click()
     if (online && e.altKey && /^Digit[1-6]$/.test(e.code))
       send('signal', { index: +e.code.at(-1) - 1 })
   })
@@ -1254,6 +1314,10 @@ export function createLobby({
   document.addEventListener('keydown', unlock, { once: true })
   boot()
   return {
+    members: () =>
+      r?.list?.length
+        ? r.list.map((p) => ({ ...p, solo: r.settings.mode === 'ffa' }))
+        : [{ tag: me?.tag, name, seat: 0, online: true }],
     finish,
     leave,
     profile,
