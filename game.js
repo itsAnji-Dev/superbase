@@ -559,6 +559,9 @@ async function init() {
     drawPlayers(null)
     build($('map').selectedIndex)
   }
+  let before = 0,
+    frames = 0,
+    elapsed = 0
   function start(net = false) {
     if (!world && !muted && window.AudioContext) {
       audio ??= new AudioContext()
@@ -589,6 +592,7 @@ async function init() {
     $('pause').hidden = net || world
     $('pause').textContent = 'Pause'
     $('radar').hidden = world
+    frames = elapsed = 0
     playing = true
     ready = !net
     $('menu').hidden = true
@@ -869,15 +873,13 @@ async function init() {
         }
   }
 
-  let before = 0,
-    frames = 0,
-    elapsed = 0
   function frame(time) {
     requestAnimationFrame(frame)
     if ((playing && paused) || document.hidden || !options.frame(time, playing))
       return
     const dt = Math.min(0.12, (time - before) / 1000)
     before = time
+    const target = playing ? options.target : 30
     if (!software && options.graphics === 'auto' && (elapsed += dt) > 2) {
       const prior = scale
       scale = Math.max(
@@ -885,11 +887,7 @@ async function init() {
         Math.min(
           1.5,
           scale +
-            (frames < options.target * 1.55
-              ? -0.15
-              : frames > options.target * 1.89
-                ? 0.1
-                : 0),
+            (frames < target * 1.55 ? -0.15 : frames > target * 1.89 ? 0.1 : 0),
         ),
       )
       frames = elapsed = 0

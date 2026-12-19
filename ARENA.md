@@ -39,7 +39,7 @@ Open **Invite friends** and use **Invite** beside an online friend. Accepted mem
 
 **Mic** (M) shares audio with everyone in the room, including opponents. **Speaker** (L) enables voice playback. Both start off. Only turn on the microphone when you want to talk. On mobile, use the buttons. Microphone capture stops when the game is hidden, disconnected or leaves the room. The match service forwards short mono audio packets over its existing secure WebSocket and discards them. There is no end-to-end encryption between players. Voice works in hosted rooms, including the lobby. The browser needs microphone permission to transmit.
 
-Choose **Settings** for frame limits, shadows, an FPS counter, camera motion and graphics quality. Battery mode caps rendering at 30 FPS. The four-finger touch preset moves shooting and stance actions toward the top corners. Preferences stay on this browser. Frame rates depend on the display and hardware.
+Choose **Settings** for frame limits, shadows, an FPS counter, camera motion and graphics quality. The lobby and Battery mode cap rendering at 30 FPS. The four-finger touch preset moves shooting and stance actions toward the top corners. Preferences stay on this browser. Frame rates depend on the display and hardware.
 
 ## Take your career to another device
 

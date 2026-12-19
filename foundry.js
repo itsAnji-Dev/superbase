@@ -668,13 +668,26 @@ export async function foundry(renderer, scene, camera, world, progress) {
     streaks.forEach((s) => (s.visible = false))
     const n = members.length || 1,
       portrait = camera.aspect < 0.88
+    // Reserve the navigation rail and the room panel on short landscape screens.
+    const tight = !portrait && innerHeight <= 540
+    const left = 0.02 + 122 / innerWidth
+    const right =
+      0.98 - Math.max(204, Math.min(288, innerWidth * 0.3)) / innerWidth
     const area = portrait
       ? 0.94
-      : Math.max(0.47, Math.min(0.58, 1 - 340 / innerWidth))
-    const center = portrait ? 0.5 : innerWidth < 950 ? 0.426 : 0.45
+      : tight
+        ? Math.max(0.28, right - left)
+        : Math.max(0.47, Math.min(0.56, 1 - 355 / innerWidth))
+    const center = portrait
+      ? 0.5
+      : tight
+        ? (left + right) / 2
+        : innerWidth < 950
+          ? 0.426
+          : 0.45
     const span = Math.max(
       portrait ? 4.1 : 2.44,
-      (n * 0.85) / (Math.max(0.28, area) * camera.aspect),
+      (n * (tight ? 0.97 : 0.86)) / (area * camera.aspect),
     )
     camera.fov = (2 * Math.atan(span / 8) * 180) / Math.PI
     camera.position.set(0, 0.93, 6)
@@ -729,7 +742,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
         badge.style.left = x * 100 + '%'
         badge.style.top =
           ((portrait ? 0.39 : 0.5) + 0.75 / ((span * depth) / 4)) * 100 + '%'
-        badge.style.maxWidth = Math.max(76, step * innerWidth - 6) + 'px'
+        badge.style.maxWidth = Math.max(52, step * innerWidth - 4) + 'px'
         plates.append(badge)
       }
     }
