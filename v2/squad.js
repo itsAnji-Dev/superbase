@@ -1333,7 +1333,7 @@ export function createLobby({
     members: () =>
       r?.list?.length
         ? r.list.map((p) => ({ ...p, solo: r.settings.mode === 'ffa' }))
-        : [{ tag: me?.tag, name, seat: 0, online: true }],
+        : [{ tag: me?.tag, name, kit, seat: 0, online: true }],
     finish,
     leave,
     profile,

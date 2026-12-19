@@ -91,8 +91,30 @@ export async function foundry(renderer, scene, camera, world, progress) {
     }
     return copy
   }
+  // Extract the tan rifle without duplicating the first-person arm rig.
+  const alternate = new T.Group()
+  if (!world) {
+    const model = assets.carbine.scene
+    model.updateMatrixWorld(true)
+    model.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh || o.name === 'FPArms') return
+      const piece = o.clone(false)
+      o.matrixWorld.decompose(piece.position, piece.quaternion, piece.scale)
+      piece.castShadow = true
+      alternate.add(piece)
+    })
+    alternate.rotation.y = Math.PI
+    alternate.scale.setScalar(0.472)
+    alternate.position.set(0, -0.038, 0.061)
+  }
   const actor = (group, model) =>
-    operator(group, model, assets.operator.animations, assets.third.scene)
+    operator(
+      group,
+      model,
+      assets.operator.animations,
+      assets.third.scene,
+      alternate,
+    )
   function marker(text, color) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 96
@@ -314,6 +336,28 @@ export async function foundry(renderer, scene, camera, world, progress) {
     for (const k of ['rifle', 'carbine']) {
       const obj = assets[k].scene
       obj.scale.setScalar(0.5)
+      // The supplied first-person arms have a separate grip pose, stored as a single frame.
+      const mixer = new T.AnimationMixer(obj)
+      const grip = mixer.clipAction(
+        assets[k].animations.find((clip) => clip.name === 'grip_vgrip'),
+      )
+      grip.clampWhenFinished = true
+      grip.setLoop(T.LoopOnce, 1).play()
+      mixer.update(0.001)
+      const front = new T.Group()
+      const rail = assets.third.scene.getObjectByName('Foregrip')
+      rail.updateWorldMatrix(true, false)
+      const handle = rail.clone()
+      handle.matrix.copy(rail.matrixWorld)
+      handle.matrix.decompose(handle.position, handle.quaternion, handle.scale)
+      front.add(handle)
+      front.scale.setScalar(0.88)
+      front.position.set(
+        0,
+        k === 'rifle' ? 0.106 : 0.071,
+        k === 'rifle' ? 0.206 : 0.148,
+      )
+      obj.add(front)
       obj.traverse((o) => (o.frustumCulled = false))
       gun.add(obj)
       const control = (name) => obj.getObjectByName(name)
@@ -325,6 +369,20 @@ export async function foundry(renderer, scene, camera, world, progress) {
       const rest = [hand, forearm, mag, bolt, shoulder].map((n) =>
         n.position.clone(),
       )
+      // Curl the support thumb toward the rail while holding the foregrip.
+      const thumb = control('Bone_L020')
+      const thumbRest = thumb.quaternion.clone()
+      const axis = thumb.parent
+        .getWorldQuaternion(new T.Quaternion())
+        .invert()
+        .multiply(obj.getWorldQuaternion(new T.Quaternion()))
+      const thumbHold = axis
+        .clone()
+        .multiply(
+          new T.Quaternion().setFromEuler(new T.Euler(0.04, 0.68, 0.16)),
+        )
+        .multiply(axis.clone().invert())
+        .multiply(thumbRest)
       const wrist = hand.quaternion.clone()
       const orient = obj.getWorldQuaternion(new T.Quaternion())
       const basis = [hand, forearm, mag, bolt, shoulder].map((n) =>
@@ -339,12 +397,18 @@ export async function foundry(renderer, scene, camera, world, progress) {
           .add(new T.Vector3(x, y, z).applyQuaternion(basis[i]))
       obj.userData.reload = (remaining) => {
         const { reach, drop, bolt: pull, lock } = reloadPose(remaining)
+        const contact = 1 - Math.max(reach, pull)
+        thumb.quaternion.copy(thumbRest).slerp(thumbHold, contact)
         translate(
           hand,
           0,
-          -0.034 * drop - 0.064 * pull,
-          -0.163 * reach - 0.33 * drop + 0.06 * pull + 0.023 * lock,
-          0.177 * reach + 0.215 * pull,
+          0.03 * reach - 0.034 * drop - 0.03 * pull,
+          0.018 * contact -
+            0.076 * reach -
+            0.33 * drop +
+            0.15 * pull +
+            0.023 * lock,
+          0.31 * reach + 0.335 * pull,
         )
         hand.quaternion.copy(wrist)
         hand.rotateZ(0.33 * reach - 0.16 * pull)
@@ -749,8 +813,8 @@ export async function foundry(renderer, scene, camera, world, progress) {
       const depth = i === 0 ? 4 : 4.32
       b.position.set(((x - 0.5) * width * depth) / 4, 0, 6 - depth)
       b.rotation.y =
-        (i % 2 ? 0.025 : 0.29) + 0.018 * Math.sin(time * 0.00055 + i)
-      a.pose({ a: 0, y: 0, vx: 0, vz: 0 }, dt, false, true)
+        (i % 2 ? -0.072 : 0.19) + 0.018 * Math.sin(time * 0.00055 + i)
+      a.pose({ a: 0, y: 0, vx: 0, vz: 0, slot: m.kit }, dt, false, true)
       if (refresh) {
         const badge = document.createElement('div')
         badge.className = 'nameplate' + (m.ready ? ' ready' : '')

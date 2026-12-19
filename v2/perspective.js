@@ -111,24 +111,25 @@ export function perspective(camera, gun) {
       bolt,
     } = reloadPose(Math.max(0, p.reload) / (m.mode ? 1.35 : 1.1))
     gun.position.set(
-      Math.min(0.072, camera.aspect * 0.064) * adsFree +
+      Math.min(0.084, camera.aspect * 0.068) * adsFree +
         adsFree *
           (0.008 * swing - 0.005 * sideways - 0.003 * drag - 0.038 * sprint),
-      -0.139 +
-        (slot ? 0.0064 : 0.0143) * ads +
+      -0.154 +
+        (slot ? 0.0214 : 0.0293) * ads +
         adsFree *
           (0.002 * breath -
             0.006 * bounce -
             0.007 * sprint * bounce -
             0.008 * nod -
-            0.011 * air +
-            0.021 * sprint -
-            0.018 * land) -
-        (-0.066 * reload - 0.014 * lock),
-      -0.315 +
-        0.028 * ads +
-        0.19 * kick +
-        0.04 * sprint +
+            0.011 * air -
+            0.009 * sprint -
+            0.018 * land) +
+        0.09 * reload +
+        0.014 * lock,
+      -0.302 +
+        0.015 * ads +
+        0.19 * kick -
+        0.025 * sprint +
         0.012 * land -
         0.09 * reload +
         0.015 * bolt,
@@ -137,15 +138,16 @@ export function perspective(camera, gun) {
       0.32 * kick -
         (-0.1 * reload + 0.04 * bolt) +
         adsFree *
-          (-0.1 * sprint -
+          (0.014 -
+            0.09 * sprint -
             0.039 * air +
             0.011 * bounce -
             0.055 * land -
             0.014 * nod),
-      adsFree * (0.045 + 0.29 * sprint + 0.015 * swing + 0.019 * drag),
+      adsFree * (0.069 + 0.425 * sprint + 0.015 * swing + 0.019 * drag),
       adsFree *
-        (0.04 -
-          0.36 * sprint -
+        (0.023 -
+          0.29 * sprint -
           0.08 * lean -
           0.105 * skid +
           0.022 * swing -
@@ -164,9 +166,9 @@ export function perspective(camera, gun) {
     const right = forward.clone().cross(up).normalize()
     const boom = forward
       .clone()
-      .multiplyScalar(-3.18)
-      .addScaledVector(right, 0.72)
-      .addScaledVector(up, 0.43 - p.y * 0.53)
+      .multiplyScalar(-2.72)
+      .addScaledVector(right, Math.min(0.94, camera.aspect * 0.86))
+      .addScaledVector(up, 0.39 - p.y * 0.53)
     let space = 0
     for (let n = 1; n <= 32; n++) {
       const k = n / 32
