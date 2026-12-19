@@ -1,3 +1,4 @@
+import { configure } from './options.js'
 import { perspective } from './perspective.js'
 import { maps, spawn, clear, move, sight } from './arena.js'
 import { advance, bases } from './battle.js'
@@ -30,7 +31,11 @@ async function init() {
   let scale = software ? 0.75 : 1,
     low = localStorage.getItem('ironQuality') === 'eco'
   function resize() {
-    renderer.setPixelRatio(low ? 0.65 : scale)
+    renderer.setPixelRatio(
+      low
+        ? 0.65
+        : Math.min(scale, Math.sqrt(2800000 / (innerWidth * innerHeight))),
+    )
     renderer.setSize(innerWidth, innerHeight, false)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
@@ -47,13 +52,19 @@ async function init() {
 
   $('quality').textContent = low ? 'Eco' : 'Auto'
   const { foundry } = await import('./foundry.js')
-  const { bot, gun, update, build, drawPlayers } = await foundry(
+  const { lineup, gun, update, build, drawPlayers } = await foundry(
     renderer,
     scene,
     camera,
     world,
     (i, n) => ($('start').textContent = 'Loading models · ' + i + ' / ' + n),
   )
+  const options = configure(renderer, software, (quality) => {
+    low = quality === 'eco'
+    scale =
+      quality === 'high' ? 1.4 : quality === 'mid' ? 1 : software ? 0.75 : 0.94
+    resize()
+  })
   const pov = perspective(camera, gun)
   let third =
     new URL(location.href).searchParams.get('view') === 'shoulder' ||
@@ -263,6 +274,12 @@ async function init() {
     stick = { x: 0, z: 0 }
   let paused = false,
     tipTimer
+  addEventListener('keydown', (e) => {
+    if (playing && room?.hosted && !$('chatDialog').open && !e.repeat) {
+      if (e.code === 'KeyM') $('mic').click()
+      if (e.code === 'KeyL') $('speaker').click()
+    }
+  })
   function pauseGame() {
     if (!playing || world || room) return
     paused = !paused
@@ -273,7 +290,11 @@ async function init() {
     tell(paused ? 'Paused · Select Resume or press P' : '')
   }
   $('pause').onclick = pauseGame
+  $('chatDialog').addEventListener('beforetoggle', reset)
+  let reloadUntil = 0,
+    jumpUntil = 0
   function reset() {
+    reloadUntil = jumpUntil = 0
     keys.clear()
     for (const id of ['leanLeft', 'leanRight'])
       $(id).setAttribute('aria-pressed', 'false')
@@ -288,16 +309,27 @@ async function init() {
   }
   addEventListener('blur', reset)
   addEventListener('keydown', (e) => {
-    if (!playing) return
+    if (
+      !playing ||
+      $('chatDialog').open ||
+      /INPUT|SELECT/.test(e.target.tagName)
+    )
+      return
     if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP'].includes(e.code))
       $('controlsTip').hidden = true
     if (e.code === 'KeyP' && !e.repeat) pauseGame()
     if (paused) return
+    if (!e.repeat && e.code === 'KeyR') reloadUntil = performance.now() + 155
+    if (!e.repeat && e.code === 'Space') jumpUntil = performance.now() + 120
     keys.add(e.code)
     if (e.code === 'KeyX' && !e.repeat) slot = 1 - slot
     if (e.code === 'Digit1' && !e.altKey) slot = 0
     if (e.code === 'Digit2' && !e.altKey) slot = 1
-    if (!world && e.code === 'KeyT' && !e.repeat) $('perspective').click()
+    if (!world && e.code === 'Enter' && !e.repeat && room?.hosted) {
+      $('openChat').click()
+      return
+    }
+    if (!world && e.code === 'KeyV' && !e.repeat) $('perspective').click()
     if (e.code === 'AltLeft') e.preventDefault()
     if (e.code === 'Space') e.preventDefault()
     if (
@@ -340,7 +372,8 @@ async function init() {
   )
 
   function look(dx, dy) {
-    const gain = Number($('sens').value) * 0.00055 * (scope ? 0.48 : 1)
+    const gain =
+      Number($('sens').value) * 0.00055 * (scope ? options.scopeSpeed / 100 : 1)
     aim += dx * gain
     pitch = Math.max(-1.25, Math.min(1.25, pitch - dy * gain))
   }
@@ -377,11 +410,11 @@ async function init() {
         canvas.requestPointerLock?.()?.catch(() => {})
         return
       }
-      if (e.button === 0) keys.add('Space')
+      if (e.button === 0) keys.add('Fire')
       if (e.button === 2) scope = true
     })
     document.addEventListener('mouseup', (e) => {
-      if (e.button === 0) keys.delete('Space')
+      if (e.button === 0) keys.delete('Fire')
       if (e.button === 2) scope = false
     })
     document.addEventListener('pointerlockchange', () => {
@@ -408,20 +441,23 @@ async function init() {
         $('leanRight').setAttribute('aria-pressed', String(keys.has('KeyE')))
       }
     }
+    $('switchView').onclick = () => $('perspective').click()
     $('swap').onclick = () => (slot = 1 - slot)
     $('zoom').onclick = () => (scope = !scope)
     $('jump').onclick = () => {
-      keys.add('KeyF')
-      setTimeout(() => keys.delete('KeyF'), 180)
+      keys.add('TouchJump')
+      setTimeout(() => keys.delete('TouchJump'), 180)
     }
 
     $('fire').onpointerdown = (e) => {
       $('controlsTip').hidden = true
       $('fire').setPointerCapture(e.pointerId)
-      keys.add('Space')
+      keys.add('Fire')
     }
-    $('fire').onlostpointercapture = () => keys.delete('Space')
-    $('aux').onclick = () => keys.add('KeyR')
+    $('fire').onlostpointercapture = () => keys.delete('Fire')
+    $('aux').onclick = () => {
+      reloadUntil = performance.now() + 155
+    }
   }
   function input() {
     const held = (k) => +keys.has(k)
@@ -434,11 +470,14 @@ async function init() {
       walk: keys.has('AltLeft'),
       run: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!stick.sprint,
       duck: keys.has('KeyC'),
-      jump: keys.has('KeyF'),
+      jump:
+        performance.now() < jumpUntil ||
+        keys.has('Space') ||
+        keys.has('TouchJump'),
       x: held('KeyD') - held('KeyA') + stick.x,
       z: held('KeyW') - held('KeyS') + stick.z,
-      fire: keys.has('Space'),
-      reload: keys.has('KeyR'),
+      fire: keys.has('Fire') || keys.has('KeyF'),
+      reload: performance.now() < reloadUntil || keys.has('KeyR'),
     }
   }
 
@@ -498,6 +537,7 @@ async function init() {
   }
   addEventListener('pagehide', () => closeLink?.())
   function lobby(msg = '') {
+    $('radio').hidden = false
     closeLink?.()
     closeLink = null
     $('copy').hidden = true
@@ -834,15 +874,23 @@ async function init() {
     elapsed = 0
   function frame(time) {
     requestAnimationFrame(frame)
-    if ((playing && paused) || document.hidden || (low && time - before < 32))
+    if ((playing && paused) || document.hidden || !options.frame(time, playing))
       return
     const dt = Math.min(0.12, (time - before) / 1000)
     before = time
-    if (!software && !low && (elapsed += dt) > 2) {
+    if (!software && options.graphics === 'auto' && (elapsed += dt) > 2) {
       const prior = scale
       scale = Math.max(
         0.55,
-        Math.min(1.5, scale + (frames < 86 ? -0.15 : frames > 112 ? 0.1 : 0)),
+        Math.min(
+          1.5,
+          scale +
+            (frames < options.target * 1.55
+              ? -0.15
+              : frames > options.target * 1.89
+                ? 0.1
+                : 0),
+        ),
       )
       frames = elapsed = 0
       if (scale !== prior) resize()
@@ -857,22 +905,16 @@ async function init() {
         ? Math.max(0, m.players[index].reload / (m.mode ? 1.35 : 1.1))
         : 0,
     )
-    ads += ((scope ? 1 : 0) - ads) * Math.min(1, dt * 14)
+    ads +=
+      ((scope && !(playing && m.players[index].reload > 0) ? 1 : 0) - ads) *
+      Math.min(1, dt * 14)
     let body = null
     if (!playing || world) {
       camera.fov = 63
       camera.updateProjectionMatrix()
     }
     if (!playing) {
-      drawPlayers(null, 0, time, dt)
-      camera.position.set(0, 1.33, innerWidth > 720 ? 3.48 : 3.84)
-      camera.rotation.set(
-        0,
-        innerWidth > 950 ? 0.08 : innerWidth > 650 ? 0.31 : 0.12,
-        0,
-      )
-      bot.position.set(0, 0, 1.82)
-      bot.rotation.y = -0.62 + 0.16 * Math.sin(time * 0.0006)
+      lineup(club?.members() || [], time, dt)
       gun.visible = false
     } else {
       aim += dt * 2.4 * (keys.has('ArrowRight') - keys.has('ArrowLeft'))
@@ -926,6 +968,12 @@ async function init() {
             m.players[1 - index].score +
             '　 ' +
             (p.reload > 0 ? 'Reloading' : p.ammo + ' / 16')
+        $('reloadStage').hidden = !(p.reload > 0)
+        if (p.reload > 0)
+          $('reloadStage').style.setProperty(
+            '--loaded',
+            100 - (100 * p.reload) / (m.mode ? 1.35 : 1.1) + '%',
+          )
         $('aim').textContent = p.hit > 0 ? '✕' : '＋'
       }
 
@@ -950,6 +998,7 @@ async function init() {
         camera.rotation.set(pitch, -aim, 0, 'YXZ')
       } else {
         body = pov.follow(m, p, view, dt, {
+          motion: options.motion / 100,
           aim,
           pitch,
           ads,

@@ -262,6 +262,31 @@ export function attach(server, hosted) {
       return
     }
 
+    if (d.type === 'voice') {
+      if (
+        !r ||
+        r.code !== d.code ||
+        typeof d.packet !== 'string' ||
+        d.packet.length !== 640 ||
+        !/^[A-Za-z0-9+/]+$/.test(d.packet)
+      )
+        return
+      if (!p.voiceWindow || now - p.voiceWindow >= 1000) {
+        p.voiceWindow = now
+        p.voiceCount = 0
+      }
+      if (++p.voiceCount > 32) return
+      for (const f of r.members) {
+        if (
+          f !== p &&
+          !f.blocked.has(p.tag) &&
+          !p.blocked.has(f.tag) &&
+          f.socket?.bufferedAmount < 12000
+        )
+          send(f, 'voice', { from: p.tag, code: r.code, packet: d.packet })
+      }
+      return
+    }
     if (d.type === 'chat' && r && now - (p.chat || 0) > 800) {
       const text = String(d.text || '')
         .replace(/[\p{Cc}\p{Cf}]/gu, ' ')

@@ -85,3 +85,12 @@ test('new rig contains all directional motion capture tracks, leap and slide', (
   ])
     assert(clips.includes(name), name)
 })
+
+test('reload stages move a magazine, reseat it, then cycle the action', async () => {
+  const { reloadPose } = await import('../locomotion.js')
+  for (const remaining of [1, 0])
+    assert(Object.values(reloadPose(remaining)).every((x) => x === 0))
+  assert.equal(reloadPose(0.53).drop, 1)
+  assert.equal(reloadPose(0.28).drop, 0)
+  assert.equal(reloadPose(0.16).bolt, 1)
+})

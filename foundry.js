@@ -1,5 +1,5 @@
 import * as T from './three-local.js'
-import { operator } from './locomotion.js'
+import { operator, reloadPose } from './locomotion.js'
 import { maps, eye } from './arena.js'
 export async function foundry(renderer, scene, camera, world, progress) {
   const loader = new T.GLTFLoader(),
@@ -286,7 +286,15 @@ export async function foundry(renderer, scene, camera, world, progress) {
     const source = assets.operator.scene
     const spare = [cloneRig(source), cloneRig(source), cloneRig(source)]
     actors.push(actor(bot, source))
-    for (const model of spare) {
+    for (const [i, model] of spare.entries()) {
+      model.traverse((o) => {
+        if (o.isMesh && !/Head$/.test(o.material.name)) {
+          o.material = o.material.clone()
+          o.material.color.multiply(
+            new T.Color([0x9ec4ee, 0xffbc87, 0xb7b5c3][i]),
+          )
+        }
+      })
       const group = new T.Group()
       scene.add(group)
       group.visible = false
@@ -305,6 +313,55 @@ export async function foundry(renderer, scene, camera, world, progress) {
       obj.scale.setScalar(0.5)
       obj.traverse((o) => (o.frustumCulled = false))
       gun.add(obj)
+      const control = (name) => obj.getObjectByName(name)
+      const hand = control('IK_Hand_Cntrl_L'),
+        forearm = control('Forearm_L'),
+        mag = control('Magazine'),
+        bolt = control('ChargingHandle')
+      const shoulder = control('UpArm_L')
+      const rest = [hand, forearm, mag, bolt, shoulder].map((n) =>
+        n.position.clone(),
+      )
+      const wrist = hand.quaternion.clone()
+      const orient = obj.getWorldQuaternion(new T.Quaternion())
+      const basis = [hand, forearm, mag, bolt, shoulder].map((n) =>
+        n.parent
+          .getWorldQuaternion(new T.Quaternion())
+          .invert()
+          .multiply(orient),
+      )
+      const translate = (n, i, x, y, z) =>
+        n.position
+          .copy(rest[i])
+          .add(new T.Vector3(x, y, z).applyQuaternion(basis[i]))
+      obj.userData.reload = (remaining) => {
+        const { reach, drop, bolt: pull, lock } = reloadPose(remaining)
+        translate(
+          hand,
+          0,
+          -0.034 * drop - 0.064 * pull,
+          -0.163 * reach - 0.33 * drop + 0.06 * pull + 0.023 * lock,
+          0.177 * reach + 0.215 * pull,
+        )
+        hand.quaternion.copy(wrist)
+        hand.rotateZ(0.33 * reach - 0.16 * pull)
+        translate(
+          forearm,
+          1,
+          -0.05 * drop,
+          -0.117 * reach - 0.13 * drop,
+          0.088 * reach,
+        )
+        translate(
+          shoulder,
+          4,
+          0.1 * reach,
+          -0.34 * reach - 0.13 * drop,
+          0.055 * reach,
+        )
+        translate(mag, 2, -0.034 * drop, -0.33 * drop + 0.023 * lock, 0)
+        translate(bolt, 3, 0, 0, 0.132 * pull)
+      }
       weapons.push(obj)
     }
   }
@@ -603,12 +660,88 @@ export async function foundry(renderer, scene, camera, world, progress) {
       batches.add(mesh)
     }
   }
+  let rosterKey = ''
+  const plates = document.getElementById('formation')
+  function lineup(members, time, dt) {
+    ring.visible = false
+    markers.forEach((s) => (s.visible = false))
+    streaks.forEach((s) => (s.visible = false))
+    const n = members.length || 1,
+      portrait = camera.aspect < 0.88
+    const area = portrait
+      ? 0.94
+      : Math.max(0.47, Math.min(0.58, 1 - 340 / innerWidth))
+    const center = portrait ? 0.5 : innerWidth < 950 ? 0.426 : 0.45
+    const span = Math.max(
+      portrait ? 4.1 : 2.44,
+      (n * 0.85) / (Math.max(0.28, area) * camera.aspect),
+    )
+    camera.fov = (2 * Math.atan(span / 8) * 180) / Math.PI
+    camera.position.set(0, 0.93, 6)
+    camera.rotation.set(0, 0, 0)
+    camera.updateProjectionMatrix()
+    camera.projectionMatrix.elements[9] = portrait ? -0.22 : 0
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+    const width = span * camera.aspect
+    const step = Math.min(area / n, 1.12 / width)
+    const key =
+      members
+        .map((m) => [m.name, m.ready, m.seat, m.online].join('/'))
+        .join('|') +
+      ':' +
+      innerWidth +
+      ':' +
+      innerHeight
+    const refresh = key !== rosterKey
+    if (refresh) {
+      plates.replaceChildren()
+      rosterKey = key
+    }
+    for (const [i, a] of actors.entries()) {
+      const m = members[i],
+        b = a.bot
+      a.dead = true
+      b.visible = !!m
+      if (!m) continue
+      const x = center + step * (i - (n - 1) / 2)
+      const depth = i === 0 ? 4 : 4.32
+      b.position.set(((x - 0.5) * width * depth) / 4, 0, 6 - depth)
+      b.rotation.y =
+        (i % 2 ? 0.33 : -0.32) + 0.08 * Math.sin(time * 0.00055 + i)
+      a.pose({ a: 0, y: 0, vx: 0, vz: 0 }, dt, false, true)
+      if (refresh) {
+        const badge = document.createElement('div')
+        badge.className = 'nameplate' + (m.ready ? ' ready' : '')
+        badge.textContent = (m.ready ? '✓ ' : i === 0 ? '◆ ' : '') + m.name
+        badge.title = m.name
+        const line = document.createElement('small')
+        line.textContent = !m.online
+          ? 'Rejoining'
+          : n === 1
+            ? 'Operator'
+            : m.solo
+              ? m.ready
+                ? 'Ready'
+                : 'Waiting'
+              : (m.seat % 2 ? 'Raven' : 'Falcon') +
+                (m.ready ? ' · Ready' : ' · Waiting')
+        badge.append(line)
+        badge.style.left = x * 100 + '%'
+        badge.style.top =
+          ((portrait ? 0.39 : 0.5) + 0.75 / ((span * depth) / 4)) * 100 + '%'
+        badge.style.maxWidth = Math.max(76, step * innerWidth - 6) + 'px'
+        plates.append(badge)
+      }
+    }
+  }
+
   await build(0)
   return {
     build,
     bot,
     gun,
     drawPlayers,
+    lineup,
 
     update(dt, slot, firing, reload = 0) {
       if (particles.visible) {
@@ -619,12 +752,7 @@ export async function foundry(renderer, scene, camera, world, progress) {
 
       weapons.forEach((o, i) => {
         o.visible = slot === i
-        const magazine = o.getObjectByName('Magazine')
-        if (magazine) {
-          magazine.userData.origin ??= magazine.position.y
-          magazine.position.y =
-            magazine.userData.origin - 0.38 * Math.sin(Math.PI * reload)
-        }
+        o.userData.reload(o.visible ? reload : 0)
       })
       flash.intensity = firing ? 0.8 : 0
     },

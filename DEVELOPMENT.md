@@ -56,6 +56,8 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 
 ## Iron Relay reconstruction
 
+- [x] Stage room members in 3D, add opt-in room voice, animated reloads, display and touch settings, Space jump and V camera switching.
+
 [Play Iron Relay](https://itsanji-dev.github.io/superbase/v2/game.html) · [Explore the task world](https://itsanji-dev.github.io/superbase/v2/game.html#world) · [Asset register, engine review and server setup](ARENA.md)
 
 - [x] Replace primitive visuals with local glTF assets, animated operator, scanned surfaces, environment lighting, shadows, particles and instanced factory modules. Four compact layouts use the same kit. Game files stay outside ordinary precaching.
@@ -69,5 +71,5 @@ The starting point was lifehub-v2 at e938365, compared with the supplied main ar
 - [x] Play a private duel from Windows and a separate [GitHub-hosted Ubuntu runner](https://github.com/itsAnji-Dev/superbase/actions/runs/50225530815) over the public Render service. Both guest clients received 246 snapshots and the same 3–0 result.
 - [x] Offer opt-in guest migration with a duplicate import receipt, preserving the local guest profile.
 - [x] Retarget 11 directional gait cycles and add two-hand rifle placement, a sprint slide, takeoff and landing, crouched travel, a shoulder view and replicated peeking. Test movement on a four-client server and exercise desktop and phone-sized touch controls in Brave.
-- [ ] Verify production sign-in on two physical devices. Measure capacity before widening the player cap. Ranked scoring and voice are outside this release.
+- [ ] Verify production sign-in on two physical devices. Measure capacity before widening the player cap. Competitive scoring is outside this release.
 - [ ] Test mobile Safari on hardware. Expand the separate task rooms with movable furniture, trophies and placement sync.

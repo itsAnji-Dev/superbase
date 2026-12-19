@@ -68,6 +68,17 @@ const gait = {
   crouch_L: [0.04, 0.72, 0.126],
   crouch_R: [0.08, 0.74, 0.126],
 }
+export function reloadPose(remaining) {
+  const t = clamp(1 - remaining)
+  const pulse = (a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d))
+  return {
+    tilt: pulse(0, 0.22, 0.74, 1),
+    reach: pulse(0.03, 0.2, 0.72, 0.95),
+    drop: pulse(0.22, 0.43, 0.51, 0.695),
+    bolt: pulse(0.745, 0.825, 0.86, 0.956),
+    lock: pulse(0.665, 0.713, 0.713, 0.79),
+  }
+}
 export function operator(bot, model, clips, rifle) {
   const joints = {}
   model.traverse((o) => {
@@ -118,6 +129,8 @@ export function operator(bot, model, clips, rifle) {
     if (o.name.includes('SpareMagazine')) o.visible = false
     if (o.isMesh) o.castShadow = true
   })
+  const mag = held.getObjectByName('Magazine')
+  const magHome = mag?.position.clone()
   held.scale.setScalar(0.44)
   held.rotation.y = Math.PI
   gun.add(held)
@@ -416,11 +429,19 @@ export function operator(bot, model, clips, rifle) {
         ).applyQuaternion(torso),
       )
       .add(vec(0, 0, 0.266 - 0.028 * fireKick).applyQuaternion(k))
+    const stages = reloadPose(Math.max(0, p.reload || 0) / 1.35)
+    if (mag) {
+      mag.position.copy(magHome)
+      mag.position.y -= 0.42 * stages.drop
+    }
     gun.updateMatrixWorld(true)
     for (const arm of hands) {
       const left = arm.sign === 1
       const grip = left ? vec(0.05, -0.12, 0.202) : vec(-0.027, -0.073, -0.087)
-      if (left) grip.lerp(vec(0.042, -0.2, 0.015), reload)
+      if (left)
+        grip
+          .lerp(vec(0.042, -0.16 - 0.178 * stages.drop, 0.072), stages.reach)
+          .lerp(vec(0.055, 0.011, -0.015), stages.bolt)
       gun.localToWorld(grip)
       const pole = local(arm.sign * (left ? 0.53 : 0.86), -1, -0.55)
       limb(arm.a, arm.b, arm.end, grip, pole, rot(arm.end))

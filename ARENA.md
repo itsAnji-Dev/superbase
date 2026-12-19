@@ -17,25 +17,33 @@
 | Hardpoint | 2v2 | Control the moving zone for 40 seconds |
 | Capture the flag | 2v2 | Return two enemy flags while yours is home |
 
-Click the field to capture the pointer. **T** toggles between first person and [over the shoulder](https://itsanji-dev.github.io/superbase/v2/game.html?view=shoulder). Right click aims down the sights. Tight cover brings the camera back to the player's eyes. You can also select the camera under **Settings**.
+Click the field to capture the pointer. **V** toggles between first person and [over the shoulder](https://itsanji-dev.github.io/superbase/v2/game.html?view=shoulder). Right click aims down the sights. Tight cover brings the camera back to the player's eyes. You can also select the camera under **Settings**.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
 | Walk, jog, sprint | Hold Alt with WASD for slow steps, use WASD to jog, Shift + W to sprint | Push the stick progressively farther |
 | Slide | Press C while sprinting forward | Tap Crouch at full sprint |
 | Crouch | Hold C | Tap Crouch again to stand |
-| Jump | F | Jump |
+| Jump | Space | Jump |
 | Peek | Hold Q for left, E for right | Tap a diagonal arrow, then tap it again to return |
-| Shoot and aim | Left click or Space to fire, right click to aim | Fire and Aim |
+| Shoot and aim | Left click or F to fire, right click to aim | Fire and Aim |
 | Reload and swap | R to reload, X to swap or 1 and 2 to select | Reload and Swap |
 
-Press Tab for scores, V for the next quick signal or Alt + 1–6 to choose one. Esc releases the pointer and P pauses practice. Drag the field to look on touchscreens.
+Press Tab for scores, G for the next quick signal or Alt + 1–6 to choose one. Esc releases the pointer and P pauses practice. Drag the field to look on touchscreens.
 
 The operator uses directional 100STYLE motion capture with separate arm and leg poses. Distance travelled controls the gait cycle. The server resolves acceleration, jump height, crouch, slide and lean. Camera height and shot tests use the same posture. See [animation and model credits](arena-credits.txt).
 
+## Squad lobby and voice
+
+Open **Invite friends** and use **Invite** beside an online friend. Accepted members appear on the 3D stage with their name, team and readiness. In team games use **Switch team** before readying up. Join the same side to play together. Select **Chat** or press Enter during a match to type.
+
+**Mic** (M) shares audio with everyone in the room, including opponents. **Speaker** (L) enables voice playback. Both start off. Only turn on the microphone when you want to talk. On mobile, use the buttons. Microphone capture stops when the game is hidden, disconnected or leaves the room. The match service forwards short mono audio packets over its existing secure WebSocket and discards them. There is no end-to-end encryption between players. Voice works in hosted rooms, including the lobby. The browser needs microphone permission to transmit.
+
+Choose **Settings** for frame limits, shadows, an FPS counter, camera motion and graphics quality. Battery mode caps rendering at 30 FPS. The four-finger touch preset moves shooting and stance actions toward the top corners. Preferences stay on this browser. Frame rates depend on the display and hardware.
+
 ## Take your career to another device
 
-Select **Sign in & sync** in the operator panel. On mobile open **Friends** first. Use your existing LifeHub session, Google or email. Wait for **Cloud saved**. On another device, sign in with the same account. Your player ID, friends, blocks, rank, XP, wins, eliminations, deaths, last 20 completed matches, callsign and starting weapon follow you. Signing in elsewhere moves the game connection there. Sign out under **My account** on a shared device.
+Select **Sign in & sync** in the operator panel. The account shortcut is in the upper left. Use your existing LifeHub session, Google or email. Wait for **Cloud saved**. On another device, sign in with the same account. Your player ID, friends, blocks, rank, XP, wins, eliminations, deaths, last 20 completed matches, callsign and starting weapon follow you. Signing in elsewhere moves the game connection there. Sign out under **My account** on a shared device.
 
 Each completed game awards 20 XP, plus 10 per elimination and 50 for a win. Each 300 XP adds a rank. The rank is personal progression. It is client-writable and unsuitable for a competitive leaderboard. Guest progress stays on the guest browser. The first signed-in save can import previously cached progress tied to that same account. Video and input settings stay local. Live rooms and pending invitations expire.
 

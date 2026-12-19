@@ -1,0 +1,1001 @@
+/* Operator staging and squad communications */
+:root {
+  --gold: #ffd452;
+  --ink: #0d151e;
+  --orange: var(--gold);
+  --control-scale: 1;
+  --control-opacity: 0.9;
+}
+body:not(.taskWorld) #menu {
+  display: block;
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background:
+    linear-gradient(
+      180deg,
+      #050c17bb,
+      transparent 24%,
+      transparent 68%,
+      #050912b8
+    ),
+    linear-gradient(
+      90deg,
+      #09111b66,
+      transparent 35%,
+      transparent 68%,
+      #0d121e70
+    );
+  color: white;
+}
+#menu .lobby-top {
+  display: flex;
+  position: absolute;
+  top: 2.5vh;
+  left: 2vw;
+  right: 2vw;
+  height: 50px;
+  justify-content: flex-end;
+  gap: 10px;
+  border: none;
+}
+#menu .word {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 21px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  filter: drop-shadow(0 2px 5px #111);
+}
+#menu .word svg {
+  width: 28px;
+}
+#menu .word path {
+  fill: var(--gold);
+}
+#menu #connect,
+#menu #toggleSocial,
+#menu #inviteButton,
+#radio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border: 1px solid #ffffff40;
+  background: #0b1422df;
+  backdrop-filter: blur(10px);
+  color: white;
+  font: 800 11px Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 10px 13px;
+}
+#identity {
+  position: absolute;
+  top: 2.5vh;
+  left: 2vw;
+  z-index: 2;
+  background: linear-gradient(115deg, #0e1a29f5, #131c27ba);
+  width: 235px;
+  border-left: 3px solid var(--gold);
+  padding: 8px 11px;
+  box-shadow: 0 3px 16px #0003;
+}
+#identity .idcard {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+}
+#identity #crest {
+  background: linear-gradient(135deg, #ffea95, #e69626);
+  color: #181916;
+  font: italic 900 20px Arial;
+}
+#identity #profile {
+  color: #d7dce2;
+}
+#identity #progress {
+  margin: 7px 0;
+  height: 3px;
+}
+#identity #progress div {
+  background: var(--gold);
+}
+#identity #accountBox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: 6px;
+}
+#menu #identity #accountBox button {
+  padding: 3px 0;
+  color: #fff;
+  background: none;
+  border: none;
+  min-height: 21px;
+  font-size: 11px;
+}
+#menu #identity #cloudStatus {
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+#menu #tabs {
+  position: fixed;
+  left: 2vw;
+  top: 49%;
+  transform: translateY(-50%);
+  height: auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  width: clamp(118px, 13vw, 190px);
+}
+#menu #tabs button {
+  background: linear-gradient(100deg, #0a131ef0, #10182277);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: clamp(39px, 6.8vh, 62px);
+  color: white;
+  font: italic 900 clamp(11px, 1.05vw, 16px) Arial;
+  border-left: 3px solid #c9d1db88;
+  letter-spacing: 0.025em;
+}
+#menu #tabs button.active,
+#menu #tabs button:hover {
+  background: linear-gradient(105deg, #fff1bc, #ffd458 83%);
+  color: #171c24;
+  box-shadow: none;
+  border-left-color: white;
+}
+#menu #inviteButton {
+  position: absolute;
+  right: 2vw;
+  top: calc(2.5vh + 60px);
+  color: var(--gold);
+  border-color: #ebcb696b;
+}
+#menu #panels {
+  position: absolute;
+  right: 2vw;
+  bottom: 3vh;
+  left: auto;
+  top: auto;
+  width: clamp(300px, 24vw, 400px);
+  padding: 0;
+  max-height: calc(93vh - 108px);
+  background: linear-gradient(145deg, #0a131fe6, #09121bf7);
+  border: 1px solid #e6eeff36;
+  border-top: 2px solid #ffc849;
+  box-shadow: 0 10px 45px #0004;
+  transform: none;
+  container-type: normal;
+  overflow: auto;
+  backdrop-filter: blur(13px);
+}
+#menu .panel {
+  padding: clamp(12px, 1.2vw, 21px);
+}
+#menu .panel h1,
+#menu #modeTitle,
+#menu #partyTitle {
+  font-size: clamp(24px, 2.6vw, 40px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  margin: 6px 0 10px;
+}
+#menu #briefing {
+  min-height: 0;
+  margin: 7px 0 12px;
+}
+#menu #play .bar {
+  margin: 13px 0 6px;
+}
+#menu #location {
+  height: clamp(48px, 8vh, 92px);
+}
+#menu #location strong {
+  font-size: 17px;
+}
+#menu #modes button.selected,
+#menu #kits button.selected {
+  background: #413622;
+  color: var(--gold);
+}
+#menu .panel button {
+  margin-top: 0;
+}
+#menu #network .action,
+#menu .panel > .action {
+  background: linear-gradient(110deg, #ffed95, #ffc238);
+  font-size: 16px;
+  color: #161a1f;
+  box-shadow: inset 0 2px #fff6b0;
+  letter-spacing: 0.055em;
+}
+#menu #start {
+  margin-bottom: 0;
+}
+#menu #network {
+  display: flex;
+  flex-direction: column;
+}
+#menu #queue {
+  order: 3;
+  margin-top: 8px !important;
+}
+#menu #partyHint,
+#menu #partyMap {
+  margin: 8px 0;
+}
+#menu #social {
+  position: fixed;
+  display: none;
+  left: auto;
+  right: 2vw;
+  top: calc(2.5vh + 53px);
+  bottom: auto;
+  margin: 0;
+  width: min(340px, 94vw);
+  max-height: calc(94vh - 55px);
+  background: #0c1725f7;
+  z-index: 8;
+  overflow: auto;
+}
+#menu #social.show {
+  display: block;
+}
+#menu #dismiss {
+  display: block;
+}
+#formation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.nameplate {
+  position: absolute;
+  transform: translateX(-50%);
+  font: bold clamp(10px, 1vw, 15px) Arial;
+  padding: 6px 10px;
+  background: #060e18dc;
+  box-shadow: 0 2px 8px #0004;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 3px solid var(--gold);
+  text-align: center;
+}
+#menu .nameplate small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  margin-top: 3px;
+}
+.nameplate.ready,
+#menu .nameplate.ready small {
+  color: #83ffd6;
+  border-color: #83ffd6;
+}
+#radio {
+  position: fixed;
+  z-index: 5;
+  bottom: 3vh;
+  left: 2vw;
+  display: flex;
+  gap: 5px;
+}
+#radio button {
+  border-radius: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#radio button[aria-pressed='true'] {
+  color: #8bffda;
+  border-color: #81ffca;
+}
+#radio .receiving,
+#radio .newChat {
+  background: #0e7367;
+}
+#radioNote,
+#meterText {
+  position: fixed;
+  z-index: 25;
+  pointer-events: none;
+  font: bold 12px monospace;
+  color: #fff;
+  background: #06111ceb;
+  padding: 7px;
+}
+#radioNote {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 15%;
+  width: max-content;
+  max-width: 84vw;
+}
+#meterText {
+  bottom: 1px;
+  left: 1px;
+  color: #90ffda;
+}
+.battle #radio {
+  bottom: 14vh;
+  left: 2vw;
+}
+.battle #radio button {
+  min-height: 34px;
+  padding: 7px;
+  font-size: 0;
+  gap: 0;
+}
+#radio svg,
+#tabs svg,
+#toggleSocial svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+#chatDialog {
+  color: white;
+  background: #0b1523;
+  width: min(420px, 94vw);
+  padding: 18px;
+  max-height: 85dvh;
+  overflow: auto;
+}
+#chatDialog #log {
+  height: clamp(76px, 24vh, 215px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#chatDialog #say {
+  width: 70%;
+  min-width: 0;
+}
+#menu #options label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+#options h3 {
+  color: var(--gold);
+  text-transform: uppercase;
+  font: bold 11px Arial;
+  letter-spacing: 0.15em;
+  margin: 20px 0 8px;
+}
+#menu #options select {
+  padding: 6px;
+  min-height: 34px;
+}
+#menu #options button {
+  margin-top: 6px;
+  font-size: 10px;
+  padding: 8px;
+}
+#menu #options input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+}
+#eco {
+  display: none;
+}
+#settings .pair {
+  grid-template-columns: 1fr;
+}
+#menu #settings .row {
+  justify-content: space-between;
+}
+#menu #settings input[type='range'] {
+  width: 46%;
+  padding: 0;
+}
+#menu #settings #rename {
+  margin-top: 0;
+}
+#menu:has(#settings:not([hidden])) #panels {
+  width: clamp(340px, 31vw, 460px);
+}
+#menu #chatDialog button {
+  width: auto;
+}
+@media (max-height: 730px) {
+  #menu .panel {
+    padding: 11px;
+  }
+  #menu #briefing,
+  #menu #play .bar {
+    display: none;
+  }
+  #menu #location {
+    margin: 6px 0;
+    height: 45px;
+  }
+  #menu .panel h1,
+  #menu #modeTitle,
+  #menu #partyTitle {
+    font-size: 23px;
+    margin: 3px 0 6px;
+  }
+  #menu #network button,
+  #menu #play .pair button,
+  #menu #party > button {
+    min-height: 34px;
+    padding: 8px;
+    margin-top: 5px;
+  }
+  #menu #network .action {
+    min-height: 43px;
+  }
+}
+
+@media (max-width: 1050px), (max-height: 565px) {
+  #identity {
+    width: 178px;
+    padding: 5px 8px;
+  }
+  #identity .idcard {
+    gap: 5px;
+  }
+  #identity #crest {
+    font-size: 16px;
+    padding: 6px;
+  }
+  #identity #playerName {
+    font-size: 13px;
+  }
+  #identity #profile {
+    font-size: 9px;
+    margin: 2px 0;
+  }
+  #identity #progress {
+    margin: 4px 0;
+  }
+  #menu #identity #accountBox button,
+  #menu #identity #cloudStatus {
+    font-size: 9px;
+  }
+  #menu .lobby-top {
+    height: 36px;
+    gap: 3px;
+  }
+  #menu .word {
+    font-size: 15px;
+    gap: 4px;
+  }
+  #menu .word svg {
+    width: 20px;
+  }
+  #menu #connect,
+  #menu #toggleSocial,
+  #menu #inviteButton,
+  #radio button {
+    font-size: 10px;
+    min-height: 33px;
+    padding: 7px;
+    letter-spacing: 0;
+  }
+  #menu #inviteButton {
+    right: auto;
+    left: 2vw;
+    top: auto;
+    bottom: calc(3vh + 42px);
+  }
+  #menu #tabs button {
+    padding: 0 7px;
+    gap: 6px;
+  }
+  #menu #panels {
+    width: 257px;
+    max-height: calc(94vh - 44px);
+  }
+  #menu #tabs {
+    top: 50%;
+    width: 106px;
+  }
+  #menu #network .pair button {
+    font-size: 10px;
+    padding: 5px;
+  }
+  #radio button {
+    gap: 3px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #menu #identity {
+    top: 6px;
+  }
+  #menu #panels {
+    bottom: 7px;
+    max-height: calc(100dvh - 57px);
+    width: clamp(204px, 30vw, 288px);
+  }
+  #menu #tabs button {
+    min-height: 30px;
+    height: 8vh;
+    font-size: 10px;
+  }
+  #menu #tabs {
+    gap: 2px;
+    top: 51%;
+  }
+  #menu .panel {
+    padding: 8px;
+  }
+  #menu #play .row {
+    margin: 0;
+  }
+  #menu #location {
+    height: 33px;
+    margin: 4px 0;
+  }
+  #menu #location button {
+    min-height: 28px;
+    padding: 0 8px;
+  }
+  #menu #location strong {
+    font-size: 13px;
+  }
+  #menu #play #eyebrow {
+    display: none;
+  }
+  #menu #network button,
+  #menu #party > button,
+  #menu #play .pair button,
+  #menu #modes button {
+    min-height: 30px;
+    font-size: 10px;
+    padding: 5px 2px;
+  }
+  #menu #play #queue {
+    font-size: 15px;
+    min-height: 35px;
+    margin-top: 4px !important;
+  }
+  #menu #difficulty {
+    font-size: 10px;
+    min-height: 26px;
+    padding: 3px;
+  }
+  #menu #party .member {
+    padding: 3px;
+    font-size: 11px;
+  }
+  #menu #partyHint {
+    display: none;
+  }
+  #menu #partyTitle,
+  #menu #modeTitle {
+    font-size: 18px;
+  }
+  #menu #partyMap {
+    font-size: 10px;
+    margin: 4px 0;
+  }
+  #menu #radio button,
+  #radio button {
+    font-size: 0;
+  }
+  #menu #tabs svg {
+    width: 15px;
+  }
+  #menu #inviteButton {
+    bottom: calc(3vh + 42px);
+  }
+  #menu:has(#settings:not([hidden])) #panels {
+    width: min(65vw, 390px);
+  }
+  .nameplate {
+    padding: 4px;
+    font-size: 10px;
+  }
+  #menu .nameplate small {
+    font-size: 8px;
+  }
+}
+@media (max-aspect-ratio: 88/100) {
+  #menu #panels,
+  #menu:has(#settings:not([hidden])) #panels {
+    width: 96%;
+    bottom: 7px;
+    max-height: 39dvh;
+  }
+  #menu:has(#settings:not([hidden])) #panels,
+  #menu:has(#armory:not([hidden])) #panels,
+  #menu:has(#career:not([hidden])) #panels {
+    max-height: 65dvh;
+  }
+  #menu #tabs {
+    width: auto;
+    display: flex;
+    left: 2vw;
+    right: 2vw;
+    top: 12vh;
+    transform: none;
+    justify-content: space-between;
+  }
+  #menu #tabs button {
+    flex: 1;
+    justify-content: center;
+    min-height: 35px;
+    height: 35px;
+    font-size: 10px;
+    padding: 5px;
+  }
+  #tabs svg,
+  #menu .word,
+  #menu #briefing,
+  #menu #play .bar,
+  #menu #eyebrow {
+    display: none;
+  }
+  #menu #inviteButton {
+    top: calc(2.5vh + 40px);
+    left: auto;
+    right: 2vw;
+    bottom: auto;
+  }
+  #menu #toggleSocial {
+    font-size: 0;
+    gap: 0;
+  }
+  #menu #connect {
+    font-size: 9px;
+  }
+  #menu #play {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 9px;
+  }
+  #menu #play h1 {
+    font-size: 17px;
+    grid-column: span 2;
+    margin: 0;
+  }
+  #menu #modes,
+  #menu #network {
+    grid-column: span 2;
+  }
+  #menu #play #location {
+    height: 38px;
+    margin: 0;
+  }
+  #menu #location strong {
+    font-size: 11px;
+  }
+  #menu #location button {
+    padding: 2px 6px;
+  }
+  #menu #network button,
+  #menu #play .pair button,
+  #menu #modes button {
+    min-height: 32px;
+    padding: 6px;
+    margin-top: 3px;
+  }
+  #menu #network #queue {
+    min-height: 40px;
+  }
+  #menu #play .row {
+    margin: 0;
+    justify-content: end;
+  }
+  #menu #play label {
+    font-size: 10px;
+  }
+  #menu #difficulty {
+    font-size: 11px;
+    padding: 3px;
+  }
+  #menu #radio,
+  #radio {
+    left: 2vw;
+    bottom: 40vh;
+  }
+  #radio button {
+    font-size: 0;
+  }
+  .nameplate {
+    font-size: 10px;
+    padding: 4px;
+  }
+  #menu .nameplate small {
+    font-size: 8px;
+  }
+  body:has(#settings:not([hidden])) #radio,
+  body:has(#career:not([hidden])) #radio,
+  body:has(#armory:not([hidden])) #radio {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #hud :is(#stick, #fire, #aux, #combat, #peeks) {
+    opacity: var(--control-opacity);
+  }
+  #hud #combat button,
+  #hud #peeks button,
+  #hud #aux,
+  #hud #fire,
+  #hud #stick {
+    scale: var(--control-scale);
+    touch-action: none;
+  }
+  #hud #combat {
+    gap: 5px;
+  }
+  #hud #combat button {
+    padding: 7px 8px;
+    min-width: 40px;
+    background: #0e1a25a8;
+  }
+  .battle #radio {
+    left: 3vw;
+    top: calc(2vh + 116px);
+    bottom: auto;
+  }
+  .battle #radio button {
+    font-size: 0;
+  }
+  .battle #radio svg {
+    width: 16px;
+    height: 16px;
+  }
+  .claw.battle #fire {
+    left: 19%;
+    right: auto;
+    top: 6vh;
+    bottom: auto;
+    width: 67px;
+    height: 67px;
+  }
+  .claw.battle #combat #jump,
+  .claw.battle #combat #duck {
+    position: fixed;
+    top: 20vh;
+    right: 4vw;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+  }
+  .claw.battle #combat #duck {
+    right: calc(4vw + 72px);
+  }
+  .claw.battle #aux {
+    bottom: 16vh;
+  }
+  .claw.battle #peeks {
+    bottom: 16vh;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .battle #radio {
+    top: calc(2vh + 124px);
+  }
+  .claw.battle #fire {
+    left: 4vw;
+    top: 25vh;
+  }
+  #hud #combat button {
+    padding: 5px;
+    min-width: 35px;
+    font-size: 10px;
+  }
+}
+
+#menu #modeTitle.long,
+#menu #partyTitle.long {
+  font-size: clamp(18px, 2vw, 30px);
+  overflow-wrap: anywhere;
+}
+#reloadStage {
+  position: fixed;
+  bottom: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 24px 10px;
+  font: bold 11px Arial;
+  color: white;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  background: #0c121bd4;
+}
+#reloadStage::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: var(--loaded);
+  background: var(--gold);
+}
+#chatDialog :is(.bar, #talk) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0;
+}
+#chatDialog :is(#silence, #talk button) {
+  width: auto;
+  margin: 0;
+}
+#chatDialog #say {
+  flex: 1;
+}
+#chatDialog #log {
+  padding: 7px;
+  background: #060c15;
+}
+@media (max-height: 540px) {
+  #menu #modeTitle.long,
+  #menu #partyTitle.long {
+    font-size: 16px;
+  }
+  #menu #shareRoom {
+    padding: 4px;
+    font-size: 10px;
+    min-height: 28px;
+  }
+  #menu #party #members {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  #menu #party #members .member {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    position: relative;
+    padding: 4px;
+  }
+  #menu #party .member strong {
+    font-size: 10px;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 77px;
+    white-space: nowrap;
+  }
+  #menu #party .member small {
+    letter-spacing: 0.02em;
+    font-size: 8px;
+  }
+  #menu #party .member button {
+    position: absolute;
+    right: 2px;
+    top: 6px;
+  }
+  #menu #party .member span {
+    font-size: 9px;
+  }
+  #menu #party #switchTeam,
+  #menu #party #leave {
+    width: 49%;
+  }
+  #menu #party #switchTeam[hidden] + #leave {
+    width: 100%;
+  }
+}
+@media (max-aspect-ratio: 88/100) {
+  #menu #tabs {
+    top: max(101px, 13vh);
+  }
+  #menu #identity {
+    top: 5px;
+  }
+  #menu #identity #accountBox {
+    gap: 0;
+  }
+  #menu #identity #accountBox button {
+    padding: 0;
+    min-height: 15px;
+  }
+}
+
+@media (max-height: 540px) {
+  #menu #party #members .member {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1px;
+    padding: 3px 1px;
+  }
+  #menu #party #members .member small {
+    min-width: 0;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  #menu #party #members .member strong {
+    grid-row: 2;
+    grid-column: 1/3;
+    width: 100%;
+    font-size: 11px;
+    max-width: calc(100% - 20px);
+  }
+  #menu #party #members .member span {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #menu #party #members .member button {
+    min-height: 17px;
+    top: auto;
+    bottom: 1px;
+    right: 0;
+    padding: 1px 5px;
+  }
+}
+#menu #identity #accountBox {
+  column-gap: 7px;
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .claw.battle #combat #jump,
+  .claw.battle #combat #duck {
+    top: 32vh;
+  }
+  .claw.battle #matchUI #feed {
+    top: 2vh;
+    right: 25vw;
+    width: 120px;
+    font-size: 9px;
+  }
+  .claw.battle #fire {
+    left: max(25%, 164px);
+    top: 5vh;
+  }
+  .battle #hud #peeks button {
+    border-radius: 50%;
+    background: #0e1a25a8;
+    border: 1px solid #ffffff80;
+  }
+  .battle #hud #peeks button[aria-pressed='true'] {
+    background: #aaf3ce;
+    color: #131a21;
+  }
+  .battle #hud #combat #duck[aria-pressed='true'] {
+    background: #aaf3ce;
+    color: #131a21;
+  }
+}
+@media (max-width: 540px) {
+  #menu #identity {
+    width: 48vw;
+  }
+  #menu #identity #accountBox {
+    gap: 4px;
+  }
+  #menu #identity #playerName {
+    white-space: nowrap;
+    max-width: 32vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    display: block;
+  }
+  #menu #tabs {
+    top: 98px;
+  }
+  #menu #social.show {
+    top: 8px;
+    max-height: 92vh;
+  }
+  #menu #identity #cloudStatus {
+    font-size: 8px;
+  }
+  #radio button {
+    gap: 0;
+  }
+  #menu .nameplate {
+    max-width: 22vw !important;
+  }
+}
