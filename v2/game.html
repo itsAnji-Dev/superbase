@@ -65,6 +65,7 @@
             <option>Frost Depot</option>
             <option>The Foundry</option>
             <option>Crosswind</option>
+            <option>Cinder Basin</option>
           </select>
           <div class="row">
             <label for="difficulty">Bot skill</label
@@ -145,6 +146,8 @@
               >Camera motion<input type="range" min="0" max="100" id="motion"
             /></label>
             <h3>Touch controls</h3>
+            <button type="button" id="editLayout">Customize HUD</button>
+            <button type="button" id="clearLayout">Use default layout</button>
             <label
               >Layout<select id="layout">
                 <option value="classic">Two thumbs</option>
@@ -247,14 +250,15 @@
         </form>
         <section id="comms" hidden>
           <div class="bar">
-            <small>Room chat</small><button id="silence">Mute</button>
+            <small id="channel">Team only</small
+            ><button id="silence">Mute</button>
           </div>
           <div id="log" role="log"></div>
           <form id="talk">
             <input
               id="say"
               aria-label="Message"
-              placeholder="Message room"
+              placeholder="Message team"
               maxlength="130"
               autocomplete="off"
               required
@@ -287,14 +291,14 @@
     </main>
     <output id="meterText" hidden></output>
     <div id="radio" hidden>
-      <button id="openChat">Chat</button>
-      <button id="speaker" aria-pressed="false" title="Listen to room voice">
+      <button id="openChat">Team chat</button>
+      <button id="speaker" aria-pressed="false" title="Listen to your team">
         Speaker
       </button>
       <button
         id="mic"
         aria-pressed="false"
-        title="Share your microphone with everyone in the room"
+        title="Share your microphone with teammates"
       >
         Mic
       </button>
@@ -303,8 +307,8 @@
       <button id="closeChat">Close</button>
       <div id="roomLog"></div>
       <p>
-        Voice is shared with everyone in this room. Turning off the mic stops
-        capture.
+        Only teammates receive voice, messages and quick signals. Switching
+        sides turns the mic off.
       </p>
     </dialog>
     <div id="radioNote" role="status" hidden></div>
@@ -373,6 +377,32 @@
       <button id="acceptInvite">Join room</button
       ><button id="rejectInvite">Decline</button>
     </div>
+    <div id="hudGrid" aria-hidden="true"></div>
+    <dialog id="hudEditor" aria-label="Customize touch controls">
+      <div id="hudTools">
+        <div class="toolsRow">
+          <select id="pickControl" aria-label="Selected control"></select>
+          <button id="undoControl">Reset</button>
+          <button id="undoAll">Reset all</button>
+          <button id="moveTools" aria-label="Move toolbar">↕</button>
+        </div>
+        <div class="toolsRow">
+          <label
+            >Size <output id="diameterOut"></output
+            ><input id="diameter" type="range" min="34" max="152"
+          /></label>
+          <label
+            >Opacity <output id="strengthOut"></output
+            ><input id="strength" type="range" min="20" max="100"
+          /></label>
+        </div>
+        <div class="toolsRow">
+          <span id="hudHint"></span>
+          <button id="cancelHUD">Cancel</button>
+          <button id="saveHUD">Save &amp; use</button>
+        </div>
+      </div>
+    </dialog>
     <div id="matchUI" hidden>
       <div id="controlsTip" hidden>
         <span

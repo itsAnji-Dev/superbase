@@ -1,4 +1,72 @@
 // Coordinates are metres on the XZ plane. Yaw zero faces north.
+export const basin = 4
+export const radius = (map) => (map === basin ? 56 : 12)
+// Landmarks and cover use the same footprints for the renderer, movement and shot tests.
+const outpost = [
+  [-18, -24, 12, 8, 'hangar'],
+  [24, 19, 10, 7, 'hangar'],
+  [-33, 24, 9, 8, 'hangar'],
+  [37, -29, 11, 7, 'hangar'],
+  [-40, -10, 5, 5, 'tower'],
+  [13, -14, 5, 5, 'tower'],
+  [-12, 36, 5, 5, 'tower'],
+  [43, 39, 5, 5, 'tank'],
+  [-28, -40, 5, 5, 'tank'],
+  [-36, -40, 5, 5, 'tank'],
+  [32, 2, 5, 5, 'tank'],
+  [40, 2, 5, 5, 'tank'],
+  [-6, 9, 4, 2],
+  [6, -9, 4, 2],
+  [-8, -6, 2, 5],
+  [7, 6, 2, 5],
+  [-26, 6, 6, 2],
+  [24, -5, 6, 2],
+  [-44, 9, 3, 2],
+  [45, -16, 3, 2],
+  [14, 30, 6, 2],
+  [-13, -35, 5, 2],
+  [-22, 42, 5, 2],
+  [22, -40, 5, 2],
+  [0, -21, 2, 4.5, 'car'],
+  [0, 22, 2, 4.5, 'car'],
+  [-20, -2, 4.5, 2, 'car'],
+  [19, 2, 4.5, 2, 'car'],
+  [-43, 37, 2, 6],
+  [43, 27, 2, 6],
+  [-36, -25, 4, 2],
+  [34, 32, 5, 2],
+  [5, 37, 2, 4],
+  [-5, -37, 2, 4],
+]
+for (const [x, z] of [
+  [-48, -45],
+  [-44, -35],
+  [45, 12],
+  [34, 44],
+  [-44, 18],
+  [16, 40],
+  [-25, 16],
+  [27, -20],
+  [-23, -14],
+  [14, -31],
+  [8, 17],
+  [-15, 19],
+  [-8, -15],
+  [40, -43],
+  [46, -5],
+  [-32, -2],
+  [-37, 44],
+  [18, -47],
+  [-47, -17],
+  [25, 34],
+]) {
+  for (const [u, v] of [
+    [0, 0],
+    [4, 3],
+    [-3, -4],
+  ])
+    outpost.push([x + u, z + v, 0.72, 0.72, 'pine'])
+}
 export const maps = [
   [
     [-6, -4, 5, 2],
@@ -32,6 +100,7 @@ export const maps = [
     [-1, 5, 2, 2],
     [1, -5, 2, 2],
   ],
+  outpost,
 ]
 export function spawn(i) {
   return {
@@ -64,7 +133,7 @@ export function spawn(i) {
 }
 export function clear(map, x, z, r = 0.45) {
   return (
-    Math.max(Math.abs(x), Math.abs(z)) < 12 - r &&
+    Math.max(Math.abs(x), Math.abs(z)) < radius(map) - r &&
     maps[map].every(
       ([u, v, w, d]) =>
         Math.abs(x - u) > w / 2 + r || Math.abs(z - v) > d / 2 + r,
@@ -72,6 +141,7 @@ export function clear(map, x, z, r = 0.45) {
   )
 }
 export function sight(map, p, q) {
+  if (map === basin) return lane(p, q, 0)
   const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) * 6)
   for (let i = 1; i < n; i++)
     if (
@@ -251,6 +321,7 @@ export function tick(m, inputs, dt) {
 
 // Find the next free cell toward a clear firing lane, respecting body width.
 export function pursuit(map, q, p) {
+  if (map === basin) return route(q, p)
   const start = { x: Math.round(q.x), z: Math.round(q.z) }
   const open = [start],
     visited = new Set()
@@ -271,4 +342,90 @@ export function pursuit(map, q, p) {
     }
   }
   return p
+}
+
+// Slab intersection avoids sampling hundreds of points per long sight line.
+function lane(p, q, r) {
+  const dx = q.x - p.x,
+    dz = q.z - p.z
+  for (const [u, v, w, d] of outpost) {
+    const x = u - p.x,
+      z = v - p.z,
+      a = w / 2 + r,
+      b = d / 2 + r
+    if (
+      x - a > Math.max(0, dx) ||
+      x + a < Math.min(0, dx) ||
+      z - b > Math.max(0, dz) ||
+      z + b < Math.min(0, dz)
+    )
+      continue
+    if (!dx || !dz) return false
+    const l = (x - a) / dx,
+      h = (x + a) / dx,
+      j = (z - b) / dz,
+      k = (z + b) / dz
+    if (
+      Math.max(0, Math.min(l, h), Math.min(j, k)) <=
+      Math.min(1, Math.max(l, h), Math.max(j, k))
+    )
+      return false
+  }
+  return true
+}
+// A shared metre grid is built once. Each bot chooses the furthest directly reachable waypoint.
+const stride = 115,
+  size = stride * stride,
+  center = (size - 1) / 2
+const cell = (x, z) => center + x + z * stride
+const coord = (i) => ({ x: (i % stride) - 57, z: Math.floor(i / stride) - 57 })
+let nav
+function route(from, to) {
+  if (lane(from, to, 0.45)) return to
+  if (!nav) {
+    nav = new Uint8Array(size)
+    for (let z = -55; z <= 55; z++)
+      for (let x = -55; x <= 55; x++)
+        nav[cell(x, z)] = Number(clear(basin, x, z))
+  }
+  const nearest = (p) => {
+    let best,
+      dist = Infinity
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const x = Math.round(p.x) + dx,
+          z = Math.round(p.z) + dz,
+          i = cell(x, z),
+          d = (x - p.x) ** 2 + (z - p.z) ** 2
+        if (nav[i] && d < dist && lane(p, { x, z }, 0.449)) {
+          best = i
+          dist = d
+        }
+      }
+    return best
+  }
+  const a = nearest(from),
+    b = nearest(to)
+  if (!a || !b || a === b) return to
+  const prev = new Uint16Array(size),
+    queue = new Uint16Array(size)
+  let head = 0,
+    tail = 1
+  prev[a] = a
+  queue[0] = a
+  while (head < tail && !prev[b]) {
+    const u = queue[head++]
+    for (const i of [u - stride, u + stride, u - 1, u + 1])
+      if (nav[i] && !prev[i]) {
+        prev[i] = u
+        queue[tail++] = i
+      }
+  }
+  if (!prev[b]) return to
+  let k = b
+  while (prev[k] !== a) {
+    if (lane(from, coord(k), 0.46)) break
+    k = prev[k]
+  }
+  return coord(k)
 }

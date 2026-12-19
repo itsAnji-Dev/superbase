@@ -23,7 +23,7 @@ export function radio(send) {
     ]) {
       $(id).setAttribute('aria-pressed', String(on))
       $(id).title =
-        (id === 'mic' ? 'Room mic' : 'Room speaker') + (on ? ' on' : ' off')
+        (id === 'mic' ? 'Team mic' : 'Team speaker') + (on ? ' on' : ' off')
       $(id).setAttribute('aria-label', $(id).title)
     }
   }
@@ -50,9 +50,14 @@ export function radio(send) {
     code = null
     refresh()
     $('chatDialog').close()
+    $('say').value = ''
+    $('log').replaceChildren()
+    $('openChat').classList.remove('newChat')
+    $('speaker').classList.remove('receiving')
+    $('radioNote').hidden = true
   }
   async function start() {
-    if (!code) return tell('Join a room to use voice.')
+    if (!code) return tell('Join a team to use voice.')
     if (stream || pending) {
       stop()
       return
@@ -87,7 +92,7 @@ export function radio(send) {
       stream.getAudioTracks()[0].onended = stop
       pending = false
       refresh()
-      tell('Mic on · Everyone in this room can hear you')
+      tell('Mic on · Teammates only')
     } catch {
       if (version === generation) {
         stop()
@@ -97,7 +102,7 @@ export function radio(send) {
   }
   $('mic').onclick = start
   $('speaker').onclick = async () => {
-    if (!code) return tell('Join a room to listen.')
+    if (!code) return tell('Join a team to listen.')
     try {
       context ??= new AudioContext()
       const version = code
@@ -106,13 +111,13 @@ export function radio(send) {
       enabled = !enabled
       cursors.clear()
       refresh()
-      tell(enabled ? 'Room speaker on' : 'Room speaker off')
+      tell(enabled ? 'Team speaker on' : 'Team speaker off')
     } catch {
       tell('Voice playback unavailable')
     }
   }
   $('openChat').onclick = () => {
-    if (!code) return tell('Join a room to chat.')
+    if (!code) return tell('Join a team to chat.')
     document.exitPointerLock?.()
     $('chatDialog').showModal()
     $('log').scrollTop = $('log').scrollHeight
@@ -126,7 +131,8 @@ export function radio(send) {
   })
   refresh()
   return {
-    room(id) {
+    room(id, side) {
+      $('channel').textContent = side ? side + ' · Team only' : 'Team chat'
       if (code !== id) {
         close()
         code = id

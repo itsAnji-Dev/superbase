@@ -124,7 +124,9 @@ export function createLobby({
     return false
   }
 
-  const audioRoom = radio(send)
+  const teamSend = (type, data) =>
+    r?.teamRadio && send(type, { ...data, code: r.code, seat })
+  const audioRoom = radio(teamSend)
   const icons = {
     play: 'M4 3l16 9L4 21z',
     armory: 'M3 6h16l3 3v2H13l1 6H9l-1-6H3z M17 6V3h-5v3',
@@ -172,7 +174,7 @@ export function createLobby({
     if (e.key === 'Enter') card.click()
   }
   $('inviteButton').onclick = () => $('social').classList.toggle('show')
-  $('radio').hidden = false
+  $('radio').hidden = !r?.teamRadio
   const note = (str) => {
     $('message').textContent = str
     clearTimeout(timeout)
@@ -262,16 +264,19 @@ export function createLobby({
   }
   function locationChoice(index) {
     $('map').selectedIndex = index
-    $('arenaIndex').textContent = '0' + (index + 1) + ' / 04'
+    $('arenaIndex').textContent = '0' + (index + 1) + ' / 0' + arenas.length
     $('arenaName').textContent = arenas[index]
     $('location').style.setProperty(
       '--scene',
-      'url(./' + ['dusk', 'yard', 'hangar', 'sunset'][index] + '.webp)',
+      'url(./' +
+        ['dusk', 'yard', 'hangar', 'sunset', 'sunset'][index] +
+        '.webp)',
     )
     build(index).catch(() => note('Map texture unavailable. Refresh to retry.'))
   }
-  $('previous').onclick = () => locationChoice((game().map + 3) % 4)
-  $('forward').onclick = () => locationChoice((game().map + 1) % 4)
+  $('previous').onclick = () =>
+    locationChoice((game().map + arenas.length - 1) % arenas.length)
+  $('forward').onclick = () => locationChoice((game().map + 1) % arenas.length)
   $('map').onchange = () => locationChoice(game().map)
   function choose(id) {
     mode = id
@@ -543,14 +548,19 @@ export function createLobby({
       solo = false
     }
     busy = false
-    audioRoom.room(data.code)
-    $('comms').hidden = false
+    $('comms').hidden = !data.teamRadio
     r = data
     const self = r.list.find((p) => p.tag === me.tag),
       host = r.list[0] === self,
       settings = r.settings,
       info = modes[settings.mode]
+    if (seat !== self.seat) {
+      signalUntil = 0
+      audioRoom.close()
+    }
     seat = self.seat
+    audioRoom.room(r.teamRadio ? data.code : null, sides[seat % 2])
+    $('radio').hidden = !r.teamRadio
     $('syncLogin').disabled = true
     $('incoming').hidden = true
     if ($('joinDialog').open) $('joinDialog').close()
@@ -651,7 +661,7 @@ export function createLobby({
   }
 
   function finish(m) {
-    $('radio').hidden = false
+    $('radio').hidden = !r?.teamRadio
     const id = r ? r.code + ':' + r.round : 'practice'
     if (lastResult === id) return
     lastResult = id
@@ -779,7 +789,7 @@ export function createLobby({
 
   $('talk').onsubmit = (e) => {
     e.preventDefault()
-    if (send('chat', { text: $('say').value })) $('say').value = ''
+    if (teamSend('chat', { text: $('say').value })) $('say').value = ''
   }
   function mute() {
     $('silence').textContent = quiet ? 'Unmute' : 'Mute'
@@ -1199,7 +1209,7 @@ export function createLobby({
   let call = 0
   $('pingTeam').onclick = () => {
     if (online) {
-      send('signal', { index: call })
+      teamSend('signal', { index: call })
       call = (call + 1) % calls.length
       $('pingTeam').textContent = calls[call]
     }
@@ -1212,7 +1222,7 @@ export function createLobby({
     }
     if (e.code === 'KeyG' && online && !e.repeat) $('pingTeam').click()
     if (online && e.altKey && /^Digit[1-6]$/.test(e.code))
-      send('signal', { index: +e.code.at(-1) - 1 })
+      teamSend('signal', { index: +e.code.at(-1) - 1 })
   })
   addEventListener('keyup', (e) => {
     if (e.code === 'Tab') showBoard(false)
@@ -1306,7 +1316,7 @@ export function createLobby({
           ? 'Respawn in ' + Math.ceil(p.down)
           : '',
     )
-    $('pingTeam').hidden = !online
+    $('pingTeam').hidden = !online || !r?.teamRadio
     if (!$('board').hidden && performance.now() > requestTime) {
       scores($('board'), m, i)
       requestTime = performance.now() + 150

@@ -168,6 +168,7 @@ export function operator(bot, model, clips, rifle) {
       a: joints[k + 'Arm'],
       b: joints[k + 'ForeArm'],
       end: joints[k + 'Hand'],
+      knuckle: joints[k + 'HandMiddle1'],
     }
   })
   // A soft contact shadow stays visible on devices without shadow maps.
@@ -330,9 +331,9 @@ export function operator(bot, model, clips, rifle) {
       const idle = planted * (1 - moving)
       const center = bot.localToWorld(
         vec(
-          leg.sign * (0.2 + low * 0.035),
+          leg.sign * ((lobby ? 0.225 : 0.2) + low * 0.035),
           normalHeight,
-          leg.sign * 0.17 - 0.065,
+          leg.sign * (lobby ? 0.11 : 0.17) - 0.065,
         ),
       )
       goal.lerp(center, idle)
@@ -390,14 +391,17 @@ export function operator(bot, model, clips, rifle) {
       0.012 * sway -
       0.037 * fireKick
     const torso = turn(
-      bend,
-      -0.16 + twist + (0.05 + 0.059 * sprint) * wave * weight,
+      lobby ? -0.065 + 0.006 * sway : bend,
+      (lobby ? -0.29 : -0.16) + twist + (0.05 + 0.059 * sprint) * wave * weight,
       roll,
     )
     orient(spine, basis.clone().multiply(torso).multiply(reference))
     joints.Neck.rotateX(-pitch * 0.39 - bend * 0.64 - 0.067 * sprint)
     head.rotateZ(-roll * 0.38)
-    head.rotateY(0.1 - 0.065 * wave * weight)
+    head.rotateY(
+      (lobby ? 0.19 + 0.045 * Math.sin(clock * 0.83) : 0.1) -
+        0.065 * wave * weight,
+    )
     spine.updateMatrixWorld(true)
     const neck = bot.worldToLocal(pos(joints.Neck))
     const relax = lobby ? 1 : 0
@@ -414,6 +418,9 @@ export function operator(bot, model, clips, rifle) {
         (0.028 + 0.073 * sprint) * wave * weight,
       roll - 0.58 * reload - 0.31 * sprint,
     )
+    // Sling-height carry. Anchor the stock to the strong shoulder and solve both arms to the rail.
+    if (lobby)
+      k.copy(turn(0.41 + 0.012 * sway, 1.05 + 0.014 * Math.sin(clock), -0.1))
     gun.quaternion.copy(k)
     gun.position
       .copy(neck)
@@ -429,6 +436,11 @@ export function operator(bot, model, clips, rifle) {
         ).applyQuaternion(torso),
       )
       .add(vec(0, 0, 0.266 - 0.028 * fireKick).applyQuaternion(k))
+    if (lobby)
+      gun.position
+        .copy(neck)
+        .add(vec(-0.233, -0.146 + 0.005 * sway, 0.139))
+        .add(vec(0, 0, 0.254).applyQuaternion(k))
     const stages = reloadPose(Math.max(0, p.reload || 0) / 1.35)
     if (mag) {
       mag.position.copy(magHome)
@@ -443,8 +455,24 @@ export function operator(bot, model, clips, rifle) {
           .lerp(vec(0.042, -0.16 - 0.178 * stages.drop, 0.072), stages.reach)
           .lerp(vec(0.055, 0.011, -0.015), stages.bolt)
       gun.localToWorld(grip)
-      const pole = local(arm.sign * (left ? 0.53 : 0.86), -1, -0.55)
-      limb(arm.a, arm.b, arm.end, grip, pole, rot(arm.end))
+      const pole = lobby
+        ? local(arm.sign * 0.41, -1, -0.36)
+        : local(arm.sign * (left ? 0.53 : 0.86), -1, -0.55)
+      const wrist = rot(arm.end)
+      if (lobby && arm.knuckle) {
+        // The wrist is not the palm. Move the knuckle contact patch with the weapon.
+        const delta = basis.clone().multiply(k).multiply(basis.clone().invert())
+        const finger = pos(arm.knuckle).sub(pos(arm.end)).applyQuaternion(delta)
+        grip
+          .copy(
+            gun.localToWorld(
+              left ? vec(0.029, -0.038, 0.213) : vec(-0.022, -0.097, -0.086),
+            ),
+          )
+          .sub(finger)
+        wrist.premultiply(delta)
+      }
+      limb(arm.a, arm.b, arm.end, grip, pole, wrist)
     }
     fire.intensity = p.flash > 0 ? 2 : 0
     first = false
